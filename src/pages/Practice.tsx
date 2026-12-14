@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { questions } from '../data/questions'
 import { ERROR_TAGS, TOPIC_LABEL } from '../data/types'
@@ -21,7 +21,13 @@ export function Practice() {
   const [filter, setFilter] = useState<Filter>(initial)
   const [index, setIndex] = useState(0)
   const [chosen, setChosen] = useState<number | null>(null)
+  const feedbackRef = useRef<HTMLDivElement>(null)
   const progress = useProgress()
+
+  // وقتی پاسخ ثبت شد، صفحه‌خوان باید نتیجه را بخواند — فوکوس را به کادر توضیح می‌بریم.
+  useEffect(() => {
+    if (chosen !== null) feedbackRef.current?.focus()
+  }, [chosen, index])
 
   const pool = useMemo(() => (filter === 'all' ? questions : questions.filter((q) => q.topic === filter)), [filter])
   const q: Question | undefined = pool[Math.min(index, pool.length - 1)]
@@ -154,7 +160,12 @@ export function Practice() {
         </div>
 
         {done && (
-          <div className={`answer-box ${isCorrect ? 'answer-box--ok' : 'answer-box--bad'}`} role="status">
+          <div
+            className={`answer-box ${isCorrect ? 'answer-box--ok' : 'answer-box--bad'}`}
+            role="status"
+            tabIndex={-1}
+            ref={feedbackRef}
+          >
             <p className="answer-box__title">
               {isCorrect ? '✓ درست' : `✕ نادرست — نوع خطا: ${wrongNote ? ERROR_TAGS[wrongNote.tag].label : 'نامشخص'}`}
             </p>

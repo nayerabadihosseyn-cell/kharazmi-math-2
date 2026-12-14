@@ -8,6 +8,12 @@
 
 export type Step = { title: string; detail: string; result?: string }
 
+/*
+ * توجه: در متن گام‌ها، هر عبارت ریاضی بین دو `$` نوشته می‌شود
+ * (مثل `$x = -4$`) تا با قلم تک‌عرض و جهت مستقل رندر شود؛
+ * وگرنه عبارت‌های لاتین در متن راست‌به‌چپ جابه‌جا دیده می‌شوند.
+ */
+
 export type CalcResult = {
   ok: boolean
   /** پیام خطای قابل‌فهم برای دانش‌آموز */
@@ -104,7 +110,7 @@ export function calcFraction(a: string, b: string, c: string, d: string, op: '+'
   const steps: Step[] = []
   steps.push({
     title: 'خواندن ورودی',
-    detail: `کسر اول: ${na}/${nb} و کسر دوم: ${nc}/${nd}. عمل: ${op}`,
+    detail: `کسر اول: $${na}/${nb}$ و کسر دوم: $${nc}/${nd}$. عمل: ${op}`,
   })
 
   let rn = 0
@@ -114,23 +120,21 @@ export function calcFraction(a: string, b: string, c: string, d: string, op: '+'
     const common = (nb * nd) / gcd(nb, nd)
     steps.push({
       title: 'مخرج مشترک',
-      detail: `کوچک‌ترین مخرج مشترک ${nb} و ${nd} برابر ${common} است.`,
+      detail: `کوچک‌ترین مخرج مشترک $${nb}$ و $${nd}$ برابر $${common}$ است.`,
       result: `${common}`,
     })
     const ka = common / nb
     const kc = common / nd
     steps.push({
       title: 'هم‌اندازه کردن کسرها',
-      detail: `کسر اول را در ${ka} و کسر دوم را در ${kc} ضرب می‌کنیم: ${na * ka}/${common} و ${nc * kc}/${common}.`,
+      detail: `کسر اول را در $${ka}$ و کسر دوم را در $${kc}$ ضرب می‌کنیم: $${na * ka}/${common}$ و $${nc * kc}/${common}$.`,
       result: `${na * ka}/${common}  و  ${nc * kc}/${common}`,
     })
     rn = op === '+' ? na * ka + nc * kc : na * ka - nc * kc
     rd = common
     steps.push({
       title: op === '+' ? 'جمع صورت‌ها' : 'تفریق صورت‌ها',
-      detail: `مخرج مشترک را نگه می‌داریم و صورت‌ها را ${op === '+' ? 'جمع' : 'کم'} می‌کنیم: ${
-        na * ka
-      } ${op} ${nc * kc} = ${rn}.`,
+      detail: `مخرج مشترک را نگه می‌داریم و صورت‌ها را ${op === '+' ? 'جمع' : 'کم'} می‌کنیم: $${na * ka} ${op} ${nc * kc} = ${rn}$.`,
       result: `${rn}/${rd}`,
     })
   } else if (op === '×') {
@@ -138,7 +142,7 @@ export function calcFraction(a: string, b: string, c: string, d: string, op: '+'
     rd = nb * nd
     steps.push({
       title: 'ضرب صورت در صورت و مخرج در مخرج',
-      detail: `صورت‌ها: ${na} × ${nc} = ${rn} و مخرج‌ها: ${nb} × ${nd} = ${rd}.`,
+      detail: `صورت‌ها: $${na} × ${nc} = ${rn}$ و مخرج‌ها: $${nb} × ${nd} = ${rd}$.`,
       result: `${rn}/${rd}`,
     })
   } else {
@@ -149,7 +153,7 @@ export function calcFraction(a: string, b: string, c: string, d: string, op: '+'
     rd = nb * nc
     steps.push({
       title: 'وارون کردن کسر دوم و ضرب',
-      detail: `تقسیم بر ${nc}/${nd} یعنی ضرب در ${nd}/${nc}. پس ${na}/${nb} × ${nd}/${nc} = ${rn}/${rd}.`,
+      detail: `تقسیم بر $${nc}/${nd}$ یعنی ضرب در $${nd}/${nc}$. پس $${na}/${nb} × ${nd}/${nc} = ${rn}/${rd}$.`,
       result: `${rn}/${rd}`,
     })
   }
@@ -163,7 +167,7 @@ export function calcFraction(a: string, b: string, c: string, d: string, op: '+'
   if (g !== 1) {
     steps.push({
       title: 'ساده‌کردن کسر',
-      detail: `صورت و مخرج هر دو بر ${g} بخش‌پذیرند؛ هر دو را بر ${g} تقسیم می‌کنیم.`,
+      detail: `صورت و مخرج هر دو بر $${g}$ بخش‌پذیرند؛ هر دو را بر $${g}$ تقسیم می‌کنیم.`,
       result: frac(rn, rd),
     })
   } else {
@@ -193,26 +197,30 @@ export function calcPercent(a: string, b: string, mode: 'of' | 'what-percent' | 
   const steps: Step[] = []
 
   if (mode === 'of') {
-    steps.push({ title: 'ترجمهٔ مسئله', detail: `${x}٪ از ${y} یعنی ${x} ÷ ۱۰۰ ضربدر ${y}.` })
+    steps.push({ title: 'ترجمهٔ مسئله', detail: `$${x}٪$ از $${y}$ یعنی $${x} ÷ 100$ ضربدر $${y}$.` })
     const r = (x / 100) * y
     steps.push({
       title: 'تقسیم بر ۱۰۰',
-      detail: `درصد را بر ۱۰۰ تقسیم می‌کنیم: ${x} ÷ ۱۰۰ = ${x / 100}.`,
+      detail: `درصد را بر ۱۰۰ تقسیم می‌کنیم: $${x} ÷ 100 = ${x / 100}$.`,
       result: `${x / 100}`,
     })
-    steps.push({ title: 'ضرب', detail: `${x / 100} × ${y} = ${r}.`, result: `${r}` })
+    steps.push({ title: 'ضرب', detail: `$${x / 100} × ${y} = ${r}$.`, result: `${r}` })
     return { ok: true, steps, answer: formatNum(r) }
   }
 
   if (mode === 'what-percent') {
     if (y === 0) return { ok: false, error: 'مقدار کل نمی‌تواند صفر باشد.', steps }
-    steps.push({ title: 'نوشتن نسبت', detail: `${x} از ${y} چه کسری است؟ ${x}/${y}.` })
+    steps.push({ title: 'نوشتن نسبت', detail: `$${x}$ از $${y}$ چه کسری است؟ $${x}/${y}$.` })
     const ratio = x / y
-    steps.push({ title: 'تبدیل کسر به اعشاری', detail: `${x} ÷ ${y} = ${formatNum(ratio)}.`, result: formatNum(ratio) })
+    steps.push({
+      title: 'تبدیل کسر به اعشاری',
+      detail: `$${x} ÷ ${y} = ${formatNum(ratio)}$.`,
+      result: formatNum(ratio),
+    })
     const p = ratio * 100
     steps.push({
       title: 'ضرب در ۱۰۰',
-      detail: `${formatNum(ratio)} × ۱۰۰ = ${formatNum(p)}؛ پس ${formatNum(p)}٪.`,
+      detail: `$${formatNum(ratio)} × 100 = ${formatNum(p)}$؛ پس $${formatNum(p)}٪$.`,
       result: `${formatNum(p)}٪`,
     })
     return { ok: true, steps, answer: `${formatNum(p)}٪` }
@@ -220,15 +228,15 @@ export function calcPercent(a: string, b: string, mode: 'of' | 'what-percent' | 
 
   // تغییر درصدی
   if (x === 0) return { ok: false, error: 'مقدار اولیه نمی‌تواند صفر باشد؛ درصد تغییر تعریف نمی‌شود.', steps }
-  steps.push({ title: 'مقدار تغییر', detail: `اختلاف دو مقدار: ${y} − ${x} = ${y - x}.`, result: `${y - x}` })
+  steps.push({ title: 'مقدار تغییر', detail: `اختلاف دو مقدار: $${y} − ${x} = ${y - x}$.`, result: `${y - x}` })
   const change = ((y - x) / Math.abs(x)) * 100
   steps.push({
     title: 'تقسیم بر مقدار اولیه',
-    detail: `تغییر را بر مقدار اولیه تقسیم می‌کنیم: ${y - x} ÷ ${x} = ${formatNum((y - x) / x)}.`,
+    detail: `تغییر را بر مقدار اولیه تقسیم می‌کنیم: $${y - x} ÷ ${x} = ${formatNum((y - x) / x)}$.`,
   })
   steps.push({
     title: 'ضرب در ۱۰۰',
-    detail: `نتیجه را در ۱۰۰ ضرب می‌کنیم تا درصد به دست آید: ${formatNum(change)}٪.`,
+    detail: `نتیجه را در ۱۰۰ ضرب می‌کنیم تا درصد به دست آید: $${formatNum(change)}٪$.`,
     result: `${formatNum(change)}٪`,
   })
   steps.push({
@@ -243,9 +251,10 @@ export function calcPercent(a: string, b: string, mode: 'of' | 'what-percent' | 
   return { ok: true, steps, answer: `${formatNum(change)}٪` }
 }
 
+/** عدد را برای نمایش کوتاه می‌کند — بدون دنبالهٔ اعشاری بی‌پایان در متن گام‌ها. */
 function formatNum(x: number): string {
   if (!Number.isFinite(x)) return '—'
-  const rounded = Math.round(x * 1e6) / 1e6
+  const rounded = Math.round(x * 1000) / 1000
   return String(rounded)
 }
 
@@ -266,21 +275,21 @@ export function calcLinear(a: string, b: string, c: string, d: string): CalcResu
   const steps: Step[] = []
   steps.push({
     title: 'نوشتن معادله',
-    detail: `معادله: ${A}x + ${B} = ${C}x + ${D}`,
+    detail: `معادله: $${A}x + ${B} = ${C}x + ${D}$`,
     result: `${A}x + ${B} = ${C}x + ${D}`,
   })
 
   const coef = A - C
   steps.push({
     title: 'آوردن جمله‌های x به یک طرف',
-    detail: `از دو طرف ${C}x کم می‌کنیم: (${A} − ${C})x + ${B} = ${D}، یعنی ${coef}x + ${B} = ${D}.`,
+    detail: `از دو طرف $${C}x$ کم می‌کنیم: $(${A} − ${C})x + ${B} = ${D}$، یعنی $${coef}x + ${B} = ${D}$.`,
     result: `${coef}x + ${B} = ${D}`,
   })
 
   const rhs = D - B
   steps.push({
     title: 'آوردن عددها به طرف دیگر',
-    detail: `از دو طرف ${B} کم می‌کنیم: ${coef}x = ${D} − (${B}) = ${rhs}.`,
+    detail: `از دو طرف $${B}$ کم می‌کنیم: $${coef}x = ${D} − (${B}) = ${rhs}$.`,
     result: `${coef}x = ${rhs}`,
   })
 
@@ -288,13 +297,13 @@ export function calcLinear(a: string, b: string, c: string, d: string): CalcResu
     if (rhs === 0) {
       steps.push({
         title: 'نتیجه: بی‌شمار جواب',
-        detail: 'ضریب x صفر شد و دو طرف برابر ماندند. هر عددی در معادله صدق می‌کند.',
+        detail: 'ضریب $x$ صفر شد و دو طرف برابر ماندند. هر عددی در معادله صدق می‌کند.',
       })
       return { ok: true, steps, answer: 'هر عدد حقیقی' }
     }
     steps.push({
       title: 'نتیجه: بدون جواب',
-      detail: 'ضریب x صفر شد و دو طرف نابرابر ماندند. هیچ عددی در معادله صدق نمی‌کند.',
+      detail: 'ضریب $x$ صفر شد و دو طرف نابرابر ماندند. هیچ عددی در معادله صدق نمی‌کند.',
     })
     return { ok: true, steps, answer: 'بدون جواب' }
   }
@@ -302,7 +311,7 @@ export function calcLinear(a: string, b: string, c: string, d: string): CalcResu
   const x = rhs / coef
   steps.push({
     title: 'تقسیم بر ضریب x',
-    detail: `دو طرف را بر ${coef} تقسیم می‌کنیم: x = ${rhs} ÷ ${coef} = ${formatNum(x)}.`,
+    detail: `دو طرف را بر $${coef}$ تقسیم می‌کنیم: $x = ${rhs} ÷ ${coef} = ${formatNum(x)}$.`,
     result: `x = ${formatNum(x)}`,
   })
 
@@ -316,7 +325,7 @@ export function calcLinear(a: string, b: string, c: string, d: string): CalcResu
   const right = C * x + D
   steps.push({
     title: 'بازبینی',
-    detail: `جواب را در دو طرف می‌گذاریم: چپ = ${formatNum(left)} و راست = ${formatNum(right)}. ${
+    detail: `جواب را در دو طرف می‌گذاریم: چپ $= ${formatNum(left)}$ و راست $= ${formatNum(right)}$. ${
       Math.abs(left - right) < 1e-9 ? 'دو طرف برابرند؛ جواب درست است.' : 'دو طرف برابر نیستند!'
     }`,
     result: `${formatNum(left)} = ${formatNum(right)}`,
@@ -342,18 +351,18 @@ export function calcRadical(input: string): CalcResult {
   if (!Number.isInteger(n)) {
     steps.push({ title: 'ورودی اعشاری', detail: 'برای دقت بیشتر، عددرا صحیح وارد کن.' })
     const r = Math.sqrt(n)
-    steps.push({ title: 'ریشه', detail: `√${n} ≈ ${formatNum(r)}.`, result: formatNum(r) })
+    steps.push({ title: 'ریشه', detail: `$√${n} ≈ ${formatNum(r)}$.`, result: formatNum(r) })
     return { ok: true, steps, answer: `√${n} ≈ ${formatNum(r)}` }
   }
   if (n < 0) {
     return { ok: false, error: 'ریشهٔ دوم عدد منفی در عددهای حقیقی تعریف نشده است.', steps: [] }
   }
   if (n === 0) {
-    steps.push({ title: 'صفر', detail: '√0 = 0، چون 0 × 0 = 0.' })
+    steps.push({ title: 'صفر', detail: '$√0 = 0$، چون $0 × 0 = 0$.' })
     return { ok: true, steps, answer: '0' }
   }
   if (n === 1) {
-    steps.push({ title: 'یک', detail: '√1 = 1، چون 1 × 1 = 1.' })
+    steps.push({ title: 'یک', detail: '$√1 = 1$، چون $1 × 1 = 1$.' })
     return { ok: true, steps, answer: '1' }
   }
 
@@ -362,10 +371,10 @@ export function calcRadical(input: string): CalcResult {
   if (inside === 1) {
     steps.push({
       title: 'مربع کامل',
-      detail: `${n} یک مربع کامل است: ${outside} × ${outside} = ${n}.`,
+      detail: `$${n}$ یک مربع کامل است: $${outside} × ${outside} = ${n}$.`,
       result: 'ریشهٔ دقیق',
     })
-    steps.push({ title: 'ریشه', detail: `√${n} = ${outside}.`, result: `${outside}` })
+    steps.push({ title: 'ریشه', detail: `$√${n} = ${outside}$.`, result: `${outside}` })
     return { ok: true, steps, answer: `${outside}` }
   }
 
@@ -380,20 +389,20 @@ export function calcRadical(input: string): CalcResult {
   }
   steps.push({
     title: 'تجزیه به عامل‌های مربع کامل',
-    detail: `${n} را می‌شکنیم؛ عامل‌های مربع‌کاملی که پیدا شدند: ${
-      factors.length ? factors.map((f) => `${f}×${f}`).join(' ، ') : 'هیچ'
+    detail: `${n} را می‌شکنیم؛ عامل‌های مربع‌کاملی که بیرون می‌آیند: ${
+      factors.length ? factors.map((f) => `$${f}×${f}$`).join(' ، ') : 'هیچ'
     }.`,
     result: `${n} = ${n / (outside * outside)} × ${outside * outside}`,
   })
   steps.push({
     title: 'خارج کردن از رادیکال',
-    detail: `هر عامل مربع کامل از رادیکال بیرون می‌آید: √${n} = ${outside}√${inside}.`,
+    detail: `هر عامل مربع کامل از رادیکال بیرون می‌آید: $√${n} = ${outside}√${inside}$.`,
     result: `${outside}√${inside}`,
   })
   const approx = Math.sqrt(n)
   steps.push({
     title: 'مقدار تقریبی',
-    detail: `برای مقایسه، مقدار اعشاری را حساب می‌کنیم: √${n} ≈ ${formatNum(approx)}.`,
+    detail: `برای مقایسه، مقدار اعشاری را حساب می‌کنیم: $√${n} ≈ ${formatNum(approx)}$.`,
     result: formatNum(approx),
   })
 
@@ -405,35 +414,70 @@ export function calcRadical(input: string): CalcResult {
 export function calcDivisibility(input: string): CalcResult {
   const n = Number(normalizeInput(input))
   const steps: Step[] = []
+
+  if (!Number.isFinite(n)) {
+    return { ok: false, error: 'یک عدد صحیح وارد کن، مثل ۳۶ یا ۹۷.', steps: [] }
+  }
   if (!Number.isInteger(n)) {
-    return { ok: false, error: 'یک عدد صحیح وارد کن.', steps: [] }
+    return { ok: false, error: 'بخش‌پذیری فقط برای عددهای صحیح معنا دارد. مثلاً ۳٫۵ مقسوم‌علیه نیست.', steps: [] }
   }
-  const divisors: number[] = []
-  for (let i = 1; i <= Math.min(Math.abs(n), 200); i++) {
-    if (Math.abs(n) % i === 0) divisors.push(i)
-  }
+
   steps.push({
     title: 'تعریف',
-    detail: `عددهای بخش‌پذیر بر ${n} یعنی عددهایی که تقسیمشان بر ${n} باقی‌ماندهٔ صفر دارد.`,
+    detail: `مقسوم‌علیه‌های $${n}$ عددهایی هستند که $${n}$ را بی‌باقی‌مانده تقسیم می‌کنند.`,
   })
+
   if (n === 0) {
-    steps.push({ title: 'توجه', detail: 'تقسیم بر صفر تعریف نشده است؛ ۰ نمی‌تواند مقسوم‌علیه باشد.' })
+    steps.push({
+      title: 'تقسیم بر صفر',
+      detail: 'تقسیم بر صفر تعریف نشده است؛ پس ۰ هیچ مقسوم‌علیهی ندارد.',
+    })
     return { ok: true, steps, answer: 'تعریف‌نشده' }
   }
+
+  const m = Math.abs(n)
+  // فهرست کامل مقسوم‌علیه‌ها — بدون سقف مصنوعی، چون سقف باعث جواب غلط می‌شد.
+  const divisors: number[] = []
+  for (let i = 1; i * i <= m; i++) {
+    if (m % i === 0) {
+      divisors.push(i)
+      if (i !== m / i) divisors.push(m / i)
+    }
+  }
+  divisors.sort((a, b) => a - b)
+
   steps.push({
-    title: 'فهرست بخش‌پذیرها',
-    detail: `مقسوم‌علیه‌های ${Math.abs(n)} (تا ۲۰۰): ${divisors.length ? divisors.join('، ') : 'هیچ'}.`,
-    result: divisors.length ? divisors.join('، ') : '—',
+    title: 'جفت‌های ضرب',
+    detail:
+      divisors.length <= 12
+        ? `هر مقسوم‌علیه را با جفتش می‌نویسیم: ${divisors
+            .filter((d) => d * d <= m)
+            .map((d) => `${d}×${m / d}`)
+            .join(' ، ')}.`
+        : `تعداد مقسوم‌علیه‌ها ${divisors.length} است؛ جفت‌های کوچک: ${divisors
+            .filter((d) => d * d <= m)
+            .slice(0, 6)
+            .map((d) => `${d}×${m / d}`)
+            .join(' ، ')} …`,
   })
+
+  steps.push({
+    title: 'فهرست کامل',
+    detail: `همهٔ مقسوم‌علیه‌های ${m} (${divisors.length} عدد):`,
+    result: divisors.join('، '),
+  })
+
+  // اول بودن را با شمارش مقسوم‌علیه‌ها می‌سنجیم، نه با سقف فهرست.
   const isPrime = divisors.length === 2
   steps.push({
     title: 'نتیجه',
     detail:
-      Math.abs(n) < 2
-        ? 'عددهای کوچک‌تر از ۲ نه اول‌اند نه مرکب.'
+      m === 1
+        ? '۱ نه اول است نه مرکب؛ تنها یک مقسوم‌علیه دارد.'
         : isPrime
-          ? `${Math.abs(n)} فقط بر ۱ و خودش بخش‌پذیر است، پس اول است.`
-          : `${Math.abs(n)} بیش از دو مقسوم‌علیه دارد، پس مرکب است.`,
+          ? `${m} فقط دو مقسوم‌علیه دارد (۱ و خودش)، پس اول است.`
+          : `${m} بیشتر از دو مقسوم‌علیه دارد، پس مرکب است.`,
   })
+
   return { ok: true, steps, answer: divisors.join('، ') }
 }

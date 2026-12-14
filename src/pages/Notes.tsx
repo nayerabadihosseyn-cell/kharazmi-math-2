@@ -7,10 +7,12 @@ import { Select, TextArea, TextInput } from '../components/Field'
 import { toFaDigits, faDate } from '../components/Num'
 import {
   allTags,
+  attachStorageSync,
   createNote,
   deleteNote,
   exportNotes,
   getNotes,
+  getStorageError,
   importNotes,
   parseTags,
   saveNote,
@@ -39,7 +41,14 @@ export function Notes() {
   const [message, setMessage] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
-  useEffect(() => subscribeNotes(() => setState(getNotes())), [])
+  useEffect(() => {
+    const off = subscribeNotes(() => setState(getNotes()))
+    const detach = attachStorageSync()
+    return () => {
+      off()
+      detach()
+    }
+  }, [])
 
   const notes = state.notes
   const visible = useMemo(() => searchNotes(notes, { query, tag, onlyFav, sort }), [notes, query, tag, onlyFav, sort])
@@ -50,6 +59,13 @@ export function Notes() {
     const n = createNote()
     setSelectedId(n.id)
     setMessage(null)
+  }
+
+  /** حالت خالی: فقط یک نکته ساخته می‌شود و در ویرایشگر باز می‌شود. */
+  function startFirstNote() {
+    const n = createNote()
+    setSelectedId(n.id)
+    setMessage({ tone: 'ok', text: 'نکتهٔ تازه ساخته شد — عنوان و متن را بنویس، خودکار ذخیره می‌شود.' })
   }
 
   function remove(n: Note) {
@@ -97,7 +113,7 @@ export function Notes() {
           icon="🗒"
           title="دفترچه خالی است"
           action={
-            <Button variant="primary" onClick={add}>
+            <Button variant="primary" onClick={startFirstNote}>
               نوشتن اولین نکته
             </Button>
           }
@@ -255,7 +271,7 @@ function NoteEditor({ note, onDelete }: { note: Note; onDelete: () => void }) {
   const [tagsInput, setTagsInput] = useState(note.tags.join('، '))
   const [topic, setTopic] = useState(note.topic ?? '')
   const [confirm, setConfirm] = useState(false)
-  const [saved, setSaved] = useState<'idle' | 'pending' | 'done'>('idle')
+  const [saved, setSaved] = useState<'idle' | 'pending' | 'done' | 'failed'>('idle')
   const timer = useRef<number | null>(null)
 
   // ذخیرهٔ خودکار با تأخیر کوتاه — تا کاربر مجبور نباشد دکمه بزند.
@@ -263,13 +279,13 @@ function NoteEditor({ note, onDelete }: { note: Note; onDelete: () => void }) {
     setSaved('pending')
     if (timer.current) window.clearTimeout(timer.current)
     timer.current = window.setTimeout(() => {
-      saveNote(note.id, {
+      const ok = saveNote(note.id, {
         title,
         body,
         tags: parseTags(tagsInput),
         topic: topic || null,
       })
-      setSaved('done')
+      setSaved(ok ? 'done' : 'failed')
     }, 500)
     return () => {
       if (timer.current) window.clearTimeout(timer.current)
@@ -291,7 +307,13 @@ function NoteEditor({ note, onDelete }: { note: Note; onDelete: () => void }) {
               {note.favorite ? '★ نشان‌شده' : '☆ نشان‌کردن'}
             </Button>
             <span className={`editor__save editor__save--${saved}`} role="status">
-              {saved === 'pending' ? 'در حال ذخیره…' : saved === 'done' ? '✓ ذخیره شد' : ''}
+              {saved === 'pending'
+                ? 'در حال ذخیره…'
+                : saved === 'done'
+                  ? '✓ ذخیره شد'
+                  : saved === 'failed'
+                    ? '⚠ ذخیره نشد'
+                    : ''}
             </span>
           </div>
         </div>
@@ -326,6 +348,12 @@ function NoteEditor({ note, onDelete }: { note: Note; onDelete: () => void }) {
             </option>
           ))}
         </Select>
+
+        {saved === 'failed' && (
+          <p className="notes-msg notes-msg--bad" role="alert">
+            {getStorageError() ?? 'ذخیره در حافظهٔ مرورگر ممکن نشد.'}
+          </p>
+        )}
 
         <div className="editor__foot">
           {confirm ? (

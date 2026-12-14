@@ -349,6 +349,12 @@ function answerCountUnanswered(answers: Record<string, number>, qids: string[]) 
 function ResultView({ result, onBack }: { result: ExamResult; onBack: () => void }) {
   const a = analyze(result, questions, TOPIC_LABEL)
   const minutes = Math.max(1, Math.round(result.durationMs / 60_000))
+  const headingRef = useRef<HTMLHeadingElement>(null)
+
+  // با نمایش نتیجه، فوکوس روی عنوان می‌رود تا صفحه‌خوان از ابتدای تحلیل بخواند.
+  useEffect(() => {
+    headingRef.current?.focus()
+  }, [])
 
   return (
     <div className="stack-lg">
@@ -356,7 +362,9 @@ function ResultView({ result, onBack }: { result: ExamResult; onBack: () => void
 
       <div className="page-head">
         <div>
-          <h1>تحلیل آزمون</h1>
+          <h1 ref={headingRef} tabIndex={-1}>
+            تحلیل آزمون
+          </h1>
           <p>
             {result.timedOut ? 'زمان آزمون تمام شد و پاسخ‌ها خودکار ثبت شدند.' : 'آزمون به پایان رسید.'} زمان صرف‌شده:{' '}
             {toFaDigits(minutes)} دقیقه.

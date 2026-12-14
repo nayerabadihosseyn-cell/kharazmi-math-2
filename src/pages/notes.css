@@ -193,6 +193,10 @@
 .editor__save--pending {
   color: var(--text-muted);
 }
+.editor__save--failed {
+  color: var(--danger-fg);
+  font-weight: var(--fw-semibold);
+}
 .editor__save--done {
   color: var(--ok);
 }
