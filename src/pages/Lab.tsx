@@ -6,6 +6,9 @@ import { GgbCanvas } from '../components/GgbCanvas'
 import { RelationsPanel } from '../components/ggb/RelationsPanel'
 import { StylePanel, applyStyle } from '../components/ggb/StylePanel'
 import { ConstructionPanel } from '../components/ggb/ConstructionPanel'
+import { ChallengePanel } from '../components/ggb/ChallengePanel'
+import { DataPanel } from '../components/ggb/DataPanel'
+import { PrintSheet } from '../components/ggb/PrintSheet'
 import { TextInput } from '../components/Field'
 import { RichText } from '../components/RichText'
 import { toFaDigits } from '../components/Num'
@@ -14,6 +17,7 @@ import { evaluateScene, emptyScene, moveSlider } from '../lib/geo/scene'
 import type { Entity, Scene } from '../lib/geo/scene'
 import type { ToolId, ToolState } from '../lib/geo/tools'
 import { KEY_GROUPS, bindingsOf, formatBinding, isTypingTarget, resolveKey } from '../lib/geo/keys'
+import { CHALLENGES } from '../lib/geo/challenges'
 import { downloadSvg } from '../lib/geo/export'
 import type { Vec } from '../lib/geo/vec'
 import { useStored, STORAGE } from '../lib/storage'
@@ -90,6 +94,8 @@ function Board() {
   const [files, setFiles] = useStored<SavedFile[]>(STORAGE_FILES, [])
   const [fileName, setFileName] = useState('')
   const [showHelp, setShowHelp] = useState(false)
+  const [challenge, setChallenge] = useState<string | null>(null)
+  const [printing, setPrinting] = useState(false)
   /** ارزیابی صحنه، برای استفادهٔ درون شنوندهٔ کلید (بدون بستار کهنه) */
   const evRef = useRef<ReturnType<typeof evaluateScene>>({ points: {}, objects: [], numbers: {}, errors: {} })
   const [keyAction, setKeyAction] = useState<
@@ -347,6 +353,17 @@ function Board() {
             <button
               type="button"
               className="ggb-mini"
+              onClick={() => {
+                setPrinting(true)
+                window.setTimeout(() => window.print(), 250)
+              }}
+              title="برگهٔ چاپ"
+            >
+              🖨 چاپ
+            </button>
+            <button
+              type="button"
+              className="ggb-mini"
               onClick={() => setShowHelp((x) => !x)}
               title="راهنمای کلیدها (?)"
               aria-expanded={showHelp}
@@ -468,6 +485,25 @@ function Board() {
             />
           )}
 
+          <ChallengePanel
+            activeId={challenge}
+            onPick={(id) => {
+              setChallenge(id)
+              const c = CHALLENGES.find((x) => x.id === id)
+              if (c?.seed) {
+                commitScene(runScript(c.seed.join('\n'), emptyScene()).scene, true)
+                setMsg(`چالش «${c.title}» — شکل آغازین بارگذاری شد`)
+              }
+            }}
+            scene={scene}
+            onLoadSeed={(sc) => {
+              commitScene(sc, true)
+              setMsg('شکل آغازین بارگذاری شد')
+            }}
+          />
+
+          <DataPanel />
+
           <ConstructionPanel />
 
           <div className="ggb-panel">
@@ -588,6 +624,8 @@ function Board() {
           </div>
         </aside>
       </div>
+
+      {printing && <PrintSheet scene={scene} title={fileName || 'شکل هندسی'} />}
 
       <div className="ggb-status" aria-live="polite">
         {msg || 'آماده'}

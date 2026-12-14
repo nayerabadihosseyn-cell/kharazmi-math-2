@@ -36,6 +36,8 @@ export type ToolId =
   | 'incircle'
   | 'eulerline'
   | 'bisector'
+  | 'text'
+  | 'pointOn'
   | 'delete'
 
 export type ToolState = { tool: ToolId; picks: string[] }
@@ -134,6 +136,20 @@ export const TOOLS: { id: ToolId; label: string; icon: string; hint: string; pic
     icon: 'M10 4a6 6 0 106 6',
     hint: 'اول نقطه، بعد مرکز دوران. ۹۰ درجه می‌چرخد.',
     picks: 2,
+  },
+  {
+    id: 'pointOn',
+    label: 'نقطه روی شیء',
+    icon: 'M3 15C7 4 13 4 17 15M10 8h.01',
+    hint: 'روی خط یا دایره کلیک کن؛ نقطه به شیء می‌چسبد و با آن حرکت می‌کند.',
+    picks: 1,
+  },
+  {
+    id: 'text',
+    label: 'متن',
+    icon: 'M4 5h12M10 5v11M7 16h6',
+    hint: 'روی بوم کلیک کن تا برچسب متنی بگذاری. متن را در پنل کنار بوم بنویس.',
+    picks: 1,
   },
   {
     id: 'circumcircle',
@@ -293,6 +309,44 @@ export function applyClick(state: ToolState, scene: Scene, input: ClickInput): C
       state: { tool, picks: nextPicks },
       message: `رأس ${labelFor(r.scene, r.id)} — برای بستن روی رأس اول کلیک کن`,
       canFinish: nextPicks.length >= 3,
+    }
+  }
+
+  /* ── نقطه روی شیء: به شیء مقید می‌شود، نه به مختصات ── */
+  if (tool === 'pointOn') {
+    const target = input.hitObject
+    if (!target) return { scene, state, message: 'روی خط یا دایره کلیک کن' }
+    const label = freeName(scene, 'P')
+    const ent: Entity = {
+      id: `p-${label}`,
+      label,
+      point: { kind: 'on', obj: target, t: 0.5 },
+      definition: `Point(${nameOf(target)})`,
+      style: { color: 'orange' },
+    }
+    return {
+      scene: { ...scene, entities: [...scene.entities, ent] },
+      state: { tool, picks: [] },
+      message: `نقطهٔ ${label} روی ${nameOf(target)} نشست`,
+    }
+  }
+
+  /* ── متن: یک کلیک، بعد ویرایش در پنل ── */
+  if (tool === 'text') {
+    const r = ensurePoint(scene, input.world, input.hitPoint)
+    const label = freeName(r.scene, 't')
+    const id = `o-${label}`
+    const ent: Entity = {
+      id,
+      label,
+      object: { kind: 'text', text: 'متن', at: r.id },
+      definition: `Text(${nameOf(r.id)})`,
+      style: { color: 'muted' },
+    }
+    return {
+      scene: { ...r.scene, entities: [...r.scene.entities, ent] },
+      state: { tool, picks: [] },
+      message: 'برچسب گذاشته شد — متنش را در پنل «اشیا» بنویس',
     }
   }
 

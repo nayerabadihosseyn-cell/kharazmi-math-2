@@ -669,6 +669,8 @@ const TOOL_ORDER: ToolId[] = [
   'circumcircle',
   'incircle',
   'eulerline',
+  'text',
+  'pointOn',
   'delete',
 ]
 

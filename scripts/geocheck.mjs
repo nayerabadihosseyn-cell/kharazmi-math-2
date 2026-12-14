@@ -741,6 +741,210 @@ console.log('\n— تعامل')
   kinds.length === built.scene.entities.length ? ok('فهرست نوع اشیا کامل است') : bad('entityKinds')
 }
 
+/* ═══ ۱۳) داده، پویانمایی، چالش ═══ */
+console.log('\n— داده و پویانمایی')
+{
+  const D = await server.ssrLoadModule('/src/lib/geo/data.ts')
+
+  const pairs = [
+    [1, 3],
+    [2, 5],
+    [3, 7],
+    [4, 9],
+  ]
+  const fit = D.linearFit(pairs)
+  fit && Math.abs(fit.slope - 2) < 1e-9 && Math.abs(fit.intercept - 1) < 1e-9
+    ? ok('برازش خطی روی دادهٔ کامل، شیب ۲ و عرض ۱ می‌دهد')
+    : bad(`fit: ${JSON.stringify(fit && [fit.slope, fit.intercept])}`)
+  fit && Math.abs(fit.r2 - 1) < 1e-9 ? ok('R² برای دادهٔ کامل، ۱ است') : bad('r2')
+
+  const noisy = D.linearFit([
+    [1, 2],
+    [2, 4.1],
+    [3, 5.8],
+    [4, 8.2],
+  ])
+  noisy && noisy.r > 0.99 ? ok('دادهٔ با پراکندگی کم، همبستگی بالا می‌دهد') : bad('noisy fit')
+  noisy && noisy.r2 < 1 ? ok('R² کمتر از ۱ است، چنان‌که باید') : bad('noisy r2')
+
+  D.linearFit([[1, 1]]) === null ? ok('با یک نقطه، برازش معنا ندارد') : bad('one point fit')
+  D.linearFit([
+    [1, 1],
+    [1, 2],
+  ]) === null
+    ? ok('با xهای یکسان، شیب تعریف نمی‌شود')
+    : bad('vertical fit')
+
+  const s1 = D.summarize([1, 2, 3, 4])
+  s1.mean === 2.5 && s1.median === 2.5 && s1.min === 1 && s1.max === 4
+    ? ok('خلاصهٔ آماری درست است')
+    : bad(`summary: ${JSON.stringify(s1)}`)
+
+  Math.abs(D.pearson([1, 2, 3], [2, 4, 6]) - 1) < 1e-12 ? ok('همبستگی دادهٔ خطی، ۱ است') : bad('pearson')
+  Math.abs(D.pearson([1, 2, 3], [6, 4, 2]) + 1) < 1e-12 ? ok('همبستگی معکوس، ۱− است') : bad('pearson -')
+
+  const t = D.tableFromPairs([
+    [1, 2],
+    [3, 4],
+  ])
+  D.rowCount(t) === 2 ? ok('جدول از جفت‌ها ساخته می‌شود') : bad('tableFromPairs')
+  const t2 = D.addRow(t, [5, 6])
+  D.rowCount(t2) === 3 ? ok('سطر تازه اضافه می‌شود') : bad('addRow')
+  const t3 = D.setCell(t2, 0, 1, 99)
+  t3.columns[1].values[0] === 99 ? ok('ویرایش خانه کار می‌کند') : bad('setCell')
+  const t4 = D.removeRow(t3, 0)
+  D.rowCount(t4) === 2 ? ok('حذف سطر کار می‌کند') : bad('removeRow')
+
+  const parsed = D.parseTableText(['1 2', '۳ ۴', '# توضیح', '5,6'].join('\n'))
+  parsed && D.rowCount(parsed) === 3 ? ok('متن جدول با ارقام فارسی خوانده می‌شود') : bad('parseTableText')
+  D.parseTableText('هیچ عددی نیست') === null ? ok('متن بی‌داده، null می‌دهد') : bad('parse none')
+
+  Math.abs(
+    D.interpolate(
+      [
+        [0, 0],
+        [10, 10],
+      ],
+      4,
+    ) - 4,
+  ) < 1e-9
+    ? ok('درون‌یابی خطی درست است')
+    : bad('interpolate')
+
+  const exp = D.exponentialFit([
+    [0, 2],
+    [1, 2 * Math.E],
+    [2, 2 * Math.E * Math.E],
+  ])
+  exp && Math.abs(exp.a - 2) < 1e-6 && Math.abs(exp.b - 1) < 1e-6
+    ? ok('برازش نمایی، پایهٔ e را می‌یابد')
+    : bad('exponentialFit')
+}
+
+{
+  const A = await server.ssrLoadModule('/src/lib/geo/animate.ts')
+  const C = await server.ssrLoadModule('/src/lib/geo/commands.ts')
+  const S4 = await server.ssrLoadModule('/src/lib/geo/scene.ts')
+
+  const scene = C.runScript(['k = Slider(0, 10, 1)', 'f(x) = k * x'].join('\n'), S4.emptyScene()).scene
+  const motions = A.motionsFromScene(scene, 2000)
+  motions.length === 1 ? ok('هر اسلایدر یک حرکت می‌گیرد') : bad('motionsFromScene')
+
+  const frames = A.simulate(scene, motions, 24, 100)
+  const values = frames.map((f) => f.sliders.k.value)
+  const inside = values.every((v) => v >= 0 && v <= 10)
+  inside ? ok('مقدار اسلایدر همیشه در بازهٔ خودش می‌ماند') : bad('slider range')
+  Math.max(...values) > 5 ? ok('پویانمایی، اسلایدر را واقعاً حرکت می‌دهد') : bad('slider motion')
+  const unique = new Set(values).size
+  unique > 5 ? ok(`${unique} مقدار متفاوت در ۲۴ فریم`) : bad('few values')
+
+  const s1 = { min: 0, max: 1, step: 0.1, value: 0 }
+  Math.abs(A.snapTo(0.34, s1) - 0.3) < 1e-9 ? ok('گردکردن به گام اسلایدر') : bad('snapTo')
+  A.snapTo(9, s1) === 1 ? ok('مقدار بالاتر از بیشینه، بریده می‌شود') : bad('snapTo clamp')
+
+  const st = A.idle(motions)
+  const paused = A.advance(scene, st, 100)
+  paused.scene === scene ? ok('در حالت توقف، صحنه تغییر نمی‌کند') : bad('paused advance')
+}
+
+{
+  const CH = await server.ssrLoadModule('/src/lib/geo/challenges.ts')
+  const C2 = await server.ssrLoadModule('/src/lib/geo/commands.ts')
+  const S5 = await server.ssrLoadModule('/src/lib/geo/scene.ts')
+
+  CH.CHALLENGES.length >= 6 ? ok(`${CH.CHALLENGES.length} چالش ساخت تعریف شده`) : bad('few challenges')
+  CH.CHALLENGES.every((c) => c.checks.length > 0 && c.brief && c.tips.length > 0)
+    ? ok('هر چالش، صورت و راهنما و سنجه دارد')
+    : bad('challenge completeness')
+
+  /* چالش وسط: شکل آغازین هنوز حل نشده */
+  const mid = CH.challengeById('midpoint')
+  const seed = C2.runScript(mid.seed.join('\n'), S5.emptyScene()).scene
+  const r0 = CH.evaluateChallenge(mid, seed)
+  !r0.passed && r0.progress === 0 ? ok('شکل آغازین، چالش را حل‌شده نشان نمی‌دهد') : bad('seed passes early')
+
+  /* حالا وسط را با دستور بساز و دوباره بسنج */
+  const solved = C2.runCommand('M = Midpoint(A, B)', seed).scene
+  const r1 = CH.evaluateChallenge(mid, solved)
+  r1.passed ? ok('ساختن وسط، چالش را حل می‌کند') : bad(`midpoint solve: ${JSON.stringify(r1.checks)}`)
+
+  /* چالش دایرهٔ محیطی */
+  const circ = CH.challengeById('circumcircle')
+  const cs = C2.runScript(circ.seed.join('\n'), S5.emptyScene()).scene
+  !CH.evaluateChallenge(circ, cs).passed ? ok('چالش دایرهٔ محیطی، حل‌نشده آغاز می‌شود') : bad('circ seed passes')
+  const cs2 = C2.runCommand('k = Circumcircle(A, B, C)', cs).scene
+  CH.evaluateChallenge(circ, cs2).passed ? ok('ساختن دایرهٔ محیطی، چالش را حل می‌کند') : bad('circ solve')
+
+  /* چالش نیمساز */
+  const bis = CH.challengeById('bisector')
+  const bs = C2.runScript(bis.seed.join('\n'), S5.emptyScene()).scene
+  const bs2 = C2.runCommand('F = Bisector(B, A, C)', bs).scene
+  CH.evaluateChallenge(bis, bs2).passed ? ok('ساختن نیمساز، چالش زاویه را حل می‌کند') : bad('bisector solve')
+
+  const all = CH.evaluateAll(seed)
+  all.length === CH.CHALLENGES.length ? ok('ارزیابی همهٔ چالش‌ها ممکن است') : bad('evaluateAll')
+  typeof CH.nextHint(r0) === 'string' && CH.nextHint(r0).length > 0
+    ? ok('راهنمای گام بعد، برای چالش حل‌نشده')
+    : bad('nextHint')
+}
+
+/* ═══ ۱۴) عناصر تازهٔ ابزار، دستورهای تازه، چاپ ═══ */
+console.log('\n— ابزار و دستور تازه')
+{
+  const T2 = await server.ssrLoadModule('/src/lib/geo/tools.ts')
+  const S6 = await server.ssrLoadModule('/src/lib/geo/scene.ts')
+  const C3 = await server.ssrLoadModule('/src/lib/geo/commands.ts')
+
+  /* ابزار متن: یک کلیک، یک برچسب */
+  let sc = C3.runScript(['A = (0, 0)', 'B = (4, 0)', 's = Segment(A, B)'].join('\n'), S6.emptyScene()).scene
+  const r = T2.applyClick({ tool: 'text', picks: [] }, sc, { world: { x: 1, y: 2 }, hitPoint: null, hitObject: null })
+  const textEnt = r.scene.entities.find((e) => e.object?.kind === 'text')
+  textEnt ? ok('ابزار متن، برچسب می‌سازد') : bad('text tool')
+  textEnt && S6.evaluateScene(r.scene).errors[textEnt.id] === undefined
+    ? ok('برچسب متنی بدون خطا حل می‌شود')
+    : bad('text eval')
+
+  /* ابزار نقطه روی شیء */
+  const segId = sc.entities.find((e) => e.object?.kind === 'segment').id
+  const r2 = T2.applyClick({ tool: 'pointOn', picks: [] }, sc, {
+    world: { x: 2, y: 0 },
+    hitPoint: null,
+    hitObject: segId,
+  })
+  const onEnt = r2.scene.entities.find((e) => e.point?.kind === 'on')
+  onEnt ? ok('ابزار «نقطه روی شیء» نقطهٔ مقید می‌سازد') : bad('pointOn tool')
+  const ev2 = S6.evaluateScene(r2.scene)
+  onEnt && Math.abs(ev2.points[onEnt.id].at.y) < 1e-9
+    ? ok('نقطهٔ مقید واقعاً روی پاره می‌نشیند')
+    : bad('pointOn position')
+  const r3 = T2.applyClick({ tool: 'pointOn', picks: [] }, sc, {
+    world: { x: 2, y: 2 },
+    hitPoint: null,
+    hitObject: null,
+  })
+  r3.message.includes('خط') ? ok('کلیک در فضای خالی، پیام راهنما می‌دهد') : bad('pointOn empty')
+
+  /* دستورهای تازه */
+  const tri = C3.runScript(['A = (-3, 0)', 'B = (3, 0)', 'C = (0, 4)'].join('\n'), S6.emptyScene()).scene
+  const c1 = C3.runCommand('k = Circumcircle(A, B, C)', tri)
+  c1.ok ? ok('دستور Circumcircle کار می‌کند') : bad(`circumcircle cmd: ${c1.message}`)
+  const c2 = C3.runCommand('u = Incircle(A, B, C)', tri)
+  c2.ok ? ok('دستور Incircle کار می‌کند') : bad(`incircle cmd: ${c2.message}`)
+  const c3 = C3.runCommand('H = Orthocenter(A, B, C)', tri)
+  c3.ok ? ok('دستور Orthocenter کار می‌کند') : bad(`orthocenter cmd: ${c3.message}`)
+  const c4 = C3.runCommand('F = Bisector(B, A, C)', tri)
+  c4.ok ? ok('دستور Bisector کار می‌کند') : bad(`bisector cmd: ${c4.message}`)
+  const c5 = C3.runCommand('k2 = Circle(A, B, C)', tri)
+  c5.ok ? ok('Circle با سه نقطه، دایرهٔ محیطی می‌دهد') : bad(`circle 3pts: ${c5.message}`)
+
+  const ev3 = S6.evaluateScene(c3.scene)
+  const H = Object.values(ev3.points).find((p) => p.label === 'H')
+  /* مثلث (−۳,۰)، (۳,۰)، (۰,۴): ارتفاع‌ها در (۰، ۲٫۲۵) هم‌رس‌اند */
+  H && Math.abs(H.at.x) < 1e-9 && Math.abs(H.at.y - 2.25) < 1e-9
+    ? ok('مرکز ارتفاع‌ها روی محور تقارن و در ارتفاع درست است')
+    : bad(`orthocenter value: ${H && JSON.stringify(H.at)}`)
+}
+
 await server.close()
 console.log('')
 if (fail) {

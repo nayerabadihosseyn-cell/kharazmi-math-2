@@ -73,15 +73,22 @@ const DEFAULTS: Required<Omit<ExportOptions, 'title'>> = {
  */
 export function sceneToSvg(scene: Scene, options: ExportOptions = {}): string {
   const o = { ...DEFAULTS, ...options }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${o.width} ${o.height}" width="${o.width}" height="${o.height}" font-family="${o.fontFamily}">\n${svgBody(scene, options)}\n</svg>`
+}
+
+/**
+ * محتوای SVG بدون پوشش بیرونی.
+ * برای جا دادن در یک `<svg>` تازه (مثل برگهٔ چاپ) لازم است؛ ساختن
+ * `svg` تودرتو در HTML نامعتبر است.
+ */
+export function svgBody(scene: Scene, options: ExportOptions = {}): string {
+  const o = { ...DEFAULTS, ...options }
   const ev = evaluateScene(scene)
   const span = 16
   const scale = Math.min(o.width, o.height) / span
   const vp: Viewport = { w: o.width, h: o.height, scale, ox: 0, oy: 0 }
   const parts: string[] = []
 
-  parts.push(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${o.width} ${o.height}" width="${o.width}" height="${o.height}" font-family="${o.fontFamily}">`,
-  )
   if (o.background) parts.push(`<rect width="${o.width}" height="${o.height}" fill="${o.background}"/>`)
 
   /* شبکه */
@@ -157,7 +164,6 @@ export function sceneToSvg(scene: Scene, options: ExportOptions = {}): string {
     )
   }
 
-  parts.push('</svg>')
   return parts.join('\n')
 }
 
