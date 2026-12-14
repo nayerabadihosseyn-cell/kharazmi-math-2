@@ -4,6 +4,17 @@
   flex-wrap: wrap;
   gap: var(--sp-2);
 }
+/* ردیف سطح، کمی متمایز از ردیف مبحث تا دو فیلتر با هم قاطی نشوند */
+.filter-bar--level {
+  align-items: center;
+  padding-top: var(--sp-3);
+  border-top: var(--bw-1) dashed var(--border);
+}
+.filter-bar__label {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  font-weight: var(--fw-semibold);
+}
 .chip {
   padding: var(--sp-2) var(--sp-3);
   border: var(--bw-1) solid var(--border);

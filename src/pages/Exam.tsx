@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { questions } from '../data/questions'
 import { questionTopicIds } from '../data/topics'
-import { ERROR_TAGS, TOPIC_LABEL } from '../data/types'
+import { ERROR_TAGS, LEVELS, LEVEL_LABEL, TOPIC_LABEL } from '../data/types'
+import type { Level } from '../data/types'
 import { Badge, Breadcrumb, Card, Empty, ProgressBar, ProgressRing, StatCard } from '../components/Surfaces'
+import { LevelBadge } from '../components/Lesson'
 import { Button, ButtonLink } from '../components/Button'
 import { RichText } from '../components/RichText'
 import { tabIndexFor, useRadioKeys } from '../components/ChoiceGroup'
@@ -48,14 +50,17 @@ function ExamIntro({
   onStart: (r: ExamResult | null) => void
 }) {
   const [scope, setScope] = useState<ExamConfig['scope']>('all')
+  const [level, setLevel] = useState<Level | 'all'>('all')
   const [count, setCount] = useState(10)
   const [minutes, setMinutes] = useState(10)
 
-  const pool = scope === 'all' ? questions : questions.filter((q) => q.topic === scope)
+  const pool = questions.filter(
+    (q) => (scope === 'all' || q.topic === scope) && (level === 'all' || (q.level ?? 'basic') === level),
+  )
   const maxCount = Math.min(Math.max(...COUNTS), pool.length)
 
   function start() {
-    const cfg: ExamConfig = { scope, count: Math.min(count, pool.length), minutes }
+    const cfg: ExamConfig = { scope, count: Math.min(count, pool.length), minutes, level }
     startExam(cfg, questions, seen)
     onStart(null)
   }
@@ -85,6 +90,31 @@ function ExamIntro({
                   onClick={() => setScope(s.value)}
                 >
                   {s.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="exam-setup__row">
+            <span className="exam-setup__label">سطح</span>
+            <div className="exam-setup__opts" role="group" aria-label="سطح سؤال‌ها">
+              <button
+                type="button"
+                className={`chip${level === 'all' ? ' chip--active' : ''}`}
+                aria-pressed={level === 'all'}
+                onClick={() => setLevel('all')}
+              >
+                همه
+              </button>
+              {LEVELS.map((lv) => (
+                <button
+                  key={lv}
+                  type="button"
+                  className={`chip${level === lv ? ' chip--active' : ''}`}
+                  aria-pressed={level === lv}
+                  onClick={() => setLevel(lv)}
+                >
+                  {LEVEL_LABEL[lv]}
                 </button>
               ))}
             </div>
@@ -126,8 +156,9 @@ function ExamIntro({
           </div>
 
           <p className="text-sm text-muted exam-setup__summary">
-            {toFaDigits(Math.min(count, pool.length))} سؤال از {toFaDigits(pool.length)} سؤال موجود · زمان:{' '}
-            {toFaDigits(minutes)} دقیقه · پاسخ‌ها پس از پایان نمایش داده می‌شوند.
+            {toFaDigits(Math.min(count, pool.length))} سؤال از {toFaDigits(pool.length)} سؤال موجود · سطح:{' '}
+            {level === 'all' ? 'همه' : LEVEL_LABEL[level]} · زمان: {toFaDigits(minutes)} دقیقه · پاسخ‌ها پس از پایان
+            نمایش داده می‌شوند.
           </p>
 
           <Button size="lg" onClick={start}>
@@ -247,9 +278,12 @@ function RunningExam({ onFinish }: { onFinish: (r: ExamResult | null) => void })
         <div className="row" style={{ marginBottom: 'var(--sp-3)' }}>
           <Badge>{q ? TOPIC_LABEL[q.topic] : ''}</Badge>
           {q && (
-            <Badge tone={q.difficulty === 'آسان' ? 'ok' : q.difficulty === 'متوسط' ? 'warn' : 'danger'}>
-              {q.difficulty}
-            </Badge>
+            <>
+              <LevelBadge level={q.level ?? 'basic'} />
+              <Badge tone={q.difficulty === 'آسان' ? 'ok' : q.difficulty === 'متوسط' ? 'warn' : 'danger'}>
+                {q.difficulty}
+              </Badge>
+            </>
           )}
         </div>
 
