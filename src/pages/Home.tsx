@@ -19,7 +19,7 @@ export function Home() {
           <div className="row">
             <Badge tone="brand">فاز ۱ · در حال ساخت</Badge>
             <Badge tone="ok" icon="✓">
-              درس‌نامه و تمرین آماده‌اند
+              درس‌نامه، تمرین و آزمون آماده‌اند
             </Badge>
           </div>
           <h1 className="hero__title">
@@ -27,7 +27,8 @@ export function Home() {
           </h1>
           <p className="hero__sub">
             ریاضی‌یار نهم به‌جای دادن نمره، نوع خطای هر پاسخ را تشخیص می‌دهد و می‌گوید قدم بعدی کدام مبحث است. الان
-            درس‌نامه و ۳۰ سؤال تمرین با تحلیل خطا کار می‌کنند؛ آزمون زمان‌دار در تسک بعدی می‌آید.
+            درس‌نامه، ۳۰ سؤال تمرین و آزمون زمان‌دار با تحلیل کار می‌کنند؛ دفترچهٔ نکته و محاسبه‌گرها در تسک‌های بعدی
+            می‌آیند.
           </p>
           <div className="row">
             <ButtonLink to="/design" variant="primary" size="lg">
@@ -35,6 +36,9 @@ export function Home() {
             </ButtonLink>
             <ButtonLink to="/practice" variant="outline" size="lg">
               شروع تمرین
+            </ButtonLink>
+            <ButtonLink to="/exam" variant="ghost" size="lg">
+              آزمون زمان‌دار
             </ButtonLink>
           </div>
         </div>
@@ -138,7 +142,10 @@ export function Home() {
             </Badge>
           </li>
           <li>
-            <strong>T-104</strong> — موتور آزمون و صفحهٔ تحلیل
+            <strong>T-104</strong> — موتور آزمون و صفحهٔ تحلیل{' '}
+            <Badge tone="ok" icon="✓">
+              انجام شد
+            </Badge>
           </li>
           <li>
             <strong>T-105</strong> — دفترچهٔ نکته

@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { Badge, Card } from '../components/Surfaces'
 import { Button, ButtonLink } from '../components/Button'
 
-export type FeatureKey = 'exam' | 'notes' | 'calculators' | 'about'
+export type FeatureKey = 'notes' | 'calculators' | 'about'
 
 type FeatureInfo = {
   title: string
@@ -14,14 +14,6 @@ type FeatureInfo = {
 }
 
 export const featurePages: Record<FeatureKey, FeatureInfo> = {
-  exam: {
-    title: 'آزمون',
-    phase: 'فاز ۱ · تسک T-104',
-    status: 'در فاز بعد',
-    summary: 'آزمونک و آزمون مبحثی با زمان‌سنج و بازخورد پس از پایان.',
-    will: ['آزمونک سریع و آزمون مبحثی', 'زمان‌سنج', 'مرور پاسخ‌ها با تحلیل خطا'],
-    task: 'T-104',
-  },
   notes: {
     title: 'دفترچهٔ نکته',
     phase: 'فاز ۱ · تسک T-105',

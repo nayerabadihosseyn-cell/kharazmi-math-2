@@ -7,6 +7,7 @@ import { Button, ButtonLink } from '../components/Button'
 import { Num, Percent, toFaDigits, faDate } from '../components/Num'
 import { RichText } from '../components/RichText'
 import { nextStep, overallStats, resetProgress, topicStats, useProgress } from '../lib/progress'
+import { analyze, getHistory } from '../lib/exam'
 import './practice.css'
 
 export function Progress() {
@@ -169,6 +170,8 @@ export function Progress() {
         )}
       </Card>
 
+      <ExamSummary />
+
       <Card title="پاسخ‌های ثبت‌شده" subtitle="آخرین ۱۰ مورد">
         <ul className="attempt-list">
           {[...attempts]
@@ -217,5 +220,54 @@ export function Progress() {
         )}
       </div>
     </div>
+  )
+}
+
+/* ───────────── خلاصهٔ آزمون‌ها ───────────── */
+function ExamSummary() {
+  const history = getHistory()
+  if (history.length === 0) {
+    return (
+      <Card title="آزمون‌ها" subtitle="هنوز آزمونی نداده‌ای">
+        <div className="row" style={{ justifyContent: 'space-between' }}>
+          <p className="text-sm text-muted" style={{ margin: 0 }}>
+            آزمون زمان‌دار، تحلیل مبحثی و مرور سؤال‌به‌سؤال دارد.
+          </p>
+          <ButtonLink to="/exam" variant="outline" size="sm">
+            ساخت آزمون
+          </ButtonLink>
+        </div>
+      </Card>
+    )
+  }
+  return (
+    <Card title="آزمون‌های اخیر" subtitle={`${toFaDigits(history.length)} آزمون روی این دستگاه`}>
+      <ul className="error-list">
+        {history.slice(0, 5).map((h) => {
+          const a = analyze(h, questions, TOPIC_LABEL)
+          return (
+            <li key={h.id} className="error-item">
+              <div className="error-item__head">
+                <span className="error-item__label">
+                  {h.config.scope === 'all' ? 'همهٔ مبحث‌ها' : TOPIC_LABEL[h.config.scope]}
+                </span>
+                <Badge tone={a.score >= 80 ? 'ok' : a.score >= 50 ? 'warn' : 'danger'}>
+                  <Percent value={a.score} />
+                </Badge>
+              </div>
+              <p className="error-item__hint text-sm text-muted">
+                <Num value={a.correct} /> از <Num value={a.total} /> · {faDate(h.finishedAt)}
+                {h.timedOut && ' · زمان تمام شد'}
+              </p>
+            </li>
+          )
+        })}
+      </ul>
+      <div className="row" style={{ marginTop: 'var(--sp-3)' }}>
+        <ButtonLink to="/exam" variant="primary" size="sm">
+          آزمون تازه
+        </ButtonLink>
+      </div>
+    </Card>
   )
 }
