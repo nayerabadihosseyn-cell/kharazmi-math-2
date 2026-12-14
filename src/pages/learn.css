@@ -176,6 +176,28 @@
   padding: 0;
   display: block;
   font-weight: var(--fw-semibold);
+  /* فرمول‌های بلند روی گوشی باید اسکرول شوند، نه بریده یا باعث اسکرول کل صفحه.
+     ۱۸ فرمول از ۱۰۹ فرمول بلندتر از عرض ۳۷۵ پیکسل‌اند. */
+  overflow-x: auto;
+  max-width: 100%;
+  padding-block: var(--sp-1);
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+/* وقتی اسکرول افقی هست، لبهٔ بریده نشانهٔ ادامهٔ عبارت است */
+.lesson__formula .lesson__formula-body::after {
+  content: '';
+  display: block;
+  height: 0;
+}
+@media (max-width: 620px) {
+  .lesson__formula {
+    padding: var(--sp-3);
+  }
+  .lesson__formula .lesson__formula-body {
+    font-size: var(--fs-base);
+    text-align: start;
+  }
 }
 .lesson__formula-caption {
   margin-top: var(--sp-2);

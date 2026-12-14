@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Badge } from './Surfaces'
 import { toFaDigits } from './Num'
+import { tabIndexFor, useRadioKeys } from './ChoiceGroup'
 import { Button } from './Button'
 
 /**
@@ -28,6 +29,7 @@ export function QuestionCard({
   meta,
   footer,
 }: QuestionCardProps) {
+  const radio = useRadioKeys(choices?.length ?? 0, revealed)
   return (
     <article className="qcard">
       <header className="qcard__head">
@@ -61,11 +63,14 @@ export function QuestionCard({
             return (
               <button
                 key={i}
+                ref={radio.setRef(i)}
                 type="button"
                 role="radio"
                 aria-checked={isSelected}
+                tabIndex={tabIndexFor(i, selected ?? null)}
                 className={klass}
                 disabled={revealed}
+                onKeyDown={(e) => radio.onKeyDown(e, i)}
                 onClick={() => onSelect?.(i)}
               >
                 <span className="qchoice__key" aria-hidden="true">

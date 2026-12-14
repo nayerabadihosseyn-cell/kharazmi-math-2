@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { questions } from '../data/questions'
-import { questionTopicIds } from '../data/topics'
+import { lessonFor, questionTopicIds } from '../data/topics'
 import { ERROR_TAGS, TOPIC_LABEL } from '../data/types'
 import type { ErrorTag, Question, TopicId } from '../data/types'
 import { Badge, Breadcrumb, Card, Empty, ProgressBar } from '../components/Surfaces'
 import { Button, ButtonLink } from '../components/Button'
 import { RichText } from '../components/RichText'
+import { tabIndexFor, useRadioKeys } from '../components/ChoiceGroup'
 import { toFaDigits } from '../components/Num'
 import { recordAttempt, useProgress } from '../lib/progress'
 import './practice.css'
@@ -32,6 +33,8 @@ export function Practice() {
 
   const pool = useMemo(() => (filter === 'all' ? questions : questions.filter((q) => q.topic === filter)), [filter])
   const q: Question | undefined = pool[Math.min(index, pool.length - 1)]
+  const lesson = q ? lessonFor(q.topic) : null
+  const radio = useRadioKeys(q?.choices.length ?? 0, chosen !== null)
 
   const answeredIds = new Set(progress.attempts.map((a) => a.qid))
   const answeredInPool = pool.filter((p) => answeredIds.has(p.id)).length
@@ -132,12 +135,15 @@ export function Practice() {
             return (
               <button
                 key={i}
+                ref={radio.setRef(i)}
                 type="button"
                 role="radio"
                 aria-checked={chosen === i}
+                tabIndex={tabIndexFor(i, chosen)}
                 disabled={done}
                 className={`pchoice pchoice--${state}${chosen === i && !done ? ' pchoice--picked' : ''}`}
                 onClick={() => answer(i)}
+                onKeyDown={(e) => radio.onKeyDown(e, i)}
               >
                 <span className="pchoice__key" aria-hidden="true">
                   {['الف', 'ب', 'ج', 'د'][i] ?? toFaDigits(i + 1)}
@@ -191,9 +197,13 @@ export function Practice() {
             </p>
 
             <div className="answer-box__actions">
-              <Link to={`/learn/${q.topic === 'applied' ? 'sets-ops' : q.topic}`} className="text-sm answer-box__learn">
-                مرور درس‌نامهٔ این مبحث
-              </Link>
+              {lesson ? (
+                <Link to={`/learn/${lesson}`} className="text-sm answer-box__learn">
+                  {q.topic === 'applied' ? 'مرور مبحث «کاربردی» — اصل شمول و عدم شمول' : 'مرور درس‌نامهٔ این مبحث'}
+                </Link>
+              ) : (
+                <span className="text-sm text-muted">برای این مبحث درس‌نامه‌ای نوشته نشده است.</span>
+              )}
               <Button onClick={next} disabled={index >= pool.length - 1}>
                 سؤال بعدی
               </Button>
