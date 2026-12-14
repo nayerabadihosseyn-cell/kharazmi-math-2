@@ -83,13 +83,13 @@ export const DONE_STEPS: Step[] = [
     key: 'review-sheet',
     title: 'برگهٔ بازبینی دبیر ریاضی',
     state: 'done',
-    note: 'یک فایل چاپی با همهٔ درس‌نامه و ۱۲۴ سؤال و جای امضا (npm run review:sheet)',
+    note: 'یک فایل چاپی با همهٔ درس‌نامه، شکل‌ها و سؤال‌ها و جای امضا (npm run review:sheet)',
   },
   {
     key: 'teacher',
     title: 'بازبینی و تأیید محتوا توسط دبیر ریاضی',
     state: 'done',
-    note: 'درس‌نامه و همهٔ ۱۲۴ سؤال با برگهٔ چاپی بازبینی و تأیید شد',
+    note: 'درس‌نامهٔ فصل‌های ۱ و ۲ و همهٔ ۱۲۴ سؤال با برگهٔ چاپی تأیید شد؛ فصل ۳ در انتظار بازبینی است',
   },
 ]
 
@@ -97,8 +97,8 @@ export const DONE_STEPS: Step[] = [
 export const PHASE1_GAPS: Step[] = [
   {
     key: 'chapters-3-8',
-    title: 'فصل‌های ۳ تا ۸ کتاب',
+    title: 'فصل‌های ۴ تا ۸ کتاب',
     state: 'next',
-    note: 'فاز ۱ فقط دو فصل اول را پوشش می‌دهد',
+    note: 'فاز ۲ سه فصل اول را پوشش می‌دهد',
   },
 ]

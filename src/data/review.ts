@@ -20,8 +20,19 @@ export type ContentReview = {
   tool: string
 }
 
-export const CONTENT_REVIEW: ContentReview = {
-  date: '2026-12-14',
-  scope: 'درس‌نامهٔ هر دو فصل و همهٔ ۱۲۴ سؤال تمرین، با پاسخ و دلیل خطا',
-  tool: 'برگهٔ بازبینی چاپی (npm run review:sheet)',
+/**
+ * تأییدهای ثبت‌شده، به ترتیب زمان. هر فصل بعد از نوشتن و بازبینی،
+ * یک ردیف تازه می‌گیرد؛ هیچ ردیفی بازنویسی نمی‌شود تا تاریخ‌ها جابه‌جا نشوند.
+ */
+export const CONTENT_REVIEWS: ContentReview[] = [
+  {
+    date: '2026-12-14',
+    scope: 'درس‌نامهٔ فصل‌های ۱ و ۲ و همهٔ ۱۲۴ سؤال تمرین، با پاسخ و دلیل خطا',
+    tool: 'برگهٔ بازبینی چاپی (npm run review:sheet)',
+  },
+]
+
+/** آخرین تأیید ثبت‌شده — همان چیزی که صفحهٔ وضعیت نشان می‌دهد. */
+export function latestReview(): ContentReview {
+  return CONTENT_REVIEWS[CONTENT_REVIEWS.length - 1]
 }

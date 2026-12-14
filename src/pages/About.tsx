@@ -5,7 +5,7 @@ import { chapters, allTopics } from '../data/curriculum'
 import { questions } from '../data/questions'
 import { ERROR_TAGS } from '../data/types'
 import { useOffline } from '../lib/offline'
-import { CONTENT_REVIEW } from '../data/review'
+import { latestReview } from '../data/review'
 import './pages.css'
 
 /**
@@ -20,7 +20,16 @@ const FEATURES: { name: string; state: 'ready' | 'partial' | 'later'; note: stri
     state: 'ready',
     note: 'همهٔ کامپوننت‌های پایه با توکن، بدون هیچ مقدار خام',
   },
-  { name: 'درس‌نامهٔ هر دو فصل با خودآزمایی', state: 'ready', note: '۶ مبحث، هر کدام با نمونهٔ حل‌شده و خطاهای رایج' },
+  {
+    name: 'درس‌نامهٔ فصل‌های ۱ تا ۳ با خودآزمایی',
+    state: 'ready',
+    note: '۱۱ مبحث، هر کدام با نمونهٔ حل‌شده، خطاهای رایج و پنج خودآزمایی',
+  },
+  {
+    name: 'شکل‌های هندسی فصل ۳',
+    state: 'ready',
+    note: 'نقشهٔ داده‌محور داخل برنامه رسم می‌شود؛ بدون تصویر و بدون کتابخانهٔ تازه',
+  },
   { name: 'تمرین با تشخیص نوع خطا', state: 'ready', note: 'برای هر گزینهٔ نادرست، دلیل اختصاصی' },
   { name: 'آزمون زمان‌دار و تحلیل نتیجه', state: 'ready', note: 'زمان‌سنج با مهلت مطلق؛ رفرش آزمون را از بین نمی‌برد' },
   { name: 'پنل پیشرفت', state: 'ready', note: 'تسلط هر مبحث و پرتکرارترین خطا' },
@@ -30,7 +39,7 @@ const FEATURES: { name: string; state: 'ready' | 'partial' | 'later'; note: stri
   { name: 'نسخهٔ چاپی مبحث و برگهٔ تمرین', state: 'ready', note: 'بدون ناوبری و دکمه، با لینک‌های خوانا' },
   { name: 'حساب کاربری و همگام‌سازی بین دستگاه‌ها', state: 'later', note: 'فاز ۴ — عمداً کنار گذاشته شده' },
   { name: 'دستیار هوش مصنوعی', state: 'later', note: 'فاز ۷ — در فاز ۱ هیچ خبری از آن نیست' },
-  { name: 'فصل‌های ۳ تا ۸ کتاب', state: 'later', note: 'فاز ۱ فقط دو فصل اول را پوشش می‌دهد' },
+  { name: 'فصل‌های ۴ تا ۸ کتاب', state: 'later', note: 'فاز ۲ سه فصل اول را پوشش می‌دهد' },
   {
     name: 'انتقال فوکوس با کلید جهت در تب‌ها',
     state: 'ready',
@@ -49,7 +58,7 @@ const FEATURES: { name: string; state: 'ready' | 'partial' | 'later'; note: stri
   {
     name: 'بازبینی محتوا توسط دبیر ریاضی',
     state: 'ready',
-    note: `تأیید شد — ${faDate(new Date(CONTENT_REVIEW.date).getTime())}؛ ${CONTENT_REVIEW.scope}`,
+    note: `تأیید شد — ${faDate(new Date(latestReview().date).getTime())}؛ ${latestReview().scope}`,
   },
 ]
 
@@ -174,8 +183,8 @@ export function About() {
           </li>
           <li>آفلاین‌شدن پس از اولین بازدید است؛ برای بار اول به اینترنت نیاز داری.</li>
           <li>
-            محتوا در تاریخ {faDate(new Date(CONTENT_REVIEW.date).getTime())} با {CONTENT_REVIEW.tool} بازبینی و تأیید
-            شد؛ دامنهٔ تأیید: {CONTENT_REVIEW.scope}. این تأیید انسانی است، نه ادعای خطاناپذیری: اگر ایرادی دیدی، همان
+            محتوا در تاریخ {faDate(new Date(latestReview().date).getTime())} با {latestReview().tool} بازبینی و تأیید
+            شد؛ دامنهٔ تأیید: {latestReview().scope}. این تأیید انسانی است، نه ادعای خطاناپذیری: اگر ایرادی دیدی، همان
             برگه را با <code className="math">npm run review:sheet</code> بساز و شناسهٔ سؤال را بگوی.
           </li>
           <li>هیچ بخشی از برنامه از هوش مصنوعی استفاده نمی‌کند.</li>
