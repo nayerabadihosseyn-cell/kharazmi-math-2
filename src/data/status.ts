@@ -42,7 +42,12 @@ export const DONE_STEPS: Step[] = [
     state: 'done',
     note: 'سه مبحث با نمونهٔ حل‌شده و خطاهای رایج',
   },
-  { key: 'questions-2', title: 'بانک سؤال کامل دو فصل', state: 'done', note: 'شصت سؤال با برچسب خطا برای هر گزینه' },
+  {
+    key: 'questions-2',
+    title: 'بانک سؤال کامل دو فصل',
+    state: 'done',
+    note: '۱۲۴ سؤال در سه سطح، هر گزینه با برچسب خطا',
+  },
   {
     key: 'offline',
     title: 'آفلاین واقعی، نسخهٔ چاپی و صفحهٔ وضعیت',
