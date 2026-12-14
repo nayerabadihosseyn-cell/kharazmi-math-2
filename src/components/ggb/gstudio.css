@@ -893,3 +893,19 @@
   stroke-width: 0.8;
   opacity: 0.5;
 }
+
+/* نوار ابزار راست در صفحه‌های کوتاه: ریل با اسکرول نرم */
+.gst__toolrail {
+  scrollbar-color: color-mix(in srgb, var(--gst-line) 80%, transparent) transparent;
+  scrollbar-width: thin;
+}
+.gst__side,
+.gst__pane-body {
+  scrollbar-color: color-mix(in srgb, var(--gst-line) 80%, transparent) transparent;
+}
+/* دکمه‌های غیرفعال نوار بالا */
+.gst__btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+  pointer-events: none;
+}

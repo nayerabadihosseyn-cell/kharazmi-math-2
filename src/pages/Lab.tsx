@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Badge, Breadcrumb, Card, Tabs } from '../components/Surfaces'
 import { Button, ButtonLink } from '../components/Button'
 import { GgbCanvas } from '../components/GgbCanvas'
@@ -56,8 +56,9 @@ type Tab = 'board' | 'sets' | 'radicals'
 export function Lab() {
   /* تب را از نشانی می‌خوانیم: /lab/sets و /lab/radicals قابل اشتراک‌اند */
   const { panel } = useParams<{ panel?: string }>()
+  const { pathname } = useLocation()
   /** `/lab/studio` مستقیم با نمای تمام‌صفحه باز می‌شود */
-  const studioDirect = panel === 'studio'
+  const studioDirect = panel === 'studio' || pathname.replace(/\/$/, '') === '/lab/studio'
   const initial: Tab = panel === 'sets' ? 'sets' : panel === 'radicals' ? 'radicals' : 'board'
   const [tab, setTab] = useState<Tab>(initial)
   useEffect(() => {
@@ -90,7 +91,7 @@ export function Lab() {
       </div>
 
       <Tabs tabs={tabs} value={tab} onChange={setTab} label="کارگاه‌های آزمایشگاه" panelId="lab" />
-      {tab === 'board' && <Board openStudio={studioDirect} />}
+      {tab === 'board' && <Board openStudio={studioDirect} studioDirect={studioDirect} />}
       {tab === 'sets' && <SetLab />}
       {tab === 'radicals' && <RadicalLab />}
     </div>
@@ -103,7 +104,8 @@ const STORAGE_FILES = `${STORAGE.lab}:files`
 const STORAGE_PATH = `${STORAGE.lab}:path`
 type SavedFile = { name: string; at: string; scene: Scene }
 
-function Board({ openStudio = false }: { openStudio?: boolean }) {
+function Board({ openStudio = false, studioDirect = false }: { openStudio?: boolean; studioDirect?: boolean }) {
+  const navigate = useNavigate()
   /* بوم با یک شکل نمونه باز می‌شود تا اول کار خالی نباشد */
   const [scene, setScene] = useState<Scene>(() => runScript(SCRIPT_PRESETS[0].script, emptyScene()).scene)
   const [tool, setTool] = useState<ToolId>('move')
@@ -137,6 +139,10 @@ function Board({ openStudio = false }: { openStudio?: boolean }) {
   const past = useRef<Scene[]>([])
   const future = useRef<Scene[]>([])
   const lastPush = useRef(0)
+  /* تاریخچه در ref است تا کلیک‌ها بی‌شمار دوباره‌ساز نشوند؛ این شمارنده
+     فقط برای تازه‌شدن وضعیت دکمه‌های واگرد/ازنو است. */
+  const [, setHistRev] = useState(0)
+  const bumpHist = () => setHistRev((x) => x + 1)
 
   /**
    * هر تغییر را در تاریخچه می‌گذارد. کشیدن نقطه پیام پی‌درپی می‌فرستد،
@@ -151,6 +157,7 @@ function Board({ openStudio = false }: { openStudio?: boolean }) {
       past.current = [...past.current, prev].slice(-60)
       future.current = []
       lastPush.current = now
+      bumpHist()
     }
     setScene(next)
   }
@@ -160,6 +167,7 @@ function Board({ openStudio = false }: { openStudio?: boolean }) {
     if (!prev) return
     future.current = [scene, ...future.current].slice(0, 60)
     setScene(prev)
+    bumpHist()
     setMsg('یک قدم عقب')
   }
 
@@ -168,6 +176,7 @@ function Board({ openStudio = false }: { openStudio?: boolean }) {
     if (!next) return
     past.current = [...past.current, scene]
     setScene(next)
+    bumpHist()
     setMsg('یک قدم جلو')
   }
 
@@ -278,6 +287,8 @@ function Board({ openStudio = false }: { openStudio?: boolean }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      /* در نمای تمام‌صفحه، استودیو خودش میان‌برها را مدیریت می‌کند */
+      if (studio) return
       if (isTypingTarget(e.target)) return
       const mod = e.ctrlKey || e.metaKey
       const a = resolveKey({ code: e.code, key: e.key, mod, shift: e.shiftKey })
@@ -750,7 +761,13 @@ function Board({ openStudio = false }: { openStudio?: boolean }) {
         <GeoStudio
           scene={scene}
           onScene={(sc, force) => commitScene(sc, force)}
-          onClose={() => setStudio(false)}
+          onClose={() => {
+            setStudio(false)
+            if (studioDirect) navigate('/lab', { replace: true })
+          }}
+          initialTool={tool}
+          selected={selected}
+          onSelected={setSelected}
           files={files}
           onFiles={setFiles}
           grid={grid}
@@ -765,6 +782,10 @@ function Board({ openStudio = false }: { openStudio?: boolean }) {
             window.setTimeout(() => window.print(), 250)
           }}
           onHelp={() => setShowHelp((x) => !x)}
+          canUndo={past.current.length > 0}
+          canRedo={future.current.length > 0}
+          onUndo={undo}
+          onRedo={redo}
         />
       )}
 

@@ -51,6 +51,8 @@ export function App() {
         <Route path="/notes" element={<Notes />} />
         <Route path="/calculators" element={<Calculators />} />
         <Route path="/lab" element={<Lab />} />
+        {/* نمای تمام‌صفحهٔ استودیوی هندسه، نشانی مستقل و قابل‌اشتراک */}
+        <Route path="/lab/studio" element={<Lab />} />
         {/* مرجع کد لایهٔ هندسه — پیش از مسیر عمومی پنل‌ها می‌آید
             تا `/lab/api` با پارامتر `:panel` اشتباه نشود. */}
         <Route
