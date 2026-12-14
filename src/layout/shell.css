@@ -255,7 +255,7 @@
   background: var(--surface);
   border: var(--bw-1) solid var(--border);
   border-radius: var(--r-md);
-  box-shadow: var(--shadow-lg, 0 12px 32px rgb(0 0 0 / 18%));
+  box-shadow: var(--shadow-3, 0 12px 32px rgb(0 0 0 / 18%));
   padding: var(--sp-2);
   z-index: calc(var(--z-drawer) + 1);
 }

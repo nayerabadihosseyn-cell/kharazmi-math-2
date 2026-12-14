@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 /**
  * ─────────────────── ذخیره‌سازی محلی با یک قاعده ───────────────────
@@ -52,11 +52,43 @@ export function writeValue(key: string, value: unknown) {
  * حالت همگام با حافظهٔ محلی. برای هر بخش تازه یک خط، نه یک بارخانهٔ جدا.
  */
 export function useStored<T>(key: string, initial: T) {
-  const [value, setValue] = useState<T>(() => readValue(key, initial))
+  const [value, setValue] = useState<T>(() => {
+    /* اگر دادهٔ ذخیره‌شده از جنس مورد انتظار نباشد (فایل دست‌کاری‌شده یا
+       نسخهٔ قدیمی)، به مقدار آغازین و سالم برمی‌گردیم تا هیچ صفحه‌ای با
+       مقدار غلط نشکند. */
+    const stored = readValue<T>(key, initial)
+    return sameShape(stored, initial) ? stored : initial
+  })
+  const initialRef = useRef(initial)
+  initialRef.current = initial
   useEffect(() => {
     writeValue(key, value)
   }, [key, value])
+  /* همگام‌سازی میان تب‌ها: اگر تب دیگری همین کلید را عوض کرد، بخوان. */
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== key) return
+      const next = readValue<T>(key, initialRef.current)
+      setValue(sameShape(next, initialRef.current) ? next : initialRef.current)
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [key])
   return [value, setValue] as const
+}
+
+/**
+ * آیا مقدار ذخیره‌شده هم‌جنس مقدار آغازین است؟ برای آرایه فقط آرایه بودن
+ * بررسی می‌شود، برای شیء فقط شیء بودن؛ برای عدد/رشته دقیق‌تر.
+ */
+export function sameShape(value: unknown, sample: unknown): boolean {
+  if (Array.isArray(sample)) return Array.isArray(value)
+  const t = typeof sample
+  if (t === 'number') return typeof value === 'number' && Number.isFinite(value)
+  if (t === 'string') return typeof value === 'string'
+  if (t === 'boolean') return typeof value === 'boolean'
+  if (sample && t === 'object') return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+  return true
 }
 
 /** تاریخ امروز به شکل YYYY-MM-DD، برای کلیدهای روزانه. */

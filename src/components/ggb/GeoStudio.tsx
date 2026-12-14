@@ -363,7 +363,6 @@ export function GeoStudio({
               onRun={run}
               log={log}
               onCommand={setCmd}
-              onMessage={setMsg}
               onTransform={(sc) => commit(sc, true)}
               onDelete={undoEntity}
               sel={sel}
@@ -714,7 +713,6 @@ function AlgebraPane({
   onRun,
   log,
   onCommand,
-  onMessage,
   onTransform,
   onDelete,
   sel,
@@ -730,7 +728,6 @@ function AlgebraPane({
   onRun: (s?: string) => void
   log: { ok: boolean; text: string }[]
   onCommand: (s: string) => void
-  onMessage: (m: string) => void
   onTransform: (s: Scene) => void
   onDelete: () => void
   sel: Entity | null
@@ -864,7 +861,6 @@ function AlgebraPane({
           ))}
         </ul>
         <p className="text-xs text-muted">روی هر دستور بزن تا در کادر ورودی بنشیند.</p>
-        <span className="sr-only" aria-live="polite" onClick={() => onMessage('')} />
       </details>
     </div>
   )

@@ -87,7 +87,7 @@ export function Home() {
       <section>
         <h2>وضعیت فعلی</h2>
         <div className="grid grid-4">
-          <StatCard icon="📚" value={<Num value={chapters.length} />} label="فصل" hint="هر دو نوشته شده" tone="ok" />
+          <StatCard icon="📚" value={<Num value={chapters.length} />} label="فصل" hint="هر سه نوشته شده" tone="ok" />
           <StatCard
             icon="📐"
             value={<Num value={allTopics.length} />}

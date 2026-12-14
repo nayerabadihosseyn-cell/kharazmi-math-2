@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { Shell } from './layout/Shell'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { Home } from './pages/Home'
 import { DesignSystem } from './pages/DesignSystem'
 import { Help } from './pages/Help'
@@ -38,7 +39,13 @@ const LabApi = lazy(() => import('./pages/LabApi').then((m) => ({ default: m.Lab
 export function App() {
   return (
     <Routes>
-      <Route element={<Shell />}>
+      <Route
+        element={
+          <ErrorBoundary>
+            <Shell />
+          </ErrorBoundary>
+        }
+      >
         <Route index element={<Home />} />
         <Route path="/design" element={<DesignSystem />} />
         <Route path="/help" element={<Help />} />

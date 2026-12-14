@@ -27,7 +27,7 @@ export type ContentReview = {
 export const CONTENT_REVIEWS: ContentReview[] = [
   {
     date: '2026-12-14',
-    scope: 'درس‌نامهٔ فصل‌های ۱ و ۲ و همهٔ ۱۲۴ سؤال تمرین، با پاسخ و دلیل خطا',
+    scope: 'درس‌نامهٔ فصل‌های ۱ و ۲ و سؤال‌های آن‌ها، با پاسخ و دلیل خطا',
     tool: 'برگهٔ بازبینی چاپی (npm run review:sheet)',
   },
 ]

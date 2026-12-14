@@ -105,6 +105,26 @@ hr {
   outline-offset: var(--ring-offset);
   border-radius: var(--r-sm);
 }
+/* روی زمینهٔ تیره، رینگ باید روشن‌تر و دیدنی‌تر باشد */
+:root[data-theme='dark'] :focus-visible {
+  outline-color: var(--brand-700);
+}
+/* هدف لمسی راحت‌تر روی صفحه‌های کوچک برای کنترل‌های ریز */
+@media (pointer: coarse) {
+  a,
+  button,
+  [role='button'],
+  label.check {
+    min-height: 40px;
+  }
+  .navlink,
+  .chip,
+  .ggb-mini {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+  }
+}
 
 /* ─────────────────────── کمکی‌های چیدمان ─────────────────── */
 .container {
@@ -271,4 +291,33 @@ hr {
   margin: var(--sp-1) 0 0;
   color: var(--text-muted);
   max-width: 68ch;
+}
+
+/* ─────────────────────── جزئیات کیفی سراسری ─────────────────────── */
+::selection {
+  background: color-mix(in srgb, var(--brand-600) 22%, transparent);
+  color: var(--text);
+}
+html {
+  accent-color: var(--brand-600);
+  text-rendering: optimizeLegibility;
+}
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+p,
+li {
+  text-wrap: pretty;
+}
+table {
+  border-collapse: collapse;
+}
+th {
+  font-weight: var(--fw-semibold);
+}
+main a:not(.btn):not(.card):not(.navlink):hover {
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
 }

@@ -38,7 +38,7 @@
   cursor: grab;
 }
 .gw__svg:focus-visible {
-  outline: var(--bw-2) solid var(--brand-500);
+  outline: var(--bw-2) solid var(--brand-600);
   outline-offset: 2px;
 }
 .gw-grid {
@@ -90,7 +90,7 @@
   stroke-width: 3;
 }
 .gw-label {
-  font-family: var(--font-ui);
+  font-family: var(--font);
   font-size: 13px;
   font-weight: var(--fw-bold);
   fill: var(--text);
@@ -110,7 +110,7 @@
   user-select: none;
 }
 .gw-text {
-  font-family: var(--font-ui);
+  font-family: var(--font);
   font-size: 14px;
   fill: var(--text);
 }

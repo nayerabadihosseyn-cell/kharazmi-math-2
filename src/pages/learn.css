@@ -212,7 +212,7 @@
   margin: 0;
   font-size: var(--fs-sm);
   color: var(--text-muted);
-  line-height: var(--lh-normal);
+  line-height: var(--lh-text);
 }
 
 /* نشان سطح کنار پرسش‌های خودآزمایی */

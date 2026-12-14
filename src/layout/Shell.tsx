@@ -16,8 +16,8 @@ const navGroups: { label: string; items: { to: string; label: string; end?: bool
     items: [
       { to: '/', label: 'خانه', end: true },
       { to: '/learn', label: 'آموزش' },
-      { to: '/lab', label: 'آزمایشگاه' },
-      { to: '/lab/studio', label: 'استودیوی هندسه' },
+      { to: '/lab', label: 'آزمایشگاه', end: true },
+      { to: '/lab/studio', label: 'استودیوی هندسه', end: true },
       { to: '/tutor', label: 'یار راهنما' },
     ],
   },
@@ -152,7 +152,7 @@ export function Shell() {
             {navGroups.map((g) => (
               <div key={g.label} className="header__group">
                 <span className="header__group-label">{g.label}</span>
-                {g.items.slice(0, 3).map((n) => (
+                {g.items.slice(0, g.label === 'یادگیری' ? 4 : 3).map((n) => (
                   <NavLink
                     key={n.to}
                     to={n.to}
