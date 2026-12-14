@@ -128,14 +128,18 @@ export function analyzeConic(raw: Conic): ConicInfo {
   /* ── ۲) زاویهٔ دوران ── */
   const theta = Math.abs(B) < EPS ? (A <= C ? 0 : Math.PI / 2) : 0.5 * Math.atan2(B, A - C)
 
-  /* ── ۳) ضرایب بعد از انتقال به مرکز ── */
-  let A2 = A
-  let C2 = C
-  let F2 = F
-  if (center) {
-    F2 = conicAt(k, center)
-    A2 = A
-    C2 = C
+  /* ── ۳) ضرایب در دستگاه چرخیده و منتقل‌شده به مرکز ──
+     فرم درجه دوم [[A, B/2], [B/2, C]] در راستای θ و عمود آن دو مقدار
+     می‌دهد: q1 و q2. هر نیم‌محور² = −F2/q است، پس نه فقط A و C،
+     بلکه برای مخروطی چرخیده همین qها تعیین‌کننده‌اند. */
+  const F2 = center ? conicAt(k, center) : F
+  const perpTheta = theta + Math.PI / 2
+  const qAt = (t: number): number => A * Math.cos(t) ** 2 + B * Math.cos(t) * Math.sin(t) + C * Math.sin(t) ** 2
+  const q1 = qAt(theta)
+  const q2 = qAt(perpTheta)
+  const normAngle = (t: number): number => {
+    const m = ((t % Math.PI) + Math.PI) % Math.PI
+    return Math.abs(m) < 1e-12 || Math.abs(m - Math.PI) < 1e-12 ? 0 : m
   }
 
   const degenerate = Math.abs(conicDet(k)) < EPS_LOOSE * 10
@@ -154,8 +158,8 @@ export function analyzeConic(raw: Conic): ConicInfo {
         axisAngle: theta,
       }
     }
-    const rx2 = -F2 / A2
-    const ry2 = -F2 / C2
+    const rx2 = -F2 / q1
+    const ry2 = -F2 / q2
     if (!Number.isFinite(rx2) || !Number.isFinite(ry2) || rx2 <= 0 || ry2 <= 0) {
       return {
         kind: 'empty',
@@ -169,12 +173,13 @@ export function analyzeConic(raw: Conic): ConicInfo {
         axisAngle: theta,
       }
     }
+    const bigAlongTheta = rx2 >= ry2
     const a = Math.sqrt(Math.max(rx2, ry2))
     const b = Math.sqrt(Math.min(rx2, ry2))
     const c = Math.sqrt(Math.max(0, a * a - b * b))
     const e = a < EPS ? 0 : c / a
     const circle = nearlyEqual(a, b, 1e-6)
-    const axis = Math.abs(theta) < 1e-9 ? 0 : theta
+    const axis = normAngle(bigAlongTheta ? theta : perpTheta)
     const dir = { x: Math.cos(axis), y: Math.sin(axis) }
     const ctr = center ?? { x: 0, y: 0 }
     const foci = circle ? [] : [add(ctr, mul(dir, c)), add(ctr, mul(dir, -c))]
@@ -193,7 +198,7 @@ export function analyzeConic(raw: Conic): ConicInfo {
       foci,
       directrices,
       eccentricity: e,
-      axisAngle: theta,
+      axisAngle: axis,
     }
   }
 
@@ -212,14 +217,30 @@ export function analyzeConic(raw: Conic): ConicInfo {
         axisAngle: theta,
       }
     }
-    const r1 = -F2 / A2
-    const r2 = -F2 / C2
-    const a = Math.sqrt(Math.abs(r1))
-    const b = Math.sqrt(Math.abs(r2))
+    const r1 = -F2 / q1
+    const r2 = -F2 / q2
+    if (!Number.isFinite(r1) || !Number.isFinite(r2)) {
+      return {
+        kind: 'degenerate',
+        title: 'تباهیده',
+        center,
+        a: 0,
+        b: 0,
+        foci: [],
+        directrices: [],
+        eccentricity: 0,
+        axisAngle: theta,
+      }
+    }
+    /* محور حقیقی جایی است که r مثبت شود */
+    const realAlongTheta = r1 > 0
+    const a = Math.sqrt(Math.abs(realAlongTheta ? r1 : r2))
+    const b = Math.sqrt(Math.abs(realAlongTheta ? r2 : r1))
     const c = Math.sqrt(a * a + b * b)
     const e = a < EPS ? NaN : c / a
     const ctr = center ?? { x: 0, y: 0 }
-    const dir = { x: Math.cos(theta), y: Math.sin(theta) }
+    const axis = normAngle(realAlongTheta ? theta : perpTheta)
+    const dir = { x: Math.cos(axis), y: Math.sin(axis) }
     return {
       kind: 'hyperbola',
       title: 'هذلولی',
@@ -232,7 +253,7 @@ export function analyzeConic(raw: Conic): ConicInfo {
         lineFromPointNormal(add(ctr, mul(dir, -a / Math.max(e, EPS))), dir),
       ],
       eccentricity: e,
-      axisAngle: theta,
+      axisAngle: axis,
     }
   }
 
@@ -250,21 +271,88 @@ export function analyzeConic(raw: Conic): ConicInfo {
       axisAngle: theta,
     }
   }
-  const p = parabolaParameter(k)
-  const vertex = parabolaVertex(k)
-  const ctr = vertex ?? { x: 0, y: 0 }
-  const dir = { x: Math.cos(theta), y: Math.sin(theta) }
+  const shape = parabolaShape(k)
+  if (!shape) {
+    return {
+      kind: 'degenerate',
+      title: 'تباهیده',
+      center: null,
+      a: 0,
+      b: 0,
+      foci: [],
+      directrices: [],
+      eccentricity: 1,
+      axisAngle: theta,
+    }
+  }
+  const { vertex, p, open } = shape
   return {
     kind: 'parabola',
     title: 'سهمی',
     center: vertex,
     a: p,
     b: p,
-    foci: [add(ctr, mul(dir, p))],
-    directrices: [lineFromPointNormal(add(ctr, mul(dir, -p)), dir)],
+    foci: [add(vertex, mul(open, p))],
+    directrices: [lineFromPointNormal(add(vertex, mul(open, -p)), open)],
     eccentricity: 1,
-    axisAngle: theta,
+    axisAngle: Math.atan2(open.y, open.x),
   }
+}
+
+/** شکل سهمی: رأس، فاصلهٔ کانونی p، و جهت بازشدن (بردار یکه). */
+export type ParabolaShape = { vertex: Vec; p: number; open: Vec }
+
+/**
+ * استخراج رأس، فاصلهٔ کانونی و جهت بازشدن از معادلهٔ کلی.
+ *
+ * مسیر کار:
+ *   ۱) جهت محور = بردار پوچی بخش درجه دوم (برای سهمی، det = ۰)؛
+ *   ۲) خط محور: جاهایی که گرادیان موازی محور است (یک معادلهٔ خطی)؛
+ *   ۳) روی محور، قید مخروطی در t خطی است (چون بخش درجه دوم روی محور
+ *      صفر است)، پس رأس با یک تقسیم پیدا می‌شود؛
+ *   ۴) در دستگاه محور، معادله w² = 4p·u است؛ p و جهت بازشدن از همان
+ *      دو ضریب درمی‌آید.
+ */
+export function parabolaShape(k: Conic): ParabolaShape | null {
+  const { A, B, C, D, E } = k
+  let dir: Vec
+  if (Math.abs(A) > EPS || Math.abs(B) > EPS) dir = norm({ x: B, y: -2 * A })
+  else if (Math.abs(C) > EPS) dir = { x: 1, y: 0 }
+  else return null
+  if (!Number.isFinite(dir.x) || !Number.isFinite(dir.y) || (Math.abs(dir.x) < EPS && Math.abs(dir.y) < EPS))
+    return null
+
+  /* خط محور: det(grad(P), dir) = 0 */
+  const la = 2 * A * dir.y - B * dir.x
+  const lb = B * dir.y - 2 * C * dir.x
+  const lc = D * dir.y - E * dir.x
+  let p0: Vec
+  if (Math.abs(la) > Math.abs(lb)) {
+    if (Math.abs(la) < EPS) return null
+    p0 = { x: -lc / la, y: 0 }
+  } else {
+    if (Math.abs(lb) < EPS) return null
+    p0 = { x: 0, y: -lc / lb }
+  }
+
+  const f0 = conicAt(k, p0)
+  const g0 = conicGradient(k, p0)
+  const slope = g0.x * dir.x + g0.y * dir.y
+  if (Math.abs(slope) < EPS) return null
+  const t = -f0 / slope
+  const vertex = add(p0, mul(dir, t))
+
+  /* در دستگاه (dir, perp): Q·w² + L·u = 0 */
+  const perp = { x: -dir.y, y: dir.x }
+  const Q = A * perp.x * perp.x + B * perp.x * perp.y + C * perp.y * perp.y
+  if (Math.abs(Q) < EPS) return null
+  const gv = conicGradient(k, vertex)
+  const L = gv.x * dir.x + gv.y * dir.y
+  if (Math.abs(L) < EPS) return null
+  const p = Math.abs(L) / (4 * Math.abs(Q))
+  /* بازشدن به سمتی است که u منفی می‌شود: sign(u) = −sign(Q/L) */
+  const open = Q / L > 0 ? mul(dir, -1) : dir
+  return { vertex, p, open }
 }
 
 /** خط از نقطه و بردار نرمال. */
@@ -278,60 +366,17 @@ function lineFromPointNormal(p: Vec, n: Vec): { a: number; b: number; c: number 
 /**
  * رأس سهمی.
  *
- * در دستگاه دوران‌یافته، سهمی به شکل Y² = 2pX درمی‌آید؛ رأس جایی است
- * که گرادیان موازی محور سهمی باشد. اینجا با حل دستگاه خطی پیدا
- * می‌شود، نه با فرمول حفظی.
+ * در دستگاه محور، سهمی به شکل w² = 4p·u است و رأس همان جایی است که
+ * w = 0. برخلاف فرمول حفظی، اینجا رأس از خود ضرایب حل می‌شود، پس
+ * برای سهمی چرخیده هم درست است.
  */
 export function parabolaVertex(k: Conic): Vec | null {
-  const info = conicLinearSolve(k)
-  return info
+  return parabolaShape(k)?.vertex ?? null
 }
 
-/**
- * حل دستگاه خطی حاصل از «گرادیان موازی محور».
- * برای سهمی جهت محور را از بخش درجهٔ دوم می‌گیریم.
- */
-function conicLinearSolve(k: Conic): Vec | null {
-  const { B } = k
-  /* جهت محور سهمی: بردار ویژهٔ صفر ماتریس درجهٔ دوم */
-  let dir: Vec
-  if (Math.abs(B) > EPS) {
-    dir = norm({ x: B, y: 2 * k.A })
-  } else if (Math.abs(k.A) < EPS) {
-    dir = { x: 0, y: 1 }
-  } else {
-    dir = { x: 1, y: 0 }
-  }
-  /* رأس: نقطه‌ای که گرادیان موازی dir باشد */
-  const g = { x: dir.y, y: -dir.x }
-  const m1 = { x: 2 * k.A, y: k.B }
-  const m2 = { x: k.B, y: 2 * k.C }
-  const b1 = -k.D
-  const b2 = -k.E
-  const det = m1.x * m2.y - m2.x * m1.y
-  void g
-  if (Math.abs(det) > EPS) {
-    /* این حالت سهمی نیست؛ مرکز را برمی‌گردانیم */
-    return { x: (b1 * m2.y - b2 * m1.y) / det, y: (m1.x * b2 - m2.x * b1) / det }
-  }
-  /* سهمی: یک درجه آزادی؛ مؤلفهٔ موازی dir را صفر می‌گذاریم */
-  const t = -(k.D * dir.x + k.E * dir.y) / 2 / (k.A * dir.x * dir.x + k.B * dir.x * dir.y + k.C * dir.y * dir.y || 1)
-  const base = norm({ x: -dir.y, y: dir.x })
-  const s =
-    -(k.D * base.x + k.E * base.y) / 2 / (k.A * base.x * base.x + k.B * base.x * base.y + k.C * base.y * base.y || 1)
-  return { x: base.x * s + dir.x * t, y: base.y * s + dir.y * t }
-}
-
-/** فاصلهٔ رأس تا کانون سهمی. */
+/** فاصلهٔ رأس تا کانون سهمی (همان p در w² = 4p·u). */
 export function parabolaParameter(k: Conic): number {
-  const v = parabolaVertex(k)
-  if (!v) return NaN
-  const val = conicAt(k, v)
-  const q = k.A * v.x * v.x + k.B * v.x * v.y + k.C * v.y * v.y
-  void val
-  void q
-  const denom = Math.hypot(k.A, k.B, k.C) || 1
-  return Math.abs(k.F - conicAt({ ...k, A: 0, B: 0, C: 0 }, v)) / 2 / denom
+  return parabolaShape(k)?.p ?? NaN
 }
 
 /* ───────────────────── ساخت ───────────────────── */
@@ -400,9 +445,59 @@ export function hyperbolaConic(c: Vec, a: number, b: number, theta = 0): Conic {
 export function conicFromFivePoints(pts: Vec[]): Conic | null {
   if (pts.length !== 5) return null
   const m: number[][] = pts.map((p) => [p.x * p.x, p.x * p.y, p.y * p.y, p.x, p.y, 1])
-  const sol = solveLinear(m, 6)
+  const sol = nullVector(m)
   if (!sol) return null
   return normalizeConic({ A: sol[0], B: sol[1], C: sol[2], D: sol[3], E: sol[4], F: sol[5] })
+}
+
+/**
+ * بردار پوچی دستگاه همگن: حل `M·c = 0` برای ماتریس n×m (m = n+1).
+ *
+ * چرا دستگاه همگن و نه «ستون آخر را ثابت بگیر»؟
+ *   مخروطی از پنج نقطه با شش مجهول ساخته می‌شود و دستگاه همگن است؛
+ *   اگر ستون آخر (ضریب ثابت F) را حذف کنیم، مخروطی‌ای که از مبدأ
+ *   می‌گذرد (F = 0) هرگز پیدا نمی‌شود. اینجا با حذف گاوسی، متغیر آزاد
+ *   را ۱ می‌گذاریم و بقیه را پس‌گرد می‌گیریم — مستقل از جای مبدأ.
+ */
+export function nullVector(rows: number[][]): number[] | null {
+  const n = rows.length
+  if (!n) return null
+  const m = rows[0].length
+  if (m !== n + 1) return null
+  const a = rows.map((r) => [...r])
+  let pivotRow = 0
+  const pivots: number[] = []
+  for (let col = 0; col < m && pivotRow < n; col++) {
+    let piv = pivotRow
+    for (let r = pivotRow + 1; r < n; r++) {
+      if (Math.abs(a[r][col]) > Math.abs(a[piv][col])) piv = r
+    }
+    if (Math.abs(a[piv][col]) < EPS * 1e-3) continue
+    const tmp = a[piv]
+    a[piv] = a[pivotRow]
+    a[pivotRow] = tmp
+    const d = a[pivotRow][col]
+    for (let c = col; c < m; c++) a[pivotRow][c] /= d
+    for (let r = 0; r < n; r++) {
+      if (r === pivotRow) continue
+      const f = a[r][col]
+      if (Math.abs(f) < EPS * 1e-3) continue
+      for (let c = col; c < m; c++) a[r][c] -= f * a[pivotRow][c]
+    }
+    pivots.push(col)
+    pivotRow++
+  }
+  /* باید دقیقاً یک ستون آزاد بماند؛ بیشتر یعنی پنج نقطه مخروطی را یکتا تعیین نمی‌کنند */
+  if (pivots.length !== n) return null
+  const free = [...Array(m).keys()].find((c) => !pivots.includes(c))
+  if (free === undefined) return null
+  const sol = new Array<number>(m).fill(0)
+  sol[free] = 1
+  for (let r = 0; r < n; r++) {
+    const col = pivots[r]
+    sol[col] = -a[r][free]
+  }
+  return sol
 }
 
 /**
@@ -656,4 +751,82 @@ export function pointAtArcLength(points: Vec[], s: number): Vec {
     acc += seg
   }
   return points[points.length - 1]
+}
+
+/* ───────────────────── مسیر رسم ───────────────────── */
+
+/**
+ * مسیر رسم یک مخروطی برای بوم.
+ *
+ * چرا با ستون‌ها و نه با فرم استاندارد؟
+ *   فرم استاندارد نیازمند دوران، انتقال و تشخیص شاخه‌هاست. ستون‌خوانی
+ *   روی معادلهٔ کلی کار می‌کند: برای هر x معادله در y درجه دوم است و
+ *   حداکثر دو ریشه دارد؛ ریشه‌ها را به هم وصل می‌کنیم. این روش هم
+ *   چرخیده را می‌گیرد، هم هذلولی دو شاخه‌ای را، و هم بیضی را.
+ */
+export function conicPath(k: Conic, extent = 14, columns = 160): Vec[][] {
+  /* بسته (دایره/بیضی): حلقهٔ بسته از فرم استاندارد؛ دقیق‌تر از ستون‌خوانی */
+  const info = analyzeConic(k)
+  if ((info.kind === 'circle' || info.kind === 'ellipse') && info.center) {
+    const c = info.center
+    const pts: Vec[] = []
+    const n = 160
+    for (let i = 0; i <= n; i++) {
+      const t = (i / n) * Math.PI * 2
+      const x = info.a * Math.cos(t)
+      const y = info.b * Math.sin(t)
+      pts.push({
+        x: c.x + x * Math.cos(info.axisAngle) - y * Math.sin(info.axisAngle),
+        y: c.y + x * Math.sin(info.axisAngle) + y * Math.cos(info.axisAngle),
+      })
+    }
+    return [pts]
+  }
+  const vertical = columnsAlong(k, extent, columns)
+  if (vertical.length > 0) return vertical
+  /* اگر در y درجه دوم نبود (سهمی با محور افقی)، همین کار را جابه‌جا کن */
+  const swapped: Conic = { A: k.C, B: k.B, C: k.A, D: k.E, E: k.D, F: k.F }
+  return columnsAlong(swapped, extent, columns).map((run) => run.map((p) => ({ x: p.y, y: p.x })))
+}
+
+/** ستون‌خوانی: برای هر x، ریشه‌های معادله در y، و وصل ریشه‌های مجاور. */
+function columnsAlong(k: Conic, extent: number, columns: number): Vec[][] {
+  const branches: Vec[][] = [[], []]
+  let last: (Vec | null)[] = [null, null]
+  const step = (2 * extent) / columns
+  for (let i = 0; i <= columns; i++) {
+    const x = -extent + i * step
+    const ys = solveInY(k, x)
+    const cur: (Vec | null)[] = [null, null]
+    for (let b = 0; b < 2; b++) {
+      const y = ys[b]
+      if (y === undefined) continue
+      const p = { x, y }
+      if (!Number.isFinite(y) || Math.abs(y) > extent * 4) continue
+      cur[b] = p
+      const prev = last[b]
+      if (prev && Math.hypot(prev.x - p.x, prev.y - p.y) < step * 4) branches[b].push(p)
+      else if (branches[b].length > 1) branches[b].push(p)
+      else branches[b].push(p)
+    }
+    last = cur
+  }
+  return branches.filter((b) => b.length > 2)
+}
+
+/** ریشه‌های معادله در y برای x داده‌شده: حداکثر دو ریشه، صعودی. */
+function solveInY(k: Conic, x: number): (number | undefined)[] {
+  const a = k.C
+  const b = k.B * x + k.E
+  const c = k.A * x * x + k.D * x + k.F
+  if (Math.abs(a) < EPS) {
+    if (Math.abs(b) < EPS) return [undefined, undefined]
+    return [-c / b, undefined]
+  }
+  const disc = b * b - 4 * a * c
+  if (disc < -EPS) return [undefined, undefined]
+  const s = Math.sqrt(Math.max(0, disc))
+  const y1 = (-b - s) / (2 * a)
+  const y2 = (-b + s) / (2 * a)
+  return s < EPS ? [y1, undefined] : [Math.min(y1, y2), Math.max(y1, y2)]
 }

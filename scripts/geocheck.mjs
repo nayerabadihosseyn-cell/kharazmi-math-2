@@ -1348,6 +1348,200 @@ console.log('\n— مسیر یادگیری')
   L2.unplacedSolved(afterMid).length === 0 ? ok('چالش حل‌شده‌ای بیرون مسیر نمی‌ماند') : bad('unplacedSolved')
 }
 
+/* ═══ ۱۸) مخروطی‌ها روی بوم ═══ */
+console.log('\n— مخروطی‌ها روی بوم')
+{
+  const CN = await server.ssrLoadModule('/src/lib/geo/conics.ts')
+  const CT = await server.ssrLoadModule('/src/lib/geo/conictool.ts')
+  const S11 = await server.ssrLoadModule('/src/lib/geo/scene.ts')
+  const CM2 = await server.ssrLoadModule('/src/lib/geo/commands.ts')
+  const pt2 = (x, y) => ({ x, y })
+  const close = (a, b, e = 1e-6) => Math.abs(a - b) < e
+
+  /* سهمی y = x²/4: کانون (۰،۱)، خط هادی y=−۱، رأس (۰،۰)، p=۱ */
+  const para = CN.parabolaFromFocusDirectrix(pt2(0, 1), pt2(8, -1), pt2(1, 0))
+  const pi = CN.analyzeConic(para)
+  pi.kind === 'parabola' && pi.center && close(pi.center.x, 0) && close(pi.center.y, 0)
+    ? ok('رأس سهمی از کانون و خط هادی درست است')
+    : bad(`parabola vertex=${JSON.stringify(pi.center)}`)
+  pi.foci.length === 1 && close(pi.foci[0].x, 0) && close(pi.foci[0].y, 1)
+    ? ok('کانون سهمی روی فاصلهٔ p از رأس است')
+    : bad(`parabola focus=${JSON.stringify(pi.foci)}`)
+  close(pi.eccentricity, 1) && close(CN.parabolaParameter(para), 1)
+    ? ok('خروج از مرکز سهمی ۱ و p آن ۱ است')
+    : bad(`parabola p=${CN.parabolaParameter(para)}`)
+  /* خط هادی: y = −1 ⇒ معادلهٔ نرمال a x + b y + c = 0 با a≈0,b=1,c=1 یا b=−1,c=−1 */
+  const d0 = pi.directrices[0]
+  close(Math.abs(d0.a), 0, 1e-9) && close(Math.abs(d0.b), 1) && close(d0.c, 1)
+    ? ok('خط هادی سهمی y=−1 است')
+    : bad(`directrix=${JSON.stringify(d0)}`)
+
+  /* سهمی چرخیده: (x,y) = ۴۵° از y=t²/4؛ کانون باید (۰،۰)+۱ در جهت ۱۳۵° باشد */
+  const rot45 = (p) => pt2((p.x - p.y) * Math.SQRT1_2, (p.x + p.y) * Math.SQRT1_2)
+  const rpts = [0, 2, -2, 3, -3].map((x) => rot45(pt2(x, (x * x) / 4)))
+  const rconic = CN.conicFromFivePoints(rpts)
+  const ri = rconic ? CN.analyzeConic(rconic) : null
+  ri && ri.kind === 'parabola' && ri.center && close(ri.center.x, 0, 1e-6) && close(ri.center.y, 0, 1e-6)
+    ? ok('رأس سهمی چرخیده باز هم مبدأ است')
+    : bad(`rotated parabola vertex=${JSON.stringify(ri && ri.center)}`)
+  ri && ri.foci.length === 1 && close(ri.foci[0].x, -Math.SQRT1_2) && close(ri.foci[0].y, Math.SQRT1_2)
+    ? ok('کانون سهمی چرخیده در ۱۳۵° است')
+    : bad(`rotated focus=${JSON.stringify(ri && ri.foci)}`)
+
+  /* بیضی چرخیده ۴۵°: محور بزرگ باید ۴۵° باشد و نیم‌محور ۴ */
+  const ell45 = CN.analyzeConic(CN.ellipseConic(pt2(1, 1), 4, 2, Math.PI / 4))
+  ell45.kind === 'ellipse' && close(ell45.a, 4) && close(ell45.b, 2)
+    ? ok('بیضی چرخیده: نیم‌محورها ۴ و ۲')
+    : bad(`ellipse45 a=${ell45.a} b=${ell45.b}`)
+  close(ell45.axisAngle, Math.PI / 4) && close(ell45.foci[0].x, 1 + Math.sqrt(12) * Math.SQRT1_2)
+    ? ok('محور بزرگ و کانون بیضی چرخیده ۴۵° است')
+    : bad(`ellipse45 axis=${ell45.axisAngle} focus=${JSON.stringify(ell45.foci[0])}`)
+  /* بیضی با محور بزرگ عمود (a=3, b=5): باید ۱۳۵° شود */
+  const ellPerp = CN.analyzeConic(CN.ellipseConic(pt2(0, 0), 3, 5, Math.PI / 4))
+  close(ellPerp.a, 5) && close(ellPerp.axisAngle, (3 * Math.PI) / 4)
+    ? ok('بیضی چرخیده وقتی b بزرگ‌تر است، محور ۱۳۵° می‌شود')
+    : bad(`ellipse perp a=${ellPerp.a} axis=${ellPerp.axisAngle}`)
+
+  /* هذلولی چرخیده ۹۰° */
+  const hyp90 = CN.analyzeConic(CN.hyperbolaConic(pt2(0, 0), 3, 4, Math.PI / 2))
+  hyp90.kind === 'hyperbola' && close(hyp90.a, 3) && close(hyp90.axisAngle, Math.PI / 2)
+    ? ok('هذلولی چرخیده ۹۰°: محور حقیقی ۹۰°')
+    : bad(`hyp90 a=${hyp90.a} axis=${hyp90.axisAngle}`)
+  /* کانون هذلولی محور x: c = ۵ */
+  const hyp0 = CN.analyzeConic(CN.hyperbolaConic(pt2(0, 0), 3, 4, 0))
+  close(hyp0.foci[0].x, 5) && close(hyp0.eccentricity, 5 / 3)
+    ? ok('کانون و خروج از مرکز هذلولی درست است')
+    : bad(`hyp0 foci=${JSON.stringify(hyp0.foci)}`)
+
+  /* مخروطی از پنج نقطه روی دایرهٔ واحد */
+  const circ5 = CN.conicFromFivePoints([pt2(1, 0), pt2(0, 1), pt2(-1, 0), pt2(0, -1), pt2(Math.SQRT1_2, Math.SQRT1_2)])
+  const ci5 = circ5 ? CN.analyzeConic(circ5) : null
+  ci5 && ci5.kind === 'circle' && close(ci5.a, 1) && ci5.center && close(ci5.center.x, 0) && close(ci5.center.y, 0)
+    ? ok('مخروطی از پنج نقطه روی دایرهٔ واحد، دایرهٔ به مرکز مبدأ می‌دهد')
+    : bad(`circle5=${JSON.stringify(ci5 && { k: ci5.kind, a: ci5.a })}`)
+  CN.conicFromFivePoints([pt2(0, 0), pt2(1, 0), pt2(2, 0), pt2(3, 0), pt2(4, 0)]) === null
+    ? ok('پنج نقطهٔ هم‌خط، مخروطی نمی‌دهند')
+    : bad('conic degenerate points')
+
+  const cp = CN.conicPath(circ5, 15)
+  cp.length === 1 && cp[0].length > 100 ? ok('مسیر رسم دایره بسته و پرنمونه است') : bad(`conicPath circle=${cp.length}`)
+  const pp = CN.conicPath(para, 15)
+  pp.length >= 1 && pp[0].length > 50 ? ok('مسیر رسم سهمی ساخته می‌شود') : bad(`conicPath parabola=${pp.length}`)
+  const onPara = pp[0].every((q) => Math.abs(q.y - (q.x * q.x) / 4) < 1e-6)
+  onPara ? ok('نقطه‌های مسیر سهمی روی y=x²/4 می‌نشینند') : bad('conicPath parabola points')
+
+  /* دستور Conic روی صحنه */
+  const seed = CM2.runScript(
+    'A = (1, 0)\nB = (0, 1)\nC = (-1, 0)\nD = (0, -1)\nE = (0.7, 0.7)\nk = Conic(A, B, C, D, E)',
+    S11.emptyScene(),
+  )
+  const kev = S11.evaluateScene(seed.scene)
+  Object.keys(kev.errors).length === 0
+    ? ok('دستور Conic پنج‌نقطه‌ای بی‌خطا اجرا می‌شود')
+    : bad(`Conic errors=${JSON.stringify(kev.errors)}`)
+  const kobj = kev.objects.find((o) => o.spec.kind === 'conic')
+  kobj && kobj.path.length >= 1 && kobj.path[0].length > 100
+    ? ok('شیء مخروطی روی بوم مسیر رسم دارد')
+    : bad('conic object path')
+
+  /* ابزار پنل: از سه نقطه دایره، مماس، خط قطبی، برخورد */
+  const pts = [pt2(0, 0), pt2(4, 0), pt2(0, 4)]
+  const c3 = CT.conicFromPoints(pts)
+  const c3i = c3 ? CN.analyzeConic(c3) : null
+  c3i &&
+  c3i.kind === 'circle' &&
+  close(c3i.a, Math.sqrt(8)) &&
+  c3i.center &&
+  close(c3i.center.x, 2) &&
+  close(c3i.center.y, 2)
+    ? ok('دایره از سه نقطه، مرکز (۲،۲) و شعاع √۸ دارد')
+    : bad(`circle3=${JSON.stringify(c3i && { c: c3i.center, a: c3i.a })}`)
+
+  const summary = CT.summarizeConic(c3)
+  summary.kind === 'circle' && summary.title === 'دایره' && summary.fociText === 'ندارد'
+    ? ok('خلاصهٔ مخروطی: نوع، عنوان و نبود کانون')
+    : bad(`summary=${JSON.stringify(summary)}`)
+
+  const eq = CT.parseConicEquation('x^2 + y^2 = 9')
+  const eqi = eq ? CN.analyzeConic(eq) : null
+  eqi && eqi.kind === 'circle' && close(eqi.a, 3)
+    ? ok('معادلهٔ x²+y²=9 دایرهٔ شعاع ۳ است')
+    : bad('parseConicEquation circle')
+  const eqEll = CT.parseConicEquation('x^2/4 + y^2/9 = 1')
+  const eqElli = eqEll ? CN.analyzeConic(eqEll) : null
+  eqElli && eqElli.kind === 'ellipse' && close(eqElli.a, 3) && close(eqElli.b, 2)
+    ? ok('معادلهٔ کسری x²/4+y²/9=1 بیضی با نیم‌محور ۳ و ۲ است')
+    : bad(`parseConicEquation ellipse=${JSON.stringify(eqElli && { a: eqElli.a, b: eqElli.b, k: eqElli.kind })}`)
+  const eqPar = CT.parseConicEquation('y^2 - 4x = 0')
+  const eqPari = eqPar ? CN.analyzeConic(eqPar) : null
+  eqPari &&
+  eqPari.kind === 'parabola' &&
+  close(eqPari.a, 1) &&
+  eqPari.center &&
+  close(eqPari.center.x, 0) &&
+  close(eqPari.center.y, 0)
+    ? ok('معادلهٔ y²−4x=0 سهمی با p=۱ و رأس مبدأ است')
+    : bad(`parseConicEquation parabola=${JSON.stringify(eqPari && { k: eqPari.kind, a: eqPari.a, c: eqPari.center })}`)
+  CT.looksLikeConicEquation('x^2 + y^2 = 9') &&
+  !CT.looksLikeConicEquation('A = (1, 2)') &&
+  !CT.looksLikeConicEquation('y = 2x')
+    ? ok('تشخیص معادلهٔ مخروطی از دستور ساده')
+    : bad('looksLikeConicEquation')
+  CT.parseConicEquation('سلام') === null && CT.parseConicEquation('x + y = 2') === null
+    ? ok('متن بی‌ربط یا خط، مخروطی نمی‌شود')
+    : bad('parseConicEquation reject')
+
+  /* عمل مماس: سه شیء تازه (دو نقطه و یک خط) */
+  const base = S11.emptyScene()
+  const withPts = CT.addPointsTo(base, [pt2(3, 0), pt2(0, 3), pt2(-3, 0)])
+  const hit = CT.runConicAction(withPts, { k: c3, points: pts }, { type: 'tangent', at: pt2(0, 0) })
+  const tline = hit.scene.entities.find((e) => e.object?.kind === 'line')
+  const dl = CT.lineHit(pt2(0, 0), pt2(1, 0), pt2(0, 1), pt2(1, 2))
+  hit.ok && tline && hit.scene.entities.length === withPts.entities.length + 3
+    ? ok('عمل مماس، دو نقطه و یک خط به بوم می‌افزاید')
+    : bad(`tangent action ok=${hit.ok} n=${hit.scene.entities.length}`)
+  dl && Math.abs(dl.x + 1) < 1e-9 && Math.abs(dl.y) < 1e-9
+    ? ok('برخورد دو خط در (−۱،۰) است')
+    : bad(`lineHit=${JSON.stringify(dl)}`)
+  /* مماس بر دایرهٔ مرکز (۲،۲) شعاع √۸ در نقطهٔ (۰،۰): خط x+y=0 ⇒ از (۱،−۱) می‌گذرد */
+  const tpts = tline ? tline.object.a && tline.object.b : null
+  const tp = tpts
+    ? [
+        hit.scene.entities.find((e) => e.id === tline.object.a).point.at,
+        hit.scene.entities.find((e) => e.id === tline.object.b).point.at,
+      ]
+    : []
+  tp.length === 2 && Math.abs(tp[0].x + tp[0].y) < 1e-6 && Math.abs(tp[1].x + tp[1].y) < 1e-6
+    ? ok('مماس در نقطهٔ (۰،۰) روی x+y=0 می‌نشیند')
+    : bad(`tangent line pts=${JSON.stringify(tp)}`)
+
+  const polarOut = CT.runConicAction(withPts, { k: c3, points: pts }, { type: 'polar', at: pt2(6, 2) })
+  polarOut.ok && polarOut.scene.entities.some((e) => e.definition === 'خط قطبی')
+    ? ok('خط قطبی برای نقطهٔ بیرونی رسم می‌شود')
+    : bad('polar action')
+
+  const cutOut = CT.runConicAction(withPts, { k: c3, points: pts }, { type: 'cut', a: pt2(-1, 2), b: pt2(5, 2) })
+  const cutPts = cutOut.scene.entities.filter((e) => e.id.startsWith('cut-'))
+  cutOut.ok && cutPts.length === 2
+    ? ok('خط از وسط دایره، دو نقطهٔ برخورد می‌سازد')
+    : bad(`cut action=${cutOut.ok} n=${cutPts.length}`)
+  const farOut = CT.runConicAction(withPts, { k: c3, points: pts }, { type: 'cut', a: pt2(-1, 50), b: pt2(5, 50) })
+  !farOut.ok && farOut.message.length > 0 ? ok('خطی که مخروطی را قطع نمی‌کند، پیام روشن می‌دهد') : bad('cut miss')
+
+  const empty = CT.runConicAction(withPts, null, { type: 'tangent', at: pt2(0, 0) })
+  !empty.ok && empty.message.includes('مخروطی') ? ok('بدون مخروطی، عمل پیام راهنما می‌دهد') : bad('no conic action')
+
+  const five = CT.conicFromPoints([pt2(1, 0), pt2(0, 1), pt2(-1, 0), pt2(0, -1), pt2(Math.SQRT1_2, Math.SQRT1_2)])
+  five && CN.analyzeConic(five).kind === 'circle'
+    ? ok('conicFromPoints با پنج نقطه، مخروطی می‌سازد')
+    : bad('conicFromPoints five')
+  CT.conicFromPoints([pt2(0, 0), pt2(1, 0)]) === null
+    ? ok('با کمتر از سه نقطه، مخروطی ساخته نمی‌شود')
+    : bad('conicFromPoints too few')
+  const degenerateCircle = CT.conicFromPoints([pt2(0, 0), pt2(1, 0), pt2(2, 0)])
+  degenerateCircle === null ? ok('سه نقطهٔ هم‌خط، دایره نمی‌دهند') : bad('conicFromPoints collinear')
+}
+
 await server.close()
 console.log('')
 if (fail) {

@@ -1430,3 +1430,64 @@
   line-height: 1.7;
   color: var(--text-muted);
 }
+
+/* ═══════════════════ مخروطی‌ها ═══════════════════ */
+
+.ggb-conic {
+  display: grid;
+  gap: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2);
+  background: var(--surface-2);
+}
+
+.ggb-conic__kind {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.ggb-conic__eq {
+  display: block;
+  padding: 0.45rem 0.6rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: var(--text-sm);
+  overflow-x: auto;
+  direction: ltr;
+  text-align: left;
+}
+
+.ggb-conic__grid {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.25rem 0.6rem;
+  margin: 0;
+  font-size: var(--text-xs);
+}
+
+.ggb-conic__grid dt {
+  color: var(--text-muted);
+}
+
+.ggb-conic__grid dd {
+  margin: 0;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.ggb-conic__cut {
+  display: grid;
+  gap: 0.35rem;
+  padding-top: 0.35rem;
+  border-top: 1px dashed var(--border);
+}
+
+.ggb-checkrow {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
