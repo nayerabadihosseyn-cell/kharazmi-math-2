@@ -2,6 +2,10 @@ import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Brand } from '../components/Brand'
 import { useTheme } from './theme'
+import { chapterOne } from '../data/curriculum'
+import { toFaDigits } from '../components/Num'
+
+const curriculumTopics = chapterOne.topics
 
 const navItems = [
   { to: '/', label: 'خانه', end: true },
@@ -36,7 +40,13 @@ export function Shell() {
       '/calculators': 'محاسبه‌گر',
       '/about': 'درباره و وضعیت',
     }
-    const name = titles[location.pathname]
+    // مسیرهای تودرتو (مثل /learn/sets-ops) عنوان را از والدشان می‌گیرند،
+    // و برای صفحهٔ مبحث، عنوان خودِ مبحث از داده خوانده می‌شود.
+    const path = location.pathname
+    const topicId = path.startsWith('/learn/') ? path.slice('/learn/'.length) : null
+    const topic = topicId ? curriculumTopics.find((t) => t.id === topicId) : undefined
+    const parent = path.slice(0, path.lastIndexOf('/')) || '/'
+    const name = topic ? `مبحث ${toFaDigits(topic.number)}: ${topic.title}` : (titles[path] ?? titles[parent])
     document.title = name ? `${name} — ریاضی‌یار نهم` : 'صفحه پیدا نشد — ریاضی‌یار نهم'
   }, [location.pathname])
 
