@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { SelfCheckItem } from '../data/types'
 import { toFaDigits } from './Num'
 import { RichText } from './RichText'
+import { tabIndexFor, useRadioGroupKeys } from './ChoiceGroup'
 import { Badge } from './Surfaces'
 import { Button } from './Button'
 
@@ -30,6 +31,67 @@ function readAnswers(): Answers {
   } catch {
     return {}
   }
+}
+
+/** یک پرسش خودآزمایی — کامپوننت جدا تا هر گروه کلیدهای خودش را داشته باشد. */
+function SelfCheckChoices({
+  item,
+  picked,
+  isRevealed,
+  onChoose,
+}: {
+  item: SelfCheckItem
+  picked: number | undefined
+  isRevealed: boolean
+  onChoose: (index: number) => void
+}) {
+  const radio = useRadioGroupKeys(item.choices.length, isRevealed)
+  return (
+    <div className="selfcheck__choices" role="radiogroup" aria-label={item.question.replace(/\$[^$]*\$/g, '')}>
+      {item.choices.map((c, ci) => {
+        const state = !isRevealed
+          ? picked === ci
+            ? 'picked'
+            : 'idle'
+          : ci === item.correct
+            ? 'correct'
+            : picked === ci
+              ? 'wrong'
+              : 'idle'
+        return (
+          <button
+            key={ci}
+            ref={radio.setRef(ci)}
+            type="button"
+            role="radio"
+            aria-checked={picked === ci}
+            tabIndex={tabIndexFor(ci, picked ?? null)}
+            disabled={isRevealed}
+            className={`schoice schoice--${state}`}
+            onClick={() => onChoose(ci)}
+            onKeyDown={(e) => radio.onKeyDown(e, ci)}
+          >
+            <span className="schoice__key" aria-hidden="true">
+              {['الف', 'ب', 'ج', 'د'][ci] ?? toFaDigits(ci + 1)}
+            </span>
+            <span className="schoice__text">
+              <RichText text={c} />
+            </span>
+            {isRevealed && ci === item.correct && (
+              <span className="schoice__mark" aria-hidden="true">
+                ✓
+              </span>
+            )}
+            {isRevealed && state === 'wrong' && (
+              <span className="schoice__mark" aria-hidden="true">
+                ✕
+              </span>
+            )}
+          </button>
+        )
+      })}
+    </div>
+  )
 }
 
 export function SelfCheck({ items, topicTitle }: { items: SelfCheckItem[]; topicTitle: string }) {
@@ -96,7 +158,7 @@ export function SelfCheck({ items, topicTitle }: { items: SelfCheckItem[]; topic
       <ol className="selfcheck__list">
         {items.map((item, qi) => {
           const picked = answers[item.id]
-          const isRevealed = revealed[item.id]
+          const isRevealed = Boolean(revealed[item.id])
           const ok = picked === item.correct
           return (
             <li key={item.id} className="selfcheck__item">
@@ -107,47 +169,12 @@ export function SelfCheck({ items, topicTitle }: { items: SelfCheckItem[]; topic
                 <RichText text={item.question} />
               </p>
 
-              <div className="selfcheck__choices" role="radiogroup" aria-label={`پرسش ${toFaDigits(qi + 1)}`}>
-                {item.choices.map((c, ci) => {
-                  const state = !isRevealed
-                    ? picked === ci
-                      ? 'picked'
-                      : 'idle'
-                    : ci === item.correct
-                      ? 'correct'
-                      : picked === ci
-                        ? 'wrong'
-                        : 'idle'
-                  return (
-                    <button
-                      key={ci}
-                      type="button"
-                      role="radio"
-                      aria-checked={picked === ci}
-                      disabled={isRevealed}
-                      className={`schoice schoice--${state}`}
-                      onClick={() => choose(item, ci)}
-                    >
-                      <span className="schoice__key" aria-hidden="true">
-                        {['الف', 'ب', 'ج', 'د'][ci] ?? toFaDigits(ci + 1)}
-                      </span>
-                      <span className="schoice__text">
-                        <RichText text={c} />
-                      </span>
-                      {isRevealed && ci === item.correct && (
-                        <span className="schoice__mark" aria-hidden="true">
-                          ✓
-                        </span>
-                      )}
-                      {isRevealed && state === 'wrong' && (
-                        <span className="schoice__mark" aria-hidden="true">
-                          ✕
-                        </span>
-                      )}
-                    </button>
-                  )
-                })}
-              </div>
+              <SelfCheckChoices
+                item={item}
+                picked={picked}
+                isRevealed={isRevealed}
+                onChoose={(ci) => choose(item, ci)}
+              />
 
               {isRevealed && (
                 <p className={`selfcheck__explain ${ok ? 'selfcheck__explain--ok' : 'selfcheck__explain--bad'}`}>

@@ -6,6 +6,7 @@ import { ERROR_TAGS, TOPIC_LABEL } from '../data/types'
 import { Badge, Breadcrumb, Card, Empty, ProgressBar, ProgressRing, StatCard } from '../components/Surfaces'
 import { Button, ButtonLink } from '../components/Button'
 import { RichText } from '../components/RichText'
+import { tabIndexFor, useRadioKeys } from '../components/ChoiceGroup'
 import { Num, Percent, toFaDigits, faDate } from '../components/Num'
 import { useProgress } from '../lib/progress'
 import { abandonExam, analyze, clearAnswer, finishExam, setAnswer, startExam, useExam, useRemaining } from '../lib/exam'
@@ -207,6 +208,8 @@ function RunningExam({ onFinish }: { onFinish: (r: ExamResult | null) => void })
 
   const answeredCount = Object.keys(active.answers).length
   const isLowTime = remaining <= 60
+  const picked = active.answers[q.id]
+  const examRadio = useRadioKeys(q.choices.length, false)
 
   function go(next: number) {
     setIndex(Math.max(0, Math.min(qs.length - 1, next)))
@@ -256,15 +259,18 @@ function RunningExam({ onFinish }: { onFinish: (r: ExamResult | null) => void })
 
         <div className="practice__choices" role="radiogroup" aria-label="گزینه‌ها">
           {q.choices.map((c, i) => {
-            const picked = active.answers[q.id] === i
+            const isPicked = active.answers[q.id] === i
             return (
               <button
                 key={i}
+                ref={examRadio.setRef(i)}
                 type="button"
                 role="radio"
-                aria-checked={picked}
-                className={`pchoice${picked ? ' pchoice--picked' : ''}`}
-                onClick={() => (picked ? clearAnswer(q.id) : setAnswer(q.id, i))}
+                aria-checked={isPicked}
+                tabIndex={tabIndexFor(i, picked ?? null)}
+                className={`pchoice${isPicked ? ' pchoice--picked' : ''}`}
+                onClick={() => (isPicked ? clearAnswer(q.id) : setAnswer(q.id, i))}
+                onKeyDown={(e) => examRadio.onKeyDown(e, i)}
               >
                 <span className="pchoice__key" aria-hidden="true">
                   {['الف', 'ب', 'ج', 'د'][i] ?? toFaDigits(i + 1)}

@@ -1,3 +1,4 @@
+import { tabIndexFor, useRadioKeys } from '../components/ChoiceGroup'
 import { useState } from 'react'
 import {
   Badge,
@@ -70,6 +71,7 @@ export function DesignSystem() {
   const [modal, setModal] = useState(false)
   const [toast, setToast] = useState<{ tone: 'ok' | 'danger' | 'info'; title: string } | null>(null)
   const [selected, setSelected] = useState<number | null>(0)
+  const cardRadio = useRadioKeys(3, false)
 
   return (
     <div className="stack-lg">
@@ -505,10 +507,13 @@ export function DesignSystem() {
             {[0, 1, 2].map((i) => (
               <button
                 key={i}
+                ref={cardRadio.setRef(i)}
                 type="button"
                 role="radio"
                 aria-checked={selected === i}
+                tabIndex={tabIndexFor(i, selected)}
                 onClick={() => setSelected(i)}
+                onKeyDown={(e) => cardRadio.onKeyDown(e, i)}
                 className={`card ds-mini-select${selected === i ? ' card--selected' : ''}`}
               >
                 {['گزینهٔ اول', 'گزینهٔ دوم', 'گزینهٔ سوم'][i]}

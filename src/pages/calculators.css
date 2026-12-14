@@ -127,6 +127,10 @@
   color: var(--ok-fg);
   direction: ltr;
   unicode-bidi: isolate;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  line-height: var(--lh-tight);
+  min-width: 0;
 }
 
 @media (max-width: 620px) {
@@ -146,11 +150,4 @@
 }
 .calc-panel:focus-visible {
   outline: var(--bw-2) solid var(--ring);
-}
-
-/* فهرست مقسوم‌علیه‌ها ممکن است بلند باشد؛ باید بشکند، نه سرریز کند */
-.calc-answer__value {
-  overflow-wrap: anywhere;
-  white-space: normal;
-  line-height: var(--lh-tight);
 }

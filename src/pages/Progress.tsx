@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ERROR_TAGS, TOPIC_LABEL } from '../data/types'
 import { questions } from '../data/questions'
+import { lessonFor } from '../data/topics'
 import { Badge, Breadcrumb, Card, Empty, MasteryBar, ProgressRing, StatCard } from '../components/Surfaces'
 import { Button, ButtonLink } from '../components/Button'
 import { Num, Percent, toFaDigits, faDate } from '../components/Num'
@@ -158,10 +159,7 @@ export function Progress() {
                   <Badge tone="danger">{toFaDigits(count)} بار</Badge>
                 </div>
                 <p className="error-item__hint text-sm text-muted">{ERROR_TAGS[tag].hint}</p>
-                <Link
-                  to={`/learn/${ERROR_TAGS[tag].topic === 'applied' ? 'sets-ops' : ERROR_TAGS[tag].topic}`}
-                  className="text-xs error-item__link"
-                >
+                <Link to={`/learn/${lessonFor(ERROR_TAGS[tag].topic) ?? 'learn'}`} className="text-xs error-item__link">
                   مرور مبحث: {TOPIC_LABEL[ERROR_TAGS[tag].topic]}
                 </Link>
               </li>
