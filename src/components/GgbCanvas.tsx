@@ -7,6 +7,7 @@ import type { Vec } from '../lib/geo/vec'
 import { applyClick, nearestObject, nearestPoint, snapToGrid, toolOf } from '../lib/geo/tools'
 import type { ToolId, ToolState } from '../lib/geo/tools'
 import type { Scene } from '../lib/geo/scene'
+import { DASH, FILL_ALPHA, STROKE, labelAnchor, objectLabelAnchor } from '../lib/geo/draw'
 import './ggb.css'
 
 /**
@@ -244,7 +245,7 @@ export function GgbCanvas({
         <g key={`tx${x.toFixed(4)}`}>
           <line x1={s.x} y1={y0 - 4} x2={s.x} y2={y0 + 4} className="ggb-tick" />
           <text x={s.x} y={y0 + 17} className="ggb-ticklabel" textAnchor="middle">
-            {fmtNum(x)}
+            {faTick(x, unit, scale)}
           </text>
         </g>,
       )
@@ -257,10 +258,23 @@ export function GgbCanvas({
         <g key={`ty${y.toFixed(4)}`}>
           <line x1={x0 - 4} y1={s.y} x2={x0 + 4} y2={s.y} className="ggb-tick" />
           <text x={x0 - 8} y={s.y + 4} className="ggb-ticklabel" textAnchor="end">
-            {fmtNum(y)}
+            {faTick(y, unit, scale)}
           </text>
         </g>,
       )
+    }
+  }
+
+  /* برچسب نقطه‌ها: هر برچسب به سمتی می‌رود که روی نقطه‌های دیگر نیفتد */
+  const pointEntries = Object.entries(ev.points)
+  const labelOffsets = new Map<string, Vec>()
+  {
+    const obstacles = pointEntries.map(([id, p]) => ({ id, at: toScreen(p.at) }))
+    for (const [id, p] of pointEntries) {
+      const s = toScreen(p.at)
+      const others = obstacles.filter((o) => o.id !== id).map((o) => ({ at: o.at, r: 9 }))
+      const anchor = labelAnchor(s, others, 14)
+      labelOffsets.set(id, { x: anchor.x - s.x, y: anchor.y - s.y })
     }
   }
 
@@ -386,92 +400,96 @@ export function GgbCanvas({
           )}
 
           {/* ── اشیا ── */}
-          {ev.objects.map((o) => {
-            const color = COLOR_VAR[o.style?.color ?? defaultColor(o.spec.kind)]
-            const sel = selected === o.id
-            const arrowKind = o.spec.kind === 'ray' || o.spec.kind === 'vector'
-            const mk = arrowKind ? markerFor(o.style?.color ?? defaultColor(o.spec.kind), o.style?.dashed) : undefined
+          {ev.objects
+            .filter((o) => !o.style?.hidden)
+            .map((o) => {
+              const color = COLOR_VAR[o.style?.color ?? defaultColor(o.spec.kind)]
+              const sel = selected === o.id
+              const arrowKind = o.spec.kind === 'ray' || o.spec.kind === 'vector'
+              const mk = arrowKind ? markerFor(o.style?.color ?? defaultColor(o.spec.kind), o.style?.dashed) : undefined
 
-            if (o.spec.kind === 'measure' || o.kind === 'measure') {
-              const at = toScreen(o.path[0]?.[0] ?? v(0, 0))
-              const isAngle = o.spec.kind === 'measure' && o.spec.m.kind === 'angle'
-              return (
-                <g key={o.id} className="ggb-measure" onClick={() => onSelect(o.id)}>
-                  {isAngle && (
-                    <AngleArc
-                      m={(o.spec as { m: MeasureSpec }).m as { a: Id; b: Id; c: Id }}
-                      pts={ev.points}
-                      toScreen={toScreen}
-                      color={color}
-                    />
-                  )}
-                  {!isAngle && (
-                    <line
-                      x1={at.x - 12}
-                      y1={at.y}
-                      x2={at.x + 12}
-                      y2={at.y}
-                      className="ggb-measure-tick"
-                      stroke={color}
-                    />
-                  )}
-                  <text x={at.x} y={at.y - 8} textAnchor="middle" className="ggb-measure-text" fill={color}>
-                    {o.value}
+              if (o.spec.kind === 'measure' || o.kind === 'measure') {
+                const at = toScreen(o.path[0]?.[0] ?? v(0, 0))
+                const isAngle = o.spec.kind === 'measure' && o.spec.m.kind === 'angle'
+                return (
+                  <g key={o.id} className="ggb-measure" onClick={() => onSelect(o.id)}>
+                    {isAngle && (
+                      <AngleArc
+                        m={(o.spec as { m: MeasureSpec }).m as { a: Id; b: Id; c: Id }}
+                        pts={ev.points}
+                        toScreen={toScreen}
+                        color={color}
+                      />
+                    )}
+                    {!isAngle && (
+                      <line
+                        x1={at.x - 12}
+                        y1={at.y}
+                        x2={at.x + 12}
+                        y2={at.y}
+                        className="ggb-measure-tick"
+                        stroke={color}
+                      />
+                    )}
+                    <text x={at.x} y={at.y - 8} textAnchor="middle" className="ggb-measure-text" fill={color}>
+                      {o.value}
+                    </text>
+                  </g>
+                )
+              }
+
+              if (o.spec.kind === 'text') {
+                const at = toScreen(o.path[0]?.[0] ?? v(0, 0))
+                return (
+                  <text
+                    key={o.id}
+                    x={at.x + (o.spec.offset?.x ?? 8)}
+                    y={at.y + (o.spec.offset?.y ?? -8)}
+                    className="ggb-text"
+                  >
+                    {o.spec.text}
                   </text>
+                )
+              }
+
+              return (
+                <g key={o.id} className={sel ? 'ggb-obj ggb-obj--sel' : 'ggb-obj'} onClick={() => onSelect(o.id)}>
+                  {o.path.map((pts, i) => {
+                    if (pts.length < 2) return null
+                    const d = pts
+                      .map((p, j) => `${j === 0 ? 'M' : 'L'}${toScreen(p).x.toFixed(2)},${toScreen(p).y.toFixed(2)}`)
+                      .join(' ')
+                    const closed = o.spec.kind === 'polygon' || o.spec.kind === 'circle' || o.spec.kind === 'ellipse'
+                    return (
+                      <path
+                        key={i}
+                        d={closed ? `${d} Z` : d}
+                        className="ggb-stroke"
+                        stroke={color}
+                        strokeWidth={o.style?.thickness ?? (sel ? STROKE.selected : STROKE.normal)}
+                        strokeOpacity={o.style?.opacity ?? 1}
+                        strokeDasharray={o.style?.dashed ? DASH.dashed : undefined}
+                        fill={o.spec.kind === 'polygon' ? color : 'none'}
+                        fillOpacity={o.spec.kind === 'polygon' ? (o.style?.fill ?? FILL_ALPHA) : 0}
+                        markerEnd={mk}
+                        style={{ pointerEvents: 'stroke' }}
+                      />
+                    )
+                  })}
+                  {labels && o.style?.labelVisible !== false && (
+                    <text
+                      x={objLabelAt(o.path).x}
+                      y={objLabelAt(o.path).y}
+                      className="ggb-objlabel"
+                      fill={color}
+                      textAnchor="middle"
+                    >
+                      {o.label}
+                    </text>
+                  )}
                 </g>
               )
-            }
-
-            if (o.spec.kind === 'text') {
-              const at = toScreen(o.path[0]?.[0] ?? v(0, 0))
-              return (
-                <text
-                  key={o.id}
-                  x={at.x + (o.spec.offset?.x ?? 8)}
-                  y={at.y + (o.spec.offset?.y ?? -8)}
-                  className="ggb-text"
-                >
-                  {o.spec.text}
-                </text>
-              )
-            }
-
-            return (
-              <g key={o.id} className={sel ? 'ggb-obj ggb-obj--sel' : 'ggb-obj'} onClick={() => onSelect(o.id)}>
-                {o.path.map((pts, i) => {
-                  if (pts.length < 2) return null
-                  const d = pts
-                    .map((p, j) => `${j === 0 ? 'M' : 'L'}${toScreen(p).x.toFixed(2)},${toScreen(p).y.toFixed(2)}`)
-                    .join(' ')
-                  const closed = o.spec.kind === 'polygon' || o.spec.kind === 'circle' || o.spec.kind === 'ellipse'
-                  return (
-                    <path
-                      key={i}
-                      d={closed ? `${d} Z` : d}
-                      className="ggb-stroke"
-                      stroke={color}
-                      strokeDasharray={o.style?.dashed ? '7 6' : undefined}
-                      fill={o.spec.kind === 'polygon' ? color : 'none'}
-                      fillOpacity={o.spec.kind === 'polygon' ? 0.07 : 0}
-                      markerEnd={mk}
-                      style={{ pointerEvents: 'stroke' }}
-                    />
-                  )
-                })}
-                {labels && o.style?.labelVisible !== false && (
-                  <text
-                    x={toScreen(o.path[0]?.[Math.floor(o.path[0].length / 2)] ?? v(0, 0)).x}
-                    y={toScreen(o.path[0]?.[Math.floor(o.path[0].length / 2)] ?? v(0, 0)).y - 8}
-                    className="ggb-objlabel"
-                    fill={color}
-                    textAnchor="middle"
-                  >
-                    {o.label}
-                  </text>
-                )}
-              </g>
-            )
-          })}
+            })}
 
           {/* ── نقطه‌ها ── */}
           {Object.entries(ev.points).map(([id, p]) => {
@@ -497,7 +515,12 @@ export function GgbCanvas({
                   }}
                 />
                 {labels && (
-                  <text x={s.x + 9} y={s.y - 9} className="ggb-label">
+                  <text
+                    x={s.x + (labelOffsets.get(id)?.x ?? 9)}
+                    y={s.y + (labelOffsets.get(id)?.y ?? -9) + 4}
+                    className="ggb-label"
+                    textAnchor={labelAnchor2(labelOffsets.get(id))}
+                  >
                     {p.label}
                   </text>
                 )}
@@ -567,6 +590,35 @@ const TOOL_ORDER: ToolId[] = [
   'rotate',
   'delete',
 ]
+
+/** جهت متن بر اساس آفست برچسب، تا متن از نقطه «دور» شود. */
+function labelAnchor2(off?: Vec): 'start' | 'middle' | 'end' {
+  if (!off) return 'start'
+  if (Math.abs(off.x) < 3) return 'middle'
+  return off.x > 0 ? 'start' : 'end'
+}
+
+/** جای برچسب شیء، در دستگاه ریاضی؛ آفست عمود بر مسیر است. */
+function objLabelAt(path: Vec[][]): Vec {
+  const off = objectLabelAnchor(path)
+  const pts = path[0] ?? []
+  const base = pts[Math.floor(pts.length / 2)] ?? v(0, 0)
+  return { x: base.x + off.x, y: base.y + off.y }
+}
+
+/**
+ * برچسب درجه‌بندی محور.
+ *
+ * دو تصمیم: رقم فارسی (هماهنگ با بقیهٔ سایت) و حذف برچسب‌هایی که با
+ * زوم روی هم می‌افتند — همان کاری که نرم‌افزار هندسه خودکار می‌کند.
+ */
+function faTick(x: number, unit: number, scale: number): string {
+  const width = unit * scale
+  if (width < 34 && Math.abs(x / unit) % 2 > 0.5) return ''
+  const r = Math.round(x * 1e6) / 1e6
+  const digits = unit < 0.1 ? 1 : unit < 1 ? 1 : 0
+  return r.toLocaleString('fa-IR', { maximumFractionDigits: digits, useGrouping: false })
+}
 
 function ToolIcon({ d }: { d: string }) {
   return (
