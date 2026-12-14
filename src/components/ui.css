@@ -830,3 +830,29 @@
   flex-wrap: wrap;
   margin-top: var(--sp-3);
 }
+
+/* ═══════════════════════ شکل هندسی ═══════════════════════ */
+.figure {
+  margin: var(--sp-3) 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
+}
+.figure__svg {
+  width: 100%;
+  max-width: 360px;
+  height: auto;
+  background: var(--surface-sunken);
+  border: var(--bw-1) solid var(--border);
+  border-radius: var(--r-md);
+}
+.figure__caption {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  text-align: center;
+  max-width: 42ch;
+}
+.figure__label {
+  font-family: var(--font-mono);
+}

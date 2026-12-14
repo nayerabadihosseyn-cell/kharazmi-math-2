@@ -66,9 +66,45 @@ const topicById = new Map(allTopics.map((t) => [t.id, t]))
 /** پوشهٔ خروجی موقت را پاک می‌کند. */
 const rmDir = (path) => spawnSync('rm', ['-rf', path])
 
+/** شکل هندسی را به SVG ساده تبدیل می‌کند تا روی کاغذ هم دیده شود. */
+function figureSvg(figure) {
+  const parts = (figure.shapes ?? [])
+    .map((s) => {
+      switch (s.kind) {
+        case 'segment':
+        case 'line':
+          return `<line x1="${s.from.x}" y1="${s.from.y}" x2="${s.to.x}" y2="${s.to.y}" stroke="#334155" stroke-width="${s.kind === 'line' ? 1 : 2}" ${s.dashed ? 'stroke-dasharray="5 4"' : ''} />`
+        case 'circle':
+          return `<circle cx="${s.center.x}" cy="${s.center.y}" r="${s.radius}" fill="none" stroke="#334155" stroke-width="1.8" />`
+        case 'point':
+          return `<circle cx="${s.at.x}" cy="${s.at.y}" r="3" fill="#334155" />`
+        case 'label':
+          return `<text x="${s.at.x + (s.dx ?? 0)}" y="${s.at.y + (s.dy ?? -8)}" font-size="13" font-weight="700" text-anchor="middle">${esc(s.text)}</text>`
+        case 'right-angle': {
+          const u = { x: s.arm1.x - s.at.x, y: s.arm1.y - s.at.y }
+          const v = { x: s.arm2.x - s.at.x, y: s.arm2.y - s.at.y }
+          const lu = Math.hypot(u.x, u.y) || 1
+          const lv = Math.hypot(v.x, v.y) || 1
+          const k = s.size ?? 11
+          const p1 = { x: s.at.x + (u.x / lu) * k, y: s.at.y + (u.y / lu) * k }
+          const p2 = { x: s.at.x + (v.x / lv) * k, y: s.at.y + (v.y / lv) * k }
+          const p3 = { x: p1.x + (v.x / lv) * k, y: p1.y + (v.y / lv) * k }
+          return `<path d="M ${p1.x} ${p1.y} L ${p3.x} ${p3.y} L ${p2.x} ${p2.y}" fill="none" stroke="#334155" stroke-width="1.3" />`
+        }
+        default:
+          return ''
+      }
+    })
+    .join('')
+  return `<svg viewBox="0 0 320 220" width="320" height="220" class="fig">${parts}</svg>
+    ${figure.alt ? `<div class="muted">${esc(figure.alt)}</div>` : ''}`
+}
+
 /** یک بلوک درس را به متن خوانا روی کاغذ تبدیل می‌کند. */
 function block(b) {
   switch (b.kind) {
+    case 'figure':
+      return figureSvg(b.figure)
     case 'p':
       return `<p>${plain(b.text)}</p>`
     case 'formula':
@@ -104,6 +140,7 @@ const chaptersHtml = chapters
           <div class="example">
             <b>نمونهٔ حل‌شده — ${plain(ex.title)}</b>
             <p>${plain(ex.problem)}</p>
+            ${ex.figure ? figureSvg(ex.figure) : ''}
             <ol>${ex.steps.map((st) => `<li>${plain(st.text)}${st.why ? `<span class="muted"> — ${plain(st.why)}</span>` : ''}</li>`).join('')}</ol>
             <p><b>پاسخ:</b> ${plain(ex.answer)}</p>
           </div>`,
@@ -166,6 +203,7 @@ const questionsHtml = questions
           <span class="meta">${plain(TOPIC_LABEL[q.topic] ?? q.topic)} · ${esc(LEVEL_LABEL[q.level ?? 'basic'] ?? '')} · ${plain(q.difficulty)}</span>
         </header>
         <p class="prompt">${plain(q.prompt)}</p>
+        ${q.figure ? figureSvg(q.figure) : ''}
         <ol class="choices">${choices}</ol>
         <p class="solution"><b>راه‌حل:</b> ${plain(q.solution)}</p>
         <div class="verify">

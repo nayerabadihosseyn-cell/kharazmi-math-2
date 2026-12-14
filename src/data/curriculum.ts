@@ -1,5 +1,6 @@
 import type { Chapter, Level, LessonSection, SelfCheckItem, Topic } from './types'
 import { DEFAULT_LEVEL, EXTENSIONS } from './lessonExtras'
+import { chapterThree } from './chapterGeometry'
 
 /**
  * ───────────────────────── توجه به علامت‌ها ─────────────────────────
@@ -986,7 +987,7 @@ export function levelCounts(topic: Topic): Record<Level, number> {
   return counts
 }
 
-export const chapters: Chapter[] = [chapterOne, chapterTwo].map((c) => ({
+export const chapters: Chapter[] = [chapterOne, chapterTwo, chapterThree].map((c) => ({
   ...c,
   topics: c.topics.map(withLevels),
 }))

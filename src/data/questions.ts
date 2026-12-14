@@ -1,6 +1,7 @@
 import type { Question } from './types'
 import { extraQuestions } from './questionsExtra'
 import { extraQuestions2 } from './questionsExtra2'
+import { geometryQuestions } from './questionsGeometry'
 export type { ErrorTag, Question, TopicId } from './types'
 export { ERROR_TAGS, TOPIC_LABEL } from './types'
 
@@ -921,4 +922,4 @@ const core: Question[] = [
   },
 ]
 
-export const questions: Question[] = [...core, ...extraQuestions, ...extraQuestions2]
+export const questions: Question[] = [...core, ...extraQuestions, ...extraQuestions2, ...geometryQuestions]
