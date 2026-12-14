@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Badge, Breadcrumb, Card, Tabs } from '../components/Surfaces'
 import { Button, ButtonLink } from '../components/Button'
 import { GgbCanvas } from '../components/GgbCanvas'
@@ -64,6 +64,83 @@ type SavedFile = { name: string; at: string; scene: Scene }
 function Board() {
   /* بوم با یک شکل نمونه باز می‌شود تا اول کار خالی نباشد */
   const [scene, setScene] = useState<Scene>(() => runScript(SCRIPT_PRESETS[0].script, emptyScene()).scene)
+  const past = useRef<Scene[]>([])
+  const future = useRef<Scene[]>([])
+  const lastPush = useRef(0)
+  const [rev, setRev] = useState(0)
+
+  /**
+   * هر تغییر را در تاریخچه می‌گذارد. کشیدن نقطه پیام پی‌درپی می‌فرستد،
+   * پس تغییرهای پشت‌سرهم در یک قدم واگرد جمع می‌شوند و ساخت/حذف
+   * (تغییر شمار اشیا) همیشه قدم تازه است.
+   */
+  function commitScene(next: Scene, force = false) {
+    const prev = scene
+    const structural = prev.entities.length !== next.entities.length || prev.sliders !== next.sliders
+    const now = Date.now()
+    if (force || structural || now - lastPush.current > 700) {
+      past.current = [...past.current, prev].slice(-60)
+      future.current = []
+      lastPush.current = now
+      setRev((r) => r + 1)
+    }
+    setScene(next)
+  }
+
+  function undo() {
+    const prev = past.current.pop()
+    if (!prev) return
+    future.current = [scene, ...future.current].slice(0, 60)
+    setScene(prev)
+    setRev((r) => r + 1)
+    setMsg('یک قدم عقب')
+  }
+
+  function redo() {
+    const next = future.current.shift()
+    if (!next) return
+    past.current = [...past.current, scene]
+    setScene(next)
+    setRev((r) => r + 1)
+    setMsg('یک قدم جلو')
+  }
+
+  function onPick(id: string | null) {
+    setSelected(id)
+    if (id) {
+      setTool('move')
+      setState({ tool: 'move', picks: [] })
+    }
+  }
+
+  function removeSelected() {
+    if (!selected) return
+    commitScene({ ...scene, entities: scene.entities.filter((e) => e.id !== selected) }, true)
+    setSelected(null)
+  }
+
+  /* کلیدها: واگرد، ازنو، حذف */
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null
+      if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return
+      const meta = e.ctrlKey || e.metaKey
+      const k = e.key.toLowerCase()
+      if (meta && k === 'z' && !e.shiftKey) {
+        e.preventDefault()
+        undo()
+      } else if (meta && (k === 'y' || (k === 'z' && e.shiftKey))) {
+        e.preventDefault()
+        redo()
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && selected) {
+        e.preventDefault()
+        removeSelected()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
   const [tool, setTool] = useState<ToolId>('move')
   const [state, setState] = useState<ToolState>({ tool: 'move', picks: [] })
   const [selected, setSelected] = useState<string | null>(null)
@@ -77,6 +154,7 @@ function Board() {
   const [fileName, setFileName] = useState('')
 
   const ev = useMemo(() => evaluateScene(scene), [scene])
+  void rev
   const sel = selected ? scene.entities.find((e) => e.id === selected) : null
   const errors = Object.keys(ev.errors)
 
@@ -84,14 +162,14 @@ function Board() {
     const line = (text ?? cmd).trim()
     if (!line) return
     const r = runCommand(line, scene)
-    setScene(r.scene)
+    commitScene(r.scene, true)
     setLog((prev) => [{ ok: r.ok, text: r.message || line }, ...prev].slice(0, 8))
     setCmd('')
   }
 
   function loadPreset(script: string) {
     const r = runScript(script, emptyScene())
-    setScene(r.scene)
+    commitScene(r.scene, true)
     setSelected(null)
     setMsg('شکل آماده بارگذاری شد')
   }
@@ -118,7 +196,7 @@ function Board() {
       try {
         const data = JSON.parse(String(reader.result)) as { scene?: Scene }
         if (data.scene?.entities) {
-          setScene(data.scene)
+          commitScene(data.scene, true)
           setMsg('فایل وارد شد')
         } else {
           setMsg('این فایل شکل معتبری ندارد')
@@ -137,13 +215,13 @@ function Board() {
           <GgbCanvas
             scene={scene}
             ev={ev}
-            onChange={setScene}
+            onChange={commitScene}
             tool={tool}
             onTool={setTool}
             state={state}
             onState={setState}
             selected={selected}
-            onSelect={setSelected}
+            onSelect={onPick}
             grid={grid}
             axes={axes}
             labels={labels}
@@ -163,7 +241,25 @@ function Board() {
               {toFaDigits(Object.keys(ev.points).length)} نقطه · {toFaDigits(ev.objects.length)} شیء
               {errors.length > 0 && ` · ${toFaDigits(errors.length)} خطا`}
             </span>
-            <Button variant="ghost" size="sm" onClick={() => setScene(emptyScene())}>
+            <button
+              type="button"
+              className="ggb-mini"
+              onClick={undo}
+              disabled={past.current.length === 0}
+              title="واگرد (Ctrl+Z)"
+            >
+              ↩ واگرد
+            </button>
+            <button
+              type="button"
+              className="ggb-mini"
+              onClick={redo}
+              disabled={future.current.length === 0}
+              title="ازنو (Ctrl+Y)"
+            >
+              ↪ ازنو
+            </button>
+            <Button variant="ghost" size="sm" onClick={() => commitScene(emptyScene(), true)}>
               بوم خالی
             </Button>
           </div>
@@ -234,14 +330,7 @@ function Board() {
             <div className="ggb-panel ggb-panel--sel">
               <div className="ggb-panel__head">
                 <h2>{sel.label}</h2>
-                <button
-                  type="button"
-                  className="ggb-mini"
-                  onClick={() => {
-                    setScene({ ...scene, entities: scene.entities.filter((e) => e.id !== sel.id) })
-                    setSelected(null)
-                  }}
-                >
+                <button type="button" className="ggb-mini" onClick={removeSelected}>
                   حذف
                 </button>
               </div>
@@ -407,6 +496,7 @@ function Board() {
 
       <div className="ggb-status" aria-live="polite">
         {msg || 'آماده'}
+        <span className="ggb-hintkeys"> · کشیدن نقطه = جابه‌جایی · Ctrl+Z واگرد · Delete حذف</span>
         {errors.length > 0 && (
           <span className="ggb-status__err">
             · اجزای ساخته‌نشده: {errors.map((id) => scene.entities.find((e) => e.id === id)?.label ?? id).join('، ')}
