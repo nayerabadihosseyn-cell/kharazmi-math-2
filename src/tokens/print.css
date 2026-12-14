@@ -1,0 +1,155 @@
+/**
+ * ───────────────────────── استایل چاپ — T-109 ─────────────────────────
+ * هدف: اگر دانش‌آموز یک مبحث یا برگهٔ تمرین را چاپ کرد، چیزی که روی
+ * کاغذ می‌آید خوانا و کامل باشد — بدون ناوبری، بدون دکمه، بدون رنگ
+ * پس‌زمینه‌ای که جوهر هدر دهد.
+ *
+ * چرا ماژول جدا؟ چون در چاپ، رنگ‌ها را عمداً به سیاه‌وسپید می‌بریم و
+ * این با قاعدهٔ «فقط توکن» در بقیهٔ فایل‌ها جور درنمی‌آید. این تنها
+ * جایی است که رنگ خام مجاز است و دلیلش همین است.
+ * ─────────────────────────────────────────────────────────────────────
+ */
+
+@media print {
+  @page {
+    margin: 14mm 12mm;
+  }
+
+  :root {
+    /* روی کاغذ، پوستهٔ تیره معنا ندارد */
+    color-scheme: light only;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+    font-size: 11.5pt;
+  }
+
+  /* کلاس صریح برای هر چیزی که فقط روی صفحه معنا دارد */
+  .no-print,
+  /* ناوبری، دکمه‌ها و چیزهای تعاملی روی کاغذ بی‌فایده‌اند */
+  .skip-link,
+  .header,
+  .drawer,
+  .footer,
+  .breadcrumb,
+  .topic-nav,
+  .btn,
+  .icon-btn,
+  .tabs,
+  .toast-stack,
+  .chip,
+  .filter-bar,
+  .practice__actions,
+  .exam-bar,
+  .editor__foot,
+  .notes-side,
+  .calc-actions,
+  [aria-hidden='true'] {
+    display: none !important;
+  }
+
+  .main {
+    padding: 0 !important;
+    max-width: none !important;
+  }
+
+  .container {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+
+  /* کارت‌ها بدون سایه و رنگ */
+  .card,
+  .stat,
+  .answer-box,
+  .example,
+  .mistake,
+  .check,
+  .calc-answer,
+  .step {
+    background: #fff !important;
+    box-shadow: none !important;
+    border: 1pt solid #999 !important;
+    break-inside: avoid;
+  }
+
+  .badge {
+    background: #fff !important;
+    color: #000 !important;
+    border: 1pt solid #666 !important;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    color: #000 !important;
+    break-after: avoid;
+  }
+
+  h1 {
+    font-size: 18pt;
+  }
+  h2 {
+    font-size: 14pt;
+  }
+  h3 {
+    font-size: 12pt;
+  }
+
+  /* فرمول‌ها باید درست و خوانا روی کاغذ بیایند */
+  .math,
+  .lesson__formula .lesson__formula-body {
+    font-family: ui-monospace, 'Courier New', monospace !important;
+    font-size: 11pt;
+    white-space: normal;
+  }
+
+  .lesson__formula {
+    background: #fff !important;
+    border: 1pt dashed #999 !important;
+    break-inside: avoid;
+  }
+
+  /* آدرس لینک‌ها روی کاغذ دیده شود — وگرنه معلوم نیست به کجا اشاره می‌کردند */
+  a[href^='http']::after {
+    content: ' (' attr(href) ')';
+    font-size: 8pt;
+    word-break: break-all;
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+
+  /* صفحه‌های طولانی */
+  p,
+  li {
+    orphans: 3;
+    widows: 3;
+  }
+
+  section,
+  article {
+    break-inside: auto;
+  }
+
+  .lesson-section {
+    break-inside: avoid-page;
+  }
+
+  /* پیام‌های خودآزمایی روی کاغذ معنا ندارند */
+  .selfcheck__foot,
+  .check__result {
+    display: none !important;
+  }
+
+  /* قبولی/ردیابی رنگ‌ها روی کاغذ */
+  .pchoice,
+  .qchoice {
+    border: 1pt solid #666 !important;
+    background: #fff !important;
+    color: #000 !important;
+  }
+}

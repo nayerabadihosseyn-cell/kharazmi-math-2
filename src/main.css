@@ -4,3 +4,4 @@
 @import './components/ui.css';
 @import './layout/shell.css';
 @import './pages/pages.css';
+@import './tokens/print.css';

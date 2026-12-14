@@ -42,6 +42,19 @@ jobs:
           fi
       - run: npm run typecheck
       - run: npm run build
+      - name: بازبینی خروجی آفلاین و چاپ
+        run: |
+          set -e
+          for f in dist/sw.js dist/manifest.webmanifest dist/icon-192.png dist/icon-512.png dist/icon-maskable-512.png; do
+            if [ ! -f "$f" ]; then echo "::error::فایل لازم برای آفلاین ساخته نشد: $f"; exit 1; fi
+          done
+          if ! grep -q 'riazi-yar-' dist/sw.js; then
+            echo "::error::سرویس‌ورکر نسخهٔ کش ندارد."; exit 1
+          fi
+          if ! grep -q '@media print' dist/assets/*.css; then
+            echo "::error::استایل چاپ در خروجی نیست."; exit 1
+          fi
+          echo "آفلاین و چاپ در خروجی حاضرند."
 
   deploy:
     name: انتشار روی GitHub Pages
