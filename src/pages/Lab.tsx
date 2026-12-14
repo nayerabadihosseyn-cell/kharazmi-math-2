@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Badge, Breadcrumb, Card, Tabs } from '../components/Surfaces'
 import { Button, ButtonLink } from '../components/Button'
 import { GgbCanvas } from '../components/GgbCanvas'
+import { RelationsPanel } from '../components/ggb/RelationsPanel'
+import { StylePanel, applyStyle } from '../components/ggb/StylePanel'
 import { TextInput } from '../components/Field'
 import { RichText } from '../components/RichText'
 import { toFaDigits } from '../components/Num'
@@ -110,6 +112,10 @@ function Board() {
     if (id) {
       setTool('move')
       setState({ tool: 'move', picks: [] })
+      /* انتخاب چندگانه: با کلیک روی نقطه‌های بعدی، فهرست رشد می‌کند */
+      setMulti((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id].slice(-6)))
+    } else {
+      setMulti([])
     }
   }
 
@@ -144,6 +150,7 @@ function Board() {
   const [tool, setTool] = useState<ToolId>('move')
   const [state, setState] = useState<ToolState>({ tool: 'move', picks: [] })
   const [selected, setSelected] = useState<string | null>(null)
+  const [multi, setMulti] = useState<string[]>([])
   const [msg, setMsg] = useState('')
   const [grid, setGrid] = useState(true)
   const [axes, setAxes] = useState(true)
@@ -326,53 +333,22 @@ function Board() {
             </div>
           )}
 
+          <RelationsPanel
+            points={multi.map((id) => ev.points[id]?.at).filter((p): p is { x: number; y: number } => Boolean(p))}
+            labels={multi.map((id) => scene.entities.find((e) => e.id === id)?.label ?? '?')}
+            onClear={() => {
+              setMulti([])
+              setSelected(null)
+            }}
+          />
+
           {sel && (
-            <div className="ggb-panel ggb-panel--sel">
-              <div className="ggb-panel__head">
-                <h2>{sel.label}</h2>
-                <button type="button" className="ggb-mini" onClick={removeSelected}>
-                  حذف
-                </button>
-              </div>
-              <p className="ggb-panel__def">{sel.definition ?? '—'}</p>
-              {ev.points[sel.id] && (
-                <p className="ggb-panel__coord math">
-                  ({fmt(ev.points[sel.id].at.x)}، {fmt(ev.points[sel.id].at.y)})
-                </p>
-              )}
-              <div className="ggb-swatches" role="group" aria-label="رنگ">
-                {(['brand', 'danger', 'ok', 'purple', 'orange', 'muted'] as const).map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    className={`ggb-swatch ggb-swatch--${c}`}
-                    aria-label={`رنگ ${c}`}
-                    onClick={() =>
-                      setScene({
-                        ...scene,
-                        entities: scene.entities.map((e) =>
-                          e.id === sel.id ? { ...e, style: { ...e.style, color: c } } : e,
-                        ),
-                      })
-                    }
-                  />
-                ))}
-                <button
-                  type="button"
-                  className="ggb-mini"
-                  onClick={() =>
-                    setScene({
-                      ...scene,
-                      entities: scene.entities.map((e) =>
-                        e.id === sel.id ? { ...e, style: { ...e.style, dashed: !e.style?.dashed } } : e,
-                      ),
-                    })
-                  }
-                >
-                  خط‌چین
-                </button>
-              </div>
-            </div>
+            <StylePanel
+              entity={sel}
+              onChange={(next) => commitScene(applyStyle(scene, next), true)}
+              onDelete={removeSelected}
+              onClose={() => setSelected(null)}
+            />
           )}
 
           <div className="ggb-panel">

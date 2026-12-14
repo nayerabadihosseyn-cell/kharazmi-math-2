@@ -350,6 +350,220 @@ console.log('\n— ابزار ترسیم')
   bad1.message ? ok('انتخاب شیء ناموجود پیام روشن می‌دهد') : bad('بدون پیام')
 }
 
+/* ═══ ۱۰) لایهٔ محاسبات: مقدمات، مخروطی، تبدیل، ویرایشگر، ساخت ═══ */
+console.log('\n— محاسبات')
+const DD = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
+{
+  const P = await server.ssrLoadModule('/src/lib/geo/predicates.ts')
+  const pt = (x, y) => ({ x, y })
+
+  P.orient(pt(0, 0), pt(1, 0), pt(0, 1)) === 1 ? ok('جهت‌گیری پادساعتگرد درست است') : bad('orient')
+  P.orient(pt(0, 0), pt(1, 0), pt(0, -1)) === -1 ? ok('جهت‌گیری ساعتگرد درست است') : bad('orient -')
+  P.orient(pt(0, 0), pt(1, 0), pt(2, 0)) === 0 ? ok('هم‌خطی، جهت‌گیری صفر می‌دهد') : bad('orient 0')
+
+  P.collinear(pt(0, 0), pt(1, 1), pt(2, 2)) ? ok('سه نقطهٔ روی یک خط هم‌خط شناخته می‌شوند') : bad('collinear')
+  !P.collinear(pt(0, 0), pt(1, 1), pt(2, 3)) ? ok('نقطهٔ بیرون خط، هم‌خط شناخته نمی‌شود') : bad('collinear +')
+
+  P.concyclic(pt(1, 0), pt(0, 1), pt(-1, 0), pt(0, -1))
+    ? ok('چهار نقطهٔ روی دایرهٔ واحد هم‌دایره‌ای‌اند')
+    : bad('concyclic')
+  !P.concyclic(pt(1, 0), pt(0, 1), pt(-1, 0), pt(0, -2))
+    ? ok('نقطهٔ بیرون دایره هم‌دایره شناخته نمی‌شود')
+    : bad('concyclic +')
+
+  const hit = P.segmentIntersect(pt(0, 0), pt(2, 2), pt(0, 2), pt(2, 0))
+  hit.kind === 'point' && Math.abs(hit.at.x - 1) < 1e-9 ? ok('تقاطع دو پاره پیدا می‌شود') : bad('segmentIntersect')
+  P.segmentIntersect(pt(0, 0), pt(1, 0), pt(0, 1), pt(1, 1)).kind === 'none'
+    ? ok('پاره‌های موازی تقاطع ندارند')
+    : bad('segmentIntersect parallel')
+  P.segmentIntersect(pt(0, 0), pt(2, 0), pt(1, 0), pt(3, 0)).kind === 'overlap'
+    ? ok('هم‌پوشانی پاره‌ها تشخیص داده می‌شود')
+    : bad('overlap')
+
+  Math.abs(P.distToSegment(pt(1, 1), pt(0, 0), pt(2, 0)) - 1) < 1e-9
+    ? ok('فاصله از پاره درست است')
+    : bad('distToSegment')
+  P.insidePolygon(pt(1, 1), [pt(0, 0), pt(2, 0), pt(2, 2), pt(0, 2)])
+    ? ok('نقطهٔ درون چندضلعی شناخته می‌شود')
+    : bad('insidePolygon')
+  !P.insidePolygon(pt(3, 1), [pt(0, 0), pt(2, 0), pt(2, 2), pt(0, 2)])
+    ? ok('نقطهٔ بیرون چندضلعی، بیرون شناخته می‌شود')
+    : bad('insidePolygon -')
+
+  P.isConvex([pt(0, 0), pt(2, 0), pt(2, 2), pt(0, 2)]) ? ok('مربع محدب است') : bad('isConvex')
+  !P.isConvex([pt(0, 0), pt(2, 0), pt(1, 0.4), pt(2, 2), pt(0, 2)]) ? ok('چندضلعی مقعر، محدب نیست') : bad('isConvex -')
+
+  const hull = P.convexHull([pt(0, 0), pt(1, 0), pt(0, 1), pt(1, 1), pt(0.5, 0.5)])
+  hull.length === 4 ? ok('پوش محدب، نقطهٔ درونی را حذف می‌کند') : bad(`hull: ${hull.length}`)
+
+  P.tangentPoints(pt(0, 5), pt(0, 0), 3).length === 2 ? ok('دو نقطهٔ مماس از نقطهٔ بیرونی') : bad('tangentPoints')
+  P.tangentPoints(pt(1, 0), pt(0, 0), 3).length === 0 ? ok('نقطهٔ درونی، نقطهٔ مماس ندارد') : bad('tangentPoints -')
+
+  const L = P.lineThrough(pt(1, 2), pt(3, 6))
+  Math.abs(P.signedDistToLine(pt(0, 0), L)) < 1e-9 ? ok('خط از دو نقطه می‌گذرد') : bad('lineThrough')
+  P.perpendicularThrough(pt(0, 0), L).a * L.a + P.perpendicularThrough(pt(0, 0), L).b * L.b < 1e-9
+    ? ok('خط عمود، عموداً ساخته می‌شود')
+    : bad('perpendicularThrough')
+  P.parallelThrough(pt(0, 0), L).a === L.a ? ok('خط موازی، همان ضرایب جهت را دارد') : bad('parallelThrough')
+
+  const tri = P.classifyTriangle(pt(0, 0), pt(3, 0), pt(0, 4))
+  tri.right && tri.scalene
+    ? ok('مثلث ۳-۴-۵ قائم‌الزاویه و مقیاسی شناخته می‌شود')
+    : bad(`classify: ${JSON.stringify(tri)}`)
+  P.congruentABC(pt(0, 0), pt(1, 0), pt(0, 1), pt(2, 2), pt(3, 2), pt(2, 3))
+    ? ok('هم‌نهشتی دو مثلث با انتقال تشخیص داده می‌شود')
+    : bad('congruentABC')
+}
+
+{
+  const C = await server.ssrLoadModule('/src/lib/geo/conics.ts')
+  const pt = (x, y) => ({ x, y })
+
+  const circle = C.circleConic(pt(1, 2), 3)
+  const info = C.analyzeConic(circle)
+  info.kind === 'circle' && Math.abs(info.a - 3) < 1e-6
+    ? ok('دایره درست تحلیل می‌شود')
+    : bad(`circle: ${JSON.stringify(info.kind)}`)
+
+  const ell = C.ellipseConic(pt(0, 0), 4, 2)
+  const ei = C.analyzeConic(ell)
+  ei.kind === 'ellipse' && Math.abs(ei.a - 4) < 1e-6 && Math.abs(ei.b - 2) < 1e-6
+    ? ok('بیضی با نیم‌محورهای درست')
+    : bad(`ellipse: ${JSON.stringify(ei)}`)
+  Math.abs(ei.eccentricity - Math.sqrt(3) / 2) < 1e-6 ? ok('خروج از مرکز بیضی درست است') : bad('eccentricity')
+
+  const hyp = C.hyperbolaConic(pt(0, 0), 3, 4)
+  const hi = C.analyzeConic(hyp)
+  hi.kind === 'hyperbola' ? ok('هذلولی درست تحلیل می‌شود') : bad(`hyperbola: ${hi.kind}`)
+  Math.abs(hi.foci[0].x) > 0 ? ok('کانون هذلولی بیرون نیم‌محور است') : bad('hyperbola foci')
+
+  const par = C.parabolaFromFocusDirectrix(pt(0, 1), pt(0, -1), pt(1, 0))
+  const pi = C.analyzeConic(par)
+  pi.kind === 'parabola' ? ok('سهمی از کانون و خط هادی ساخته می‌شود') : bad(`parabola: ${pi.kind}`)
+
+  const t = C.tangentAt(circle, pt(4, 2))
+  Math.abs(t.a * 4 + t.b * 2 + t.c - 0) < 1e-9 && Math.abs(t.b) < 1e-9
+    ? ok('مماس دایره در راست‌ترین نقطه، خط عمودی است')
+    : bad('tangentAt')
+
+  const inter = C.conicLinePoints(circle, pt(1, 2), pt(1, 0))
+  const onCircle = inter.every((q) => Math.abs(DD(q, { x: 1, y: 2 }) - 3) < 1e-9)
+  inter.length === 2 && onCircle ? ok('تقاطع مخروطی و خط، دو جواب می‌دهد') : bad(`conicLine: ${inter.length}`)
+
+  const five = C.conicFromFivePoints([
+    pt(5, 0),
+    pt(0, 5),
+    pt(-5, 0),
+    pt(0, -5),
+    pt(Math.SQRT1_2 * 10, Math.SQRT1_2 * 10),
+  ])
+  five ? ok('مخروطی از پنج نقطه حل می‌شود') : bad('conicFromFivePoints')
+  C.onConic(C.circleConic(pt(0, 0), 2), pt(2, 0)) ? ok('نقطه روی مخروطی شناخته می‌شود') : bad('onConic')
+}
+
+{
+  const T = await server.ssrLoadModule('/src/lib/geo/transform.ts')
+  const pt = (x, y) => ({ x, y })
+
+  const rot = T.rotationAffine(90, pt(0, 0))
+  const r = T.applyAffine(rot, pt(1, 0))
+  Math.abs(r.x) < 1e-9 && Math.abs(r.y - 1) < 1e-9 ? ok('دوران ۹۰ درجه درست است') : bad(`rot: ${JSON.stringify(r)}`)
+
+  const mir = T.reflectionAffine(pt(0, 0), pt(1, 0))
+  const m = T.applyAffine(mir, pt(2, 3))
+  m.x === 2 && m.y === -3 ? ok('تقارن نسبت به محور x درست است') : bad('reflection')
+
+  const homo = T.homothetyAffine(pt(1, 1), 3)
+  const h = T.applyAffine(homo, pt(2, 1))
+  Math.abs(h.x - 4) < 1e-9 ? ok('تجانس با مرکز و نسبت درست است') : bad('homothety')
+
+  T.isIsometry(rot) && T.isIsometry(mir) && !T.isIsometry(homo)
+    ? ok('طول‌نگه‌دار بودن تبدیل‌ها درست تشخیص داده می‌شود')
+    : bad('isIsometry')
+
+  const sq = T.powerAffine(mir, 2)
+  T.sameAffine(sq, T.IDENTITY) ? ok('تقارن دو بار، همانی می‌شود') : bad('powerAffine')
+  T.orderOfAffine(T.rotationAffine(120, pt(0, 0))) === 3 ? ok('دوران ۱۲۰° مرتبهٔ ۳ دارد') : bad('orderOfAffine')
+
+  const comp = T.compose(T.translation(pt(1, 0)), T.translation(pt(0, 1)))
+  const c = T.applyAffine(comp, pt(0, 0))
+  c.x === 1 && c.y === 1 ? ok('ترکیب انتقال‌ها جمع می‌شود') : bad('compose')
+
+  const inv = T.invertAffine(T.rotationAffine(37, pt(2, 3)))
+  T.sameAffine(T.compose(inv, T.rotationAffine(37, pt(2, 3))), T.IDENTITY)
+    ? ok('وارون تبدیل، همانی می‌دهد')
+    : bad('invertAffine')
+
+  T.classifyAffine(rot) === 'rotation' &&
+  T.classifyAffine(mir) === 'reflection' &&
+  T.classifyAffine(T.translation(pt(2, 0))) === 'translation'
+    ? ok('نوع تبدیل درست تشخیص داده می‌شود')
+    : bad('classifyAffine')
+
+  const fp = T.fixedPointSolve(T.rotationAffine(50, pt(2, -1)))
+  fp && Math.abs(fp.x - 2) < 1e-9 && Math.abs(fp.y + 1) < 1e-9 ? ok('مرکز دوران، نقطهٔ ثابت است') : bad('fixedPoint')
+}
+
+{
+  const E = await server.ssrLoadModule('/src/lib/geo/editor.ts')
+  const T = await server.ssrLoadModule('/src/lib/geo/tools.ts')
+  const S = await server.ssrLoadModule('/src/lib/geo/scene.ts')
+  let st = E.initialState(S.emptyScene())
+  st = E.reduce(st, { type: 'tool', tool: 'point' })
+  for (const w of [
+    { x: 0, y: 0 },
+    { x: 2, y: 0 },
+  ]) {
+    st = E.reduce(st, { type: 'click', input: { world: w, hitPoint: null, hitObject: null } })
+  }
+  st.scene.entities.length === 2 ? ok('دو کلیک در ابزار نقطه، دو نقطه می‌سازد') : bad('editor click')
+  st = E.reduce(st, { type: 'undo' })
+  st.scene.entities.length === 1 ? ok('واگرد، یک قدم عقب می‌رود') : bad('editor undo')
+  st = E.reduce(st, { type: 'redo' })
+  st.scene.entities.length === 2 ? ok('ازنو، یک قدم جلو می‌آید') : bad('editor redo')
+  st = E.reduce(st, { type: 'select', id: st.scene.entities[0].id })
+  st = E.reduce(st, { type: 'delete' })
+  st.scene.entities.length === 1 ? ok('حذف، شیء انتخاب‌شده را برمی‌دارد') : bad('editor delete')
+  const before = st.scene.entities.length
+  for (let i = 0; i < 70; i++) st = E.reduce(st, { type: 'scene', scene: st.scene })
+  st.past.length <= E.HISTORY_LIMIT ? ok(`تاریخچه در سقف ${E.HISTORY_LIMIT} قدم می‌ماند`) : bad('history limit')
+  void before
+  void T
+
+  const json = E.serializeScene(S.evaluateScene(st.scene) && st.scene)
+  E.deserializeScene(json) ? ok('صحنه به JSON می‌رود و برمی‌گردد') : bad('serialize/deserialize')
+  E.deserializeScene('{ bad json') === null ? ok('JSON خراب، null می‌دهد نه استثنا') : bad('deserialize bad')
+}
+
+{
+  const R = await server.ssrLoadModule('/src/lib/geo/ruler.ts')
+  const pt = (x, y) => ({ x, y })
+  const steps = R.constructPerpendicularBisector(pt(0, 0), pt(4, 0))
+  steps.length >= 2 ? ok('ساخت عمودمنصف، گام‌به‌گام برمی‌گردد') : bad('perpendicularBisector steps')
+  const midStep = steps[steps.length - 1]
+  const midPoint = midStep.points.find((p) => p.label === 'M')
+  midPoint && Math.abs(midPoint.at.x - 2) < 1e-9 ? ok('وسط پاره درست ساخته می‌شود') : bad('bisector mid')
+
+  const eq = R.constructEquilateral(pt(0, 0), pt(2, 0))
+  const c = eq[eq.length - 1].points[0]
+  Math.abs(DD(pt(0, 0), c.at) - 2) < 1e-6 && Math.abs(DD(pt(2, 0), c.at) - 2) < 1e-6
+    ? ok('مثلث متساوی‌الاضلاع با اضلاع ۲ ساخته می‌شود')
+    : bad('equilateral')
+
+  const circ = R.constructCircumcircle(pt(0, 0), pt(4, 0), pt(0, 4))
+  const o = circ[0].points[0]
+  Math.abs(DD(o.at, pt(0, 0)) - DD(o.at, pt(4, 0))) < 1e-9
+    ? ok('مرکز دایرهٔ محیطی از سه رأس هم‌فاصله است')
+    : bad('circumcircle')
+
+  R.constructTriangleSSS(pt(0, 0), pt(5, 0), 4, 3) ? ok('مثلث ۳-۴-۵ از سه ضلع ساخته می‌شود') : bad('SSS')
+  R.constructTriangleSSS(pt(0, 0), pt(10, 0), 2, 3) === null ? ok('سه ضلع ناممکن، رد می‌شود') : bad('SSS -')
+
+  const tan = R.constructTangents(pt(0, 5), pt(0, 0), 3)
+  const tp = tan[1].points[0]
+  Math.abs(DD(tp.at, pt(0, 0)) - 3) < 1e-6 ? ok('نقطهٔ مماس روی دایره می‌افتد') : bad('tangents')
+}
+
 await server.close()
 console.log('')
 if (fail) {

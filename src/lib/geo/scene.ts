@@ -44,8 +44,12 @@ export type Style = {
   color?: Color
   dashed?: boolean
   hidden?: boolean
+  /** ضخامت قلم بر حسب پیکسل؛ پیش‌فرض ۲٫۲ */
   thickness?: number
-  fill?: boolean
+  /** شفافیت ۰ تا ۱ */
+  opacity?: number
+  /** پرشدگی چندضلعی ۰ تا ۱؛ undefined یعنی پیش‌فرض */
+  fill?: number
   labelVisible?: boolean
 }
 
