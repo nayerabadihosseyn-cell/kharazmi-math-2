@@ -8,6 +8,8 @@ import { applyClick, nearestObject, nearestPoint, snapToGrid, toolOf } from '../
 import type { ToolId, ToolState } from '../lib/geo/tools'
 import type { Scene } from '../lib/geo/scene'
 import { DASH, FILL_ALPHA, STROKE, labelAnchor, objectLabelAnchor } from '../lib/geo/draw'
+import { boxFrom, selectInBox } from '../lib/geo/select'
+import type { Pickable } from '../lib/geo/select'
 import './ggb.css'
 
 /**
@@ -49,6 +51,11 @@ type Props = {
   axes: boolean
   labels: boolean
   onMessage: (m: string) => void
+  /** کنش صفحه‌کلید، از صفحه به بوم (زوم، برازش، پن) */
+  action?:
+    | { type: 'zoom'; dir: 'in' | 'out' | 'reset' }
+    | { type: 'fit'; points: Vec[] }
+    | { type: 'pan'; dx: number; dy: number }
   span?: number
 }
 
@@ -66,6 +73,7 @@ export function GgbCanvas({
   axes,
   labels,
   onMessage,
+  action,
   span = 16,
 }: Props) {
   const [view, setView] = useState({ x: 0, y: 0, k: 1 })
@@ -76,6 +84,8 @@ export function GgbCanvas({
   })
   const [drag, setDrag] = useState<{ id: string; dx: number; dy: number } | null>(null)
   const [pan, setPan] = useState<{ x: number; y: number; vx: number; vy: number } | null>(null)
+  /** کادر انتخاب: از نقطهٔ آغاز تا نقطهٔ فعلی، در دستگاه ریاضی */
+  const [marquee, setMarquee] = useState<{ from: Vec; to: Vec } | null>(null)
   const [space, setSpace] = useState(false)
   const svgRef = useRef<SVGSVGElement | null>(null)
 
@@ -119,6 +129,33 @@ export function GgbCanvas({
     }
   }, [])
 
+  /* کنش‌های صفحه‌کلید که به نما مربوط‌اند */
+  useEffect(() => {
+    if (!action) return
+    if (action.type === 'zoom') {
+      if (action.dir === 'reset') setView({ x: 0, y: 0, k: 1 })
+      else setView((v0) => ({ ...v0, k: Math.min(12, Math.max(0.06, v0.k * (action.dir === 'in' ? 1.25 : 0.8))) }))
+    }
+    if (action.type === 'pan') {
+      setView((v0) => ({ ...v0, x: v0.x + action.dx * 40, y: v0.y + action.dy * 40 }))
+    }
+    if (action.type === 'fit' && action.points.length > 0) {
+      const xs = action.points.map((p) => p.x)
+      const ys = action.points.map((p) => p.y)
+      const w = Math.max(1, Math.max(...xs) - Math.min(...xs))
+      const h = Math.max(1, Math.max(...ys) - Math.min(...ys))
+      const k = Math.min(W / w, H / h) / (Math.min(W, H) / span) / 1.25
+      const cx = (Math.max(...xs) + Math.min(...xs)) / 2
+      const cy = (Math.max(...ys) + Math.min(...ys)) / 2
+      setView({
+        k: Math.max(0.1, Math.min(8, k)),
+        x: cx * (Math.min(W, H) / span / Math.max(0.1, k)) * -1,
+        y: cy * (Math.min(W, H) / span / Math.max(0.1, k)),
+      })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [action])
+
   function onWheel(e: ReactWheelEvent<SVGSVGElement>) {
     e.preventDefault()
     const svg = svgRef.current
@@ -142,6 +179,12 @@ export function GgbCanvas({
   }
 
   function onPointerDown(e: ReactPointerEvent<SVGSVGElement>) {
+    /* شیفت + درگ = کادر انتخاب، مثل همهٔ نرم‌افزارهای رسم */
+    if (e.shiftKey && tool === 'move') {
+      const raw = toWorld(e.clientX, e.clientY)
+      setMarquee({ from: raw, to: raw })
+      return
+    }
     if (e.button === 1 || space) {
       setPan({ x: e.clientX, y: e.clientY, vx: view.x, vy: view.y })
       return
@@ -177,6 +220,10 @@ export function GgbCanvas({
   }
 
   function onPointerMove(e: ReactPointerEvent<SVGSVGElement>) {
+    if (marquee) {
+      setMarquee({ ...marquee, to: toWorld(e.clientX, e.clientY) })
+      return
+    }
     if (drag) {
       const raw = toWorld(e.clientX, e.clientY)
       const p = v(raw.x - drag.dx, raw.y - drag.dy)
@@ -207,6 +254,26 @@ export function GgbCanvas({
   }
 
   function endPointer() {
+    if (marquee) {
+      const box = boxFrom(marquee.from, marquee.to)
+      const pickables: Pickable[] = ev.objects.map((o) => ({
+        id: o.id,
+        label: o.label,
+        path: o.path,
+        closed: o.spec.kind === 'polygon' || o.spec.kind === 'circle' || o.spec.kind === 'ellipse',
+      }))
+      const pts = Object.entries(ev.points).map(([id, p]) => ({ id, at: p.at }))
+      const { points: inPts, objects: inObjs } = selectInBox(box, pts, pickables, 'touch')
+      const ids = [...inPts, ...inObjs]
+      if (ids.length > 0) {
+        onSelect(ids[ids.length - 1])
+        onMessage(`${ids.length} شیء در کادر انتخاب شد`)
+      } else {
+        onSelect(null)
+      }
+      setMarquee(null)
+      return
+    }
     setDrag(null)
     setPan(null)
   }
@@ -490,6 +557,16 @@ export function GgbCanvas({
                 </g>
               )
             })}
+
+          {marquee && (
+            <rect
+              x={Math.min(toScreen(marquee.from).x, toScreen(marquee.to).x)}
+              y={Math.min(toScreen(marquee.from).y, toScreen(marquee.to).y)}
+              width={Math.abs(toScreen(marquee.from).x - toScreen(marquee.to).x)}
+              height={Math.abs(toScreen(marquee.from).y - toScreen(marquee.to).y)}
+              className="ggb-marquee"
+            />
+          )}
 
           {/* ── نقطه‌ها ── */}
           {Object.entries(ev.points).map(([id, p]) => {
