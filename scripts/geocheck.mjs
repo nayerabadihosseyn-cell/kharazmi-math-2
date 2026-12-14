@@ -1542,6 +1542,199 @@ console.log('\n— مخروطی‌ها روی بوم')
   degenerateCircle === null ? ok('سه نقطهٔ هم‌خط، دایره نمی‌دهند') : bad('conicFromPoints collinear')
 }
 
+/* ═══ ۱۹) عیب‌یابی شکل ═══ */
+console.log('\n— عیب‌یابی شکل')
+{
+  const D2 = await server.ssrLoadModule('/src/lib/geo/diagnostics.ts')
+  const S12 = await server.ssrLoadModule('/src/lib/geo/scene.ts')
+  const CM3 = await server.ssrLoadModule('/src/lib/geo/commands.ts')
+
+  /* شکل سالم: مثلث با وسط و میانه */
+  const good = CM3.runScript(
+    [
+      'A = (-3, -2)',
+      'B = (3, -2)',
+      'C = (0, 3)',
+      'g = Polygon(A, B, C)',
+      'M = Midpoint(A, B)',
+      'm = Segment(C, M)',
+      'O = Circumcenter(A, B, C)',
+    ].join('\n'),
+    S12.emptyScene(),
+  ).scene
+  const goodReport = D2.diagnose(good)
+  D2.isHealthy(good) && goodReport.issues.every((i) => i.level !== 'error')
+    ? ok('شکل سالم، خطایی در عیب‌یابی ندارد')
+    : bad(`healthy=${JSON.stringify(goodReport.issues.slice(0, 3))}`)
+  goodReport.counts.points === 5 && goodReport.counts.objects === 2
+    ? ok('شمار نقطه‌ها و شیء‌های سالم درست است')
+    : bad(`counts=${JSON.stringify(goodReport.counts)}`)
+  D2.healthScore(goodReport) >= 90
+    ? ok('امتیاز سلامت شکل سالم بالای ۹۰ است')
+    : bad(`score=${D2.healthScore(goodReport)}`)
+  D2.readyToPrint(goodReport) ? ok('شکل بی‌خطا آمادهٔ چاپ است') : bad('readyToPrint')
+  D2.reportSummary(goodReport).includes('سالم')
+    ? ok('خلاصهٔ گزارش برای شکل سالم')
+    : bad(`summary=${D2.reportSummary(goodReport)}`)
+
+  /* عمق زنجیره: A→M→... باید دست‌کم ۲ باشد */
+  const chainInfo = D2.deepestChain(good)
+  chainInfo.depth >= 2 && chainInfo.chain.length >= 3
+    ? ok(`زنجیرهٔ وابستگی تا عمق ${chainInfo.depth} پیدا شد`)
+    : bad(`depth=${chainInfo.depth} chain=${chainInfo.chain.length}`)
+  const mEnt = good.entities.find((e) => e.label === 'M')
+  mEnt && D2.dependenciesOf(mEnt).length === 2 ? ok('وابستگی مستقیم وسط پاره، دو نقطه است') : bad('dependenciesOf')
+
+  /* جزء ساخته‌نشده: سه نقطهٔ هم‌خط برای دایرهٔ محیطی */
+  const broken = CM3.runScript(
+    ['A = (0, 0)', 'B = (1, 0)', 'C = (2, 0)', 'O = Circumcenter(A, B, C)'].join('\n'),
+    S12.emptyScene(),
+  ).scene
+  const brokenReport = D2.diagnose(broken)
+  brokenReport.issues.some((i) => i.level === 'error' && i.entities.includes('p-O'))
+    ? ok('مرکز محیطی سه نقطهٔ هم‌خط، خطای ساخته‌نشدن می‌دهد')
+    : bad(`broken issues=${JSON.stringify(brokenReport.issues.map((i) => i.id))}`)
+  !D2.readyToPrint(brokenReport) ? ok('شکل با جزء ساخته‌نشده آمادهٔ چاپ نیست') : bad('readyToPrint broken')
+
+  /* نقطه‌های نزدیک */
+  const near = CM3.runScript(['A = (1, 1)', 'B = (1.01, 1)', 's = Segment(A, B)'].join('\n'), S12.emptyScene()).scene
+  const nearReport = D2.diagnose(near)
+  nearReport.issues.some((i) => i.id.startsWith('close:')) ? ok('دو نقطهٔ نزدیک هشدار می‌گیرند') : bad('close issues')
+  D2.closePairs(S12.evaluateScene(near), 0.05).length === 1 ? ok('closePairs جفت نزدیک را می‌یابد') : bad('closePairs')
+
+  /* چندضلعی خودبُرنده: رأس‌ها به ترتیب پرشی */
+  const bow = CM3.runScript(
+    ['A = (0, 0)', 'B = (4, 0)', 'C = (0, 4)', 'D = (4, 4)', 'g = Polygon(A, B, C, D)'].join('\n'),
+    S12.emptyScene(),
+  ).scene
+  const bowReport = D2.diagnose(bow)
+  bowReport.issues.some((i) => i.id.startsWith('self:'))
+    ? ok('چندضلعی ساعت‌شنی خودبُرنده شناخته می‌شود')
+    : bad(`bow issues=${JSON.stringify(bowReport.issues.map((i) => i.id))}`)
+  D2.selfIntersects([
+    { x: 0, y: 0 },
+    { x: 4, y: 0 },
+    { x: 0, y: 4 },
+    { x: 4, y: 4 },
+  ])
+    ? ok('selfIntersects برای چهارضلعی متقاطع درست است')
+    : bad('selfIntersects true')
+  !D2.selfIntersects([
+    { x: 0, y: 0 },
+    { x: 4, y: 0 },
+    { x: 4, y: 4 },
+    { x: 0, y: 4 },
+  ])
+    ? ok('selfIntersects برای مربع ساده منفی است')
+    : bad('selfIntersects false')
+
+  /* زاویهٔ داخلی و مشخصه‌ها */
+  const square = [
+    { x: 0, y: 0 },
+    { x: 4, y: 0 },
+    { x: 4, y: 4 },
+    { x: 0, y: 4 },
+  ]
+  D2.polygonAngles(square).every((a) => Math.abs(a - 90) < 1e-6)
+    ? ok('زاویه‌های مربع همه ۹۰° هستند')
+    : bad(`angles=${JSON.stringify(D2.polygonAngles(square))}`)
+  const traits = D2.polygonTraits(square)
+  traits.convex && traits.regular && !traits.clockwise
+    ? ok('مربع محدب، منتظم و پادساعتگرد است')
+    : bad(`traits=${JSON.stringify(traits)}`)
+  Math.abs(D2.signedArea(square) - 16) < 1e-9 ? ok('مساحت علامت‌دار مربع ۱۶ است') : bad(`area=${D2.signedArea(square)}`)
+
+  /* زاویهٔ تباهیده در مثلث با رأس روی ضلع */
+  const flat = CM3.runScript(
+    ['A = (0, 0)', 'B = (4, 0)', 'C = (2, 0)', 'g = Polygon(A, B, C)'].join('\n'),
+    S12.emptyScene(),
+  ).scene
+  D2.diagnose(flat).issues.some((i) => i.id.startsWith('flat:') || i.id.startsWith('self:'))
+    ? ok('مثلث تخت، هشدار تباهیدگی می‌گیرد')
+    : bad('flat triangle')
+
+  /* اسلایدر بی‌استفاده */
+  const slid = CM3.runScript(['k = Slider(0, 5, 1)'].join('\n'), S12.emptyScene()).scene
+  D2.diagnose(slid).issues.some((i) => i.id === 'slider:k')
+    ? ok('اسلایدر بی‌استفاده نکته می‌گیرد')
+    : bad('slider unused')
+  const slidUsed = CM3.runScript(
+    ['A = (0, 0)', 'k = Slider(1, 5, 1)', 'c = Circle(A, k)'].join('\n'),
+    S12.emptyScene(),
+  ).scene
+  !D2.diagnose(slidUsed).issues.some((i) => i.id === 'slider:k')
+    ? ok('اسلایدر وابسته به دایره، بی‌استفاده شمرده نمی‌شود')
+    : bad('slider used')
+
+  /* نقطهٔ بی‌استفاده */
+  const iso = CM3.runScript(['A = (0, 0)', 'B = (3, 4)', 'C = (7, 7)'].join('\n'), S12.emptyScene()).scene
+  D2.isolatedEntities(iso).includes('p-C')
+    ? ok('نقطهٔ بی‌وابسته شناخته می‌شود')
+    : bad(`isolated=${D2.isolatedEntities(iso)}`)
+
+  /* اشارهٔ ناموجود */
+  D2.danglingRefs(good).length === 0 ? ok('شکل سالم اشارهٔ ناموجود ندارد') : bad('danglingRefs')
+  const dangling = {
+    entities: [{ id: 'p-A', label: 'A', point: { kind: 'midpoint', a: 'p-A', b: 'ghost' } }],
+    sliders: {},
+    version: 1,
+  }
+  D2.danglingRefs(dangling).some((d) => d.missing === 'ghost')
+    ? ok('اشاره به شناسهٔ ناموجود پیدا می‌شود')
+    : bad('danglingRefs detect')
+
+  /* حلقهٔ وابستگی */
+  const cyclic = {
+    entities: [
+      { id: 'p-A', label: 'A', point: { kind: 'midpoint', a: 'p-B', b: 'p-B' } },
+      { id: 'p-B', label: 'B', point: { kind: 'midpoint', a: 'p-A', b: 'p-A' } },
+    ],
+    sliders: {},
+    version: 1,
+  }
+  const cyc = D2.findCycles(cyclic)
+  cyc.length > 0 ? ok('حلقهٔ وابستگی پیدا می‌شود') : bad('findCycles')
+  D2.diagnose(cyclic).issues.some((i) => i.id.startsWith('cycle:'))
+    ? ok('گزارش، حلقهٔ وابستگی را خطا می‌داند')
+    : bad('cycle issue')
+
+  /* اندازه‌های خودکار */
+  const gMetrics = D2.metricsOf(good)
+  const tri = gMetrics.find((m) => m.kind === 'چندضلعی')
+  tri && Math.abs(tri.value - 15) < 1e-6
+    ? ok('مساحت مثلث (−۳,−۲),(۳,−۲),(۰,۳) برابر ۱۵ است')
+    : bad(`triangle area=${tri?.value}`)
+  const segM = gMetrics.find((m) => m.kind === 'پاره‌خط')
+  segM && Math.abs(segM.value - 5) < 1e-6
+    ? ok('طول میانه از C(0,3) تا M(0,-2) برابر ۵ است')
+    : bad(`segment metric=${segM?.value}`)
+
+  /* نقطه‌های تکراری و برچسب تکراری */
+  const dup = CM3.runScript(['A = (2, 2)', 'B = (2, 2)'].join('\n'), S12.emptyScene()).scene
+  D2.duplicatePoints(dup).length === 1 ? ok('دو نقطهٔ دقیقاً روی هم، تکراری شناخته می‌شوند') : bad('duplicatePoints')
+  D2.duplicateLabels(good).length === 0 ? ok('شکل سالم برچسب تکراری ندارد') : bad('duplicateLabels')
+
+  /* کمک‌های عددی */
+  Math.abs(D2.lineAngle({ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 0 }, { x: 1, y: 1 }) - 45) < 1e-6
+    ? ok('زاویهٔ دو خط ۴۵° است')
+    : bad('lineAngle')
+  D2.relativePosition({ x: 0, y: 0 }, { x: 4, y: 0 }, 0.25).x === 1
+    ? ok('نقطهٔ درون‌یابی روی ربع پاره')
+    : bad('relativePosition')
+  D2.nudgeAway({ x: 0.01, y: 0 }, { x: 0, y: 0 }, 0.2).x > 0.2
+    ? ok('nudgeAway نقطه را به بیرون می‌راند')
+    : bad('nudgeAway')
+  D2.countLevels(D2.diagnose(broken).issues).error >= 1 ? ok('شمار خطاها درست است') : bad('countLevels')
+  D2.kindCounts(good).length >= 3 ? ok('ترکیب شکل چند نوع دارد') : bad('kindCounts')
+  D2.mostConnected(good).count >= 2 ? ok('پرارجاع‌ترین شیء پیدا می‌شود') : bad('mostConnected')
+  D2.reportToText(goodReport).includes('گزارش عیب‌یابی') ? ok('متن گزارش تولید می‌شود') : bad('reportToText')
+  D2.suggestCleanup(broken).includes('p-O') ? ok('پیشنهاد پاک‌سازی، جزء ساخته‌نشده را می‌دهد') : bad('suggestCleanup')
+  D2.middleOfChain(['a', 'b', 'c']).length === 1 ? ok('میانهٔ زنجیره پیدا می‌شود') : bad('middleOfChain')
+  D2.sceneHeadline(good).includes('نقطه') ? ok('تیتر شکل نام‌دار ساخته می‌شود') : bad('sceneHeadline')
+  D2.firstAdvice(brokenReport) !== null ? ok('نخستین راهکار برای شکل خراب پیدا می‌شود') : bad('firstAdvice')
+  D2.relationPairs(good).length > 3 ? ok('جفت‌های وابستگی ساخته می‌شوند') : bad('relationPairs')
+}
+
 await server.close()
 console.log('')
 if (fail) {

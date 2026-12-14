@@ -13,6 +13,7 @@ import { TransformPanel } from '../components/ggb/TransformPanel'
 import { StoryPanel } from '../components/ggb/StoryPanel'
 import { PathPanel } from '../components/ggb/PathPanel'
 import { ConicPanel } from '../components/ggb/ConicPanel'
+import { DiagnosticsPanel } from '../components/ggb/DiagnosticsPanel'
 import { TextInput } from '../components/Field'
 import { RichText } from '../components/RichText'
 import { toFaDigits } from '../components/Num'
@@ -567,6 +568,14 @@ function Board() {
               onClose={() => setSelected(null)}
             />
           )}
+
+          <DiagnosticsPanel
+            scene={scene}
+            onSelect={(id) => {
+              setSelected(id)
+              setMsg(`«${scene.entities.find((e) => e.id === id)?.label ?? id}» انتخاب شد`)
+            }}
+          />
 
           <ConicPanel scene={scene} onChange={(sc) => commitScene(sc, true)} onMessage={setMsg} />
 
