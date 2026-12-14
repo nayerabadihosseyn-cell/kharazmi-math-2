@@ -46,14 +46,17 @@ export function Home() {
             ریاضی‌یار نهم به‌جای دادن نمره، نوع خطای هر پاسخ را تشخیص می‌دهد و می‌گوید قدم بعدی کدام مبحث است. الان هر
             سه فصل اول نوشته شده‌اند: مجموعه‌ها، عددهای حقیقی و استدلال و اثبات در هندسه —{' '}
             {toFaDigits(allTopics.length)} مبحث با {toFaDigits(questions.length)} سؤال تمرین در سه سطح، آزمون زمان‌دار،
-            پنل پیشرفت، دفترچهٔ نکته و پنج محاسبه‌گر مرحله‌دار. محتوا در{' '}
+            پنل پیشرفت، دفترچهٔ نکته، پنج محاسبه‌گر مرحله‌دار و استودیوی هندسه با بوم تمام‌صفحه. محتوا در{' '}
             {faDate(new Date(latestReview().date).getTime())} بازبینی و تأیید شده است.
           </p>
           <div className="row">
             <ButtonLink to="/modules" variant="primary" size="lg">
               نقشهٔ سامانه
             </ButtonLink>
-            <ButtonLink to="/lab" variant="outline" size="lg">
+            <ButtonLink to="/lab/studio" variant="outline" size="lg">
+              استودیوی هندسه
+            </ButtonLink>
+            <ButtonLink to="/lab" variant="ghost" size="lg">
               آزمایشگاه هندسی
             </ButtonLink>
             <ButtonLink to="/practice" variant="ghost" size="lg">
@@ -169,11 +172,18 @@ export function Home() {
       >
         <div className="grid grid-3">
           <div className="mag-card">
-            <h3>آزمایشگاه هندسی</h3>
-            <p className="text-sm">شکل را با متن بخواه؛ بدون eval و با بازبین شکل.</p>
-            <ButtonLink to="/lab" variant="ghost" size="sm">
-              بازکردن
-            </ButtonLink>
+            <h3>استودیوی هندسه</h3>
+            <p className="text-sm">
+              بوم تمام‌صفحه، پنل جبر، نوار ابزار و شبکهٔ شطرنجی پویا؛ رسم با ماوس و دستور، با وابستگی کامل اشیا.
+            </p>
+            <div className="row">
+              <ButtonLink to="/lab/studio" variant="ghost" size="sm">
+                بازکردن استودیو
+              </ButtonLink>
+              <ButtonLink to="/lab" variant="ghost" size="sm">
+                آزمایشگاه
+              </ButtonLink>
+            </div>
           </div>
           <div className="mag-card">
             <h3>یار راهنما</h3>

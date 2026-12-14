@@ -46,6 +46,14 @@ type Props = {
   scene: Scene
   onScene: (s: Scene, force?: boolean) => void
   onClose: () => void
+  /** ابزار و انتخاب فعلی، تا وقتی استودیو باز می‌شود از همان‌جا ادامه دهیم */
+  initialTool?: ToolId
+  selected?: string | null
+  onSelected?: (id: string | null) => void
+  canUndo?: boolean
+  canRedo?: boolean
+  onUndo?: () => void
+  onRedo?: () => void
   files: SavedFile[]
   onFiles: (f: SavedFile[]) => void
   grid: boolean
@@ -68,38 +76,20 @@ const RAIL_ITEMS: { id: Rail; label: string; icon: 'algebra' | 'tools' | 'table'
   { id: 'edit', label: 'ویرایش', icon: 'edit' },
 ]
 
-/** نوار ابزار سمت راست: همهٔ ابزارهای موتور، با ترتیب منطقی. */
-const TOOL_RAIL: ToolId[] = [
-  'move',
-  'point',
-  'pointOn',
-  'line',
-  'segment',
-  'ray',
-  'vector',
-  'perpendicular',
-  'parallel',
-  'circle',
-  'circleRadius',
-  'circumcircle',
-  'incircle',
-  'polygon',
-  'midpoint',
-  'intersect',
-  'angle',
-  'distance',
-  'bisector',
-  'reflect',
-  'rotate',
-  'eulerline',
-  'text',
-  'delete',
-]
+/** نوار ابزار سمت راست: همهٔ ابزارهای موتور، به ترتیب پنل «ابزارها». */
+const TOOL_RAIL: ToolId[] = TOOLS.map((t) => t.id)
 
 export function GeoStudio({
   scene,
   onScene,
   onClose,
+  initialTool = 'move',
+  selected: selectedProp = null,
+  onSelected,
+  canUndo = false,
+  canRedo = false,
+  onUndo,
+  onRedo,
   files,
   onFiles,
   grid,
@@ -114,9 +104,13 @@ export function GeoStudio({
 }: Props) {
   const [rail, setRail] = useState<Rail>('algebra')
   const [sideOpen, setSideOpen] = useState(true)
-  const [tool, setTool] = useState<ToolId>('move')
-  const [state, setState] = useState<ToolState>({ tool: 'move', picks: [] })
-  const [selected, setSelected] = useState<string | null>(null)
+  const [tool, setTool] = useState<ToolId>(initialTool)
+  const [state, setState] = useState<ToolState>({ tool: initialTool, picks: [] })
+  const [selected, setSelected] = useState<string | null>(selectedProp)
+  const syncSelect = (id: string | null) => {
+    setSelected(id)
+    onSelected?.(id)
+  }
   const [multi, setMulti] = useState<string[]>([])
   const [msg, setMsg] = useState('')
   const [cmd, setCmd] = useState('')
@@ -137,24 +131,48 @@ export function GeoStudio({
   const sel = (selected ? scene.entities.find((e) => e.id === selected) : null) ?? null
   const errors = Object.keys(ev.errors)
 
-  /* ── Esc: لغو ابزار، سپس بستن استودیو ── */
+  /* ── میان‌برهای صفحه‌کلید در استودیو: Esc، Ctrl+Z/Y، حذف، زوم ── */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
       const tag = (e.target as HTMLElement)?.tagName ?? ''
-      if (/INPUT|TEXTAREA|SELECT/.test(tag)) return
-      if (state.picks.length > 0 || tool !== 'move' || selected) {
-        setTool('move')
-        setState({ tool: 'move', picks: [] })
-        setSelected(null)
-        setMsg('لغو شد')
-      } else {
-        onClose()
+      const typing = /INPUT|TEXTAREA|SELECT/.test(tag)
+      if (e.key === 'Escape') {
+        if (typing) return
+        if (state.picks.length > 0 || tool !== 'move' || selected) {
+          setTool('move')
+          setState({ tool: 'move', picks: [] })
+          syncSelect(null)
+          setMsg('لغو شد')
+        } else onClose()
+        return
       }
+      if (typing) return
+      const mod = e.ctrlKey || e.metaKey
+      if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        e.preventDefault()
+        onUndo?.()
+        return
+      }
+      if (mod && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
+        e.preventDefault()
+        onRedo?.()
+        return
+      }
+      if ((e.key === 'Delete' || e.key === 'Backspace') && selected) {
+        e.preventDefault()
+        if (selected) {
+          onScene({ ...scene, entities: scene.entities.filter((x) => x.id !== selected) }, true)
+          onSelected?.(null)
+        }
+        return
+      }
+      if (e.key === '+' || e.key === '=') zoomBy('in')
+      if (e.key === '-' || e.key === '_') zoomBy('out')
+      if (e.key === '0') zoomBy('reset')
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [state.picks.length, tool, selected, onClose])
+  })
 
   /* ── قفل اسکرول صفحه هنگام باز بودن ── */
   useEffect(() => {
@@ -170,7 +188,7 @@ export function GeoStudio({
   }
 
   function pick(id: string | null) {
-    setSelected(id)
+    syncSelect(id)
     if (id) {
       setTool('move')
       setState({ tool: 'move', picks: [] })
@@ -183,7 +201,7 @@ export function GeoStudio({
   function chooseTool(id: ToolId) {
     setTool(id)
     setState({ tool: id, picks: [] })
-    setSelected(null)
+    syncSelect(null)
   }
 
   function run(text?: string) {
@@ -210,7 +228,7 @@ export function GeoStudio({
   function undoEntity() {
     if (!selected) return
     commit({ ...scene, entities: scene.entities.filter((e) => e.id !== selected) }, true)
-    setSelected(null)
+    syncSelect(null)
   }
 
   const pairs = useMemo(() => completePairs(table), [table])
@@ -239,6 +257,27 @@ export function GeoStudio({
         >
           <GgbIcon name="menu" />
           <span className="gst__btn-text">پنل</span>
+        </button>
+
+        <button
+          type="button"
+          className="gst__btn"
+          onClick={() => onUndo?.()}
+          disabled={!canUndo}
+          title="واگرد (Ctrl+Z)"
+          aria-label="واگرد"
+        >
+          <GgbIcon name="undo" />
+        </button>
+        <button
+          type="button"
+          className="gst__btn"
+          onClick={() => onRedo?.()}
+          disabled={!canRedo}
+          title="ازنو (Ctrl+Y)"
+          aria-label="ازنو"
+        >
+          <GgbIcon name="redo" />
         </button>
 
         <span className="gst__spacer" />

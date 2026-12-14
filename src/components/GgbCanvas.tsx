@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent, WheelEvent as ReactWheelEvent } from 'react'
 import type { Evaluated, Id, MeasureSpec } from '../lib/geo/scene'
 import type { Color } from '../lib/geo/scene'
@@ -94,6 +94,34 @@ export function GgbCanvas({
   span = 16,
 }: Props) {
   const [view, setView] = useState({ x: 0, y: 0, k: 1 })
+  /* در حالت fill، اندازهٔ viewBox از خود عنصر SVG خوانده می‌شود تا بوم
+     تمام فضای موجود را پر کند و «درشت‌نمایی» واقعاً بزرگ‌تر شود. */
+  const [box, setBox] = useState({ w: W, h: H })
+  const fill = fit === 'fill'
+  const VW = fill ? box.w : W
+  const VH = fill ? box.h : H
+  useLayoutEffect(() => {
+    if (!fill) return
+    const svg = svgRef.current
+    if (!svg) return
+    const measure = () => {
+      const r = svg.getBoundingClientRect()
+      if (r.width > 0 && r.height > 0) {
+        const w = Math.round(r.width)
+        const h = Math.round(r.height)
+        setBox((b) => (b.w === w && b.h === h ? b : { w, h }))
+      }
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(svg)
+    window.addEventListener('resize', measure)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [fill])
+  const minDim = Math.min(VW, VH)
   const [hover, setHover] = useState<{ point: string | null; object: string | null; at: Vec | null }>({
     point: null,
     object: null,
@@ -109,38 +137,38 @@ export function GgbCanvas({
 
   /* اندازهٔ واقعی بوم در حالت fill: نسبت ابعاد ثابت می‌ماند و بزرگ‌ترین
      مستطیل ممکن از viewBox پر می‌شود (مثل preserveAspectRatio). */
-  const scale = Math.min(W, H) / span / view.k
+  const scale = minDim / span / view.k
 
   /* واحد شبکه: با زوم، گام ۱-۲-۵ خودکار ریزتر/درشت‌تر می‌شود.
      قرار است هر خانهٔ اصلی بین ۳۴ تا ۸۵ پیکسل باشد تا برچسب محورها
      همیشه خوانا بماند و در هر زوم بین ۷ تا ۱۶ خط شبکه ببینیم. */
   const unit = useMemo(() => {
-    const pxPerUnitRaw = Math.min(W, H) / span / view.k
+    const pxPerUnitRaw = minDim / span / view.k
     const targetPx = 56
     const raw = targetPx / pxPerUnitRaw
     const pow = Math.pow(10, Math.floor(Math.log10(raw)))
     const m = raw / pow
     const u = (m <= 1.5 ? 1 : m <= 3.5 ? 2 : m <= 7.5 ? 5 : 10) * pow
     return Number(u.toPrecision(3))
-  }, [span, view.k])
+  }, [span, view.k, minDim])
 
   /* زیرگام شبکه: همیشه ۵ بخش در هر خانهٔ اصلی؛ اگر خانه بسیار بزرگ شد
      ۲ بخش تا خطوط شلوغ نشوند (شبکهٔ شطرنجی/دفترچه‌ای). */
   const subUnit = useMemo(() => {
-    const px = unit * (Math.min(W, H) / span / view.k)
+    const px = unit * (minDim / span / view.k)
     if (px >= 120) return unit / 2
     return unit / 5
-  }, [unit, span, view.k])
+  }, [unit, span, view.k, minDim])
 
-  const toScreen = (p: Vec): Vec => ({ x: W / 2 + view.x - p.x * scale, y: H / 2 + view.y - p.y * scale })
+  const toScreen = (p: Vec): Vec => ({ x: VW / 2 + view.x - p.x * scale, y: VH / 2 + view.y - p.y * scale })
 
   function toWorld(cx: number, cy: number): Vec {
     const svg = svgRef.current
     if (!svg) return v(0, 0)
     const r = svg.getBoundingClientRect()
-    const px = ((cx - r.left) / r.width) * W
-    const py = ((cy - r.top) / r.height) * H
-    return v(-(px - W / 2 - view.x) / scale, -(py - H / 2 - view.y) / scale)
+    const px = ((cx - r.left) / r.width) * VW
+    const py = ((cy - r.top) / r.height) * VH
+    return v(-(px - VW / 2 - view.x) / scale, -(py - VH / 2 - view.y) / scale)
   }
 
   useEffect(() => {
@@ -192,13 +220,13 @@ export function GgbCanvas({
       const ys = action.points.map((p) => p.y)
       const w = Math.max(1, Math.max(...xs) - Math.min(...xs))
       const h = Math.max(1, Math.max(...ys) - Math.min(...ys))
-      const k = Math.min(W / w, H / h) / (Math.min(W, H) / span) / 1.25
+      const k = Math.min(VW / w, VH / h) / (minDim / span) / 1.25
       const cx = (Math.max(...xs) + Math.min(...xs)) / 2
       const cy = (Math.max(...ys) + Math.min(...ys)) / 2
       setView({
         k: Math.max(0.1, Math.min(8, k)),
-        x: cx * (Math.min(W, H) / span / Math.max(0.1, k)) * -1,
-        y: cy * (Math.min(W, H) / span / Math.max(0.1, k)),
+        x: cx * (minDim / span / Math.max(0.1, k)) * -1,
+        y: cy * (minDim / span / Math.max(0.1, k)),
       })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -209,14 +237,14 @@ export function GgbCanvas({
     const svg = svgRef.current
     if (!svg) return
     const r = svg.getBoundingClientRect()
-    const px = ((e.clientX - r.left) / r.width) * W
-    const py = ((e.clientY - r.top) / r.height) * H
+    const px = ((e.clientX - r.left) / r.width) * VW
+    const py = ((e.clientY - r.top) / r.height) * VH
     const k2 = Math.min(12, Math.max(0.06, view.k * (e.deltaY > 0 ? 0.9 : 1.12)))
-    const s0 = Math.min(W, H) / span / view.k
-    const s1 = Math.min(W, H) / span / k2
-    const wx = -(px - W / 2 - view.x) / s0
-    const wy = -(py - H / 2 - view.y) / s0
-    setView({ k: k2, x: px - W / 2 + wx * s1, y: py - H / 2 + wy * s1 })
+    const s0 = minDim / span / view.k
+    const s1 = minDim / span / k2
+    const wx = -(px - VW / 2 - view.x) / s0
+    const wy = -(py - VH / 2 - view.y) / s0
+    setView({ k: k2, x: px - VW / 2 + wx * s1, y: py - VH / 2 + wy * s1 })
   }
 
   function pick(world: Vec, pxTolerance = 12): { point: string | null; object: string | null } {
@@ -296,8 +324,8 @@ export function GgbCanvas({
       const r = svg.getBoundingClientRect()
       setView({
         ...view,
-        x: pan.vx + ((e.clientX - pan.x) / r.width) * W,
-        y: pan.vy + ((e.clientY - pan.y) / r.height) * H,
+        x: pan.vx + ((e.clientX - pan.x) / r.width) * VW,
+        y: pan.vy + ((e.clientY - pan.y) / r.height) * VH,
       })
       return
     }
@@ -334,8 +362,8 @@ export function GgbCanvas({
   }
 
   /* ── گرید و محور ── */
-  const halfW = W / 2 / scale
-  const halfH = H / 2 / scale
+  const halfW = VW / 2 / scale
+  const halfH = VH / 2 / scale
   const minX = -halfW - view.x / scale
   const maxX = halfW - view.x / scale
   const minY = -halfH + view.y / scale
@@ -352,7 +380,7 @@ export function GgbCanvas({
         if (Math.abs(x / unit - Math.round(x / unit)) < 1e-9) continue
         const s = toScreen(v(x, 0))
         gridEls.push(
-          <line key={`gsx${x.toFixed(4)}`} x1={s.x} y1={0} x2={s.x} y2={H} className="ggb-grid ggb-grid--sub" />,
+          <line key={`gsx${x.toFixed(4)}`} x1={s.x} y1={0} x2={s.x} y2={VH} className="ggb-grid ggb-grid--sub" />,
         )
       }
       const sStartY = Math.ceil(minY / sub) * sub
@@ -360,19 +388,19 @@ export function GgbCanvas({
         if (Math.abs(y / unit - Math.round(y / unit)) < 1e-9) continue
         const s = toScreen(v(0, y))
         gridEls.push(
-          <line key={`gsy${y.toFixed(4)}`} x1={0} y1={s.y} x2={W} y2={s.y} className="ggb-grid ggb-grid--sub" />,
+          <line key={`gsy${y.toFixed(4)}`} x1={0} y1={s.y} x2={VW} y2={s.y} className="ggb-grid ggb-grid--sub" />,
         )
       }
     }
     const startX = Math.ceil(minX / unit) * unit
     for (let x = startX; x <= maxX; x += unit) {
       const s = toScreen(v(x, 0))
-      gridEls.push(<line key={`gx${x.toFixed(4)}`} x1={s.x} y1={0} x2={s.x} y2={H} className="ggb-grid" />)
+      gridEls.push(<line key={`gx${x.toFixed(4)}`} x1={s.x} y1={0} x2={s.x} y2={VH} className="ggb-grid" />)
     }
     const startY = Math.ceil(minY / unit) * unit
     for (let y = startY; y <= maxY; y += unit) {
       const s = toScreen(v(0, y))
-      gridEls.push(<line key={`gy${y.toFixed(4)}`} x1={0} y1={s.y} x2={W} y2={s.y} className="ggb-grid" />)
+      gridEls.push(<line key={`gy${y.toFixed(4)}`} x1={0} y1={s.y} x2={VW} y2={s.y} className="ggb-grid" />)
     }
   }
 
@@ -487,7 +515,7 @@ export function GgbCanvas({
         <svg
           ref={svgRef}
           className={`ggb__svg${space || pan ? ' ggb__svg--pan' : ''}${fit === 'fill' ? ' ggb__svg--fill' : ''}`}
-          viewBox={`0 0 ${W} ${H}`}
+          viewBox={`0 0 ${VW} ${VH}`}
           preserveAspectRatio={fit === 'fill' ? 'xMidYMid meet' : undefined}
           role="application"
           aria-label={`بوم هندسه، ابزار ${t.label}`}
@@ -565,11 +593,11 @@ export function GgbCanvas({
 
           {axes && (
             <g className="ggb-axes">
-              <line x1={0} y1={toScreen(v(0, 0)).y} x2={W} y2={toScreen(v(0, 0)).y} />
-              <line x1={toScreen(v(0, 0)).x} y1={0} x2={toScreen(v(0, 0)).x} y2={H} />
-              <path d={`M${W},${toScreen(v(0, 0)).y} l-9,-4.5 v9 z`} className="ggb-axishead" />
+              <line x1={0} y1={toScreen(v(0, 0)).y} x2={VW} y2={toScreen(v(0, 0)).y} />
+              <line x1={toScreen(v(0, 0)).x} y1={0} x2={toScreen(v(0, 0)).x} y2={VH} />
+              <path d={`M${VW},${toScreen(v(0, 0)).y} l-9,-4.5 v9 z`} className="ggb-axishead" />
               <path d={`M${toScreen(v(0, 0)).x},0 l-4.5,9 h9 z`} className="ggb-axishead" />
-              <text x={W - 12} y={toScreen(v(0, 0)).y - 8} className="ggb-axisname" textAnchor="end">
+              <text x={VW - 12} y={toScreen(v(0, 0)).y - 8} className="ggb-axisname" textAnchor="end">
                 x
               </text>
               <text x={toScreen(v(0, 0)).x + 8} y={14} className="ggb-axisname">
