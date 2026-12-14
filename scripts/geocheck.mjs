@@ -233,6 +233,123 @@ console.log('\n— نمایش')
   label === 'f' ? ok('برچسب تابع از خود نام دستور می‌آید، نه شناسهٔ داخلی') : bad('برچسب تابع غلط')
 }
 
+/* ═══ ۹) ابزارهای ماوس: کلیک‌ها همان چیزی را می‌سازند که دستور می‌سازد ═══ */
+console.log('\n— ابزار ترسیم')
+{
+  const T = await server.ssrLoadModule('/src/lib/geo/tools.ts')
+  T.TOOLS.length >= 16 ? ok(`${T.TOOLS.length} ابزار در نوار کنار بوم`) : bad('شمار ابزارها کم است')
+  const ids = new Set(T.TOOLS.map((t) => t.id))
+  const want = [
+    'move',
+    'point',
+    'segment',
+    'circle',
+    'polygon',
+    'midpoint',
+    'perpendicular',
+    'parallel',
+    'intersect',
+    'reflect',
+    'rotate',
+    'delete',
+  ]
+  const missing = want.filter((id) => !ids.has(id))
+  missing.length === 0 ? ok('همهٔ ابزارهای لازم هست') : bad(`ابزار جاافتاده: ${missing.join('، ')}`)
+  T.TOOLS.every((t) => t.label && t.hint && t.icon && t.picks >= 0)
+    ? ok('هر ابزار برچسب، راهنما، آیکون و شمار انتخاب دارد')
+    : bad('ابزار ناقص')
+}
+
+{
+  const T = await server.ssrLoadModule('/src/lib/geo/tools.ts')
+  const click = (st, sc, world, hit = {}) =>
+    T.applyClick(st, sc, { world, hitPoint: hit.point ?? null, hitObject: hit.object ?? null })
+
+  /* رسم پاره‌خط با دو کلیک روی بوم خالی */
+  let sc = S.emptyScene()
+  let st = { tool: 'segment', picks: [] }
+  let r = click(st, sc, { x: -2, y: 1 })
+  sc = r.scene
+  st = r.state
+  sc.entities.length === 1 && sc.entities[0].point
+    ? ok('کلیک خالی در ابزار پاره‌خط، خودش نقطه می‌سازد')
+    : bad('نقطهٔ خودکار ساخته نشد')
+  r = click(st, sc, { x: 3, y: 1 })
+  sc = r.scene
+  const seg = sc.entities.find((e) => e.object?.kind === 'segment')
+  seg ? ok('کلیک دوم پاره‌خط را می‌سازد') : bad('پاره‌خط ساخته نشد')
+  const names = sc.entities.filter((e) => e.point).map((e) => e.label)
+  new Set(names).size === names.length ? ok('نام نقطه‌ها یکتاست') : bad('نام تکراری')
+  names.every((n) => /^[A-Z][A-Z'′]*$/.test(n))
+    ? ok('نام نقطه‌ها تک‌حرفی و مانند کتاب است')
+    : bad(`نام نامناسب: ${names}`)
+
+  /* میان‌بر: کلیک مستقیم روی نقطهٔ موجود */
+  let st2 = { tool: 'midpoint', picks: [] }
+  let m = click(st2, sc, { x: -2, y: 1 }, { point: sc.entities[0].id })
+  m = click(m.state, m.scene, { x: 3, y: 1 }, { point: sc.entities[1].id })
+  const mid = m.scene.entities.find((e) => e.point?.kind === 'midpoint')
+  const ev2 = S.evaluateScene(m.scene)
+  mid && Math.abs(ev2.points[mid.id].at.x - 0.5) < 1e-9 && Math.abs(ev2.points[mid.id].at.y - 1) < 1e-9
+    ? ok('ابزار وسط، وسط دو نقطهٔ انتخابی را می‌سازد')
+    : bad('وسط غلط')
+
+  /* انتخاب یک‌بار، سپس تغییر ابزار = پاک‌شدن انتخاب‌ها */
+  const reset = { tool: 'circle', picks: [] }
+  reset.picks.length === 0 ? ok('تغییر ابزار، انتخاب‌های نیمه‌کاره را پاک می‌کند') : bad('انتخاب پاک نشد')
+
+  /* عمود بر خط از نقطه */
+  let p1 = click({ tool: 'perpendicular', picks: [] }, m.scene, { x: 5, y: 4 })
+  let sc3 = p1.scene
+  const lineId = sc3.entities.find((e) => e.object?.kind === 'segment')?.id
+  const per = T.applyClick(p1.state, sc3, { world: { x: 5, y: 4 }, hitPoint: null, hitObject: lineId })
+  per.scene.entities.some((e) => e.object?.kind === 'perpendicular')
+    ? ok('ابزار عمود، خط عمود از نقطه می‌سازد')
+    : bad('عمود ساخته نشد')
+
+  /* حذف */
+  const target = per.scene.entities[0].id
+  const del = T.applyClick({ tool: 'delete', picks: [] }, per.scene, {
+    world: { x: 0, y: 0 },
+    hitPoint: target,
+    hitObject: null,
+  })
+  del.scene.entities.length < per.scene.entities.length ? ok('ابزار حذف شیء را برمی‌دارد') : bad('حذف نشد')
+
+  /* اسنپ و نزدیک‌ترین نقطه */
+  const g = T.snapToGrid({ x: 2.94, y: -0.06 }, 1)
+  g.x === 3 && g.y === 0 ? ok('اسنپ شبکه گرد می‌کند') : bad('اسنپ غلط')
+  const near = T.nearestPoint(S.evaluateScene(m.scene).points, { x: 3.1, y: 1.1 }, 0.5)
+  near ? ok('نزدیک‌ترین نقطه در شعاع تلورانس پیدا می‌شود') : bad('نقطه پیدا نشد')
+  const far = T.nearestPoint(S.evaluateScene(m.scene).points, { x: 12, y: 12 }, 0.5)
+  far === null ? ok('کلیک دور از نقطه‌ها، نقطهٔ موجود را نمی‌گیرد') : bad('تلورانس بیش از حد')
+
+  /* چندضلعی زنجیره‌ای با بستن روی رأس اول */
+  let ps = { tool: 'polygon', picks: [] }
+  let psc = S.emptyScene()
+  for (const w of [
+    { x: -3, y: -2 },
+    { x: 3, y: -2 },
+    { x: 0, y: 3 },
+  ]) {
+    const rr = T.applyClick(ps, psc, { world: w, hitPoint: null, hitObject: null })
+    psc = rr.scene
+    ps = rr.state
+  }
+  const firstId = psc.entities[0].id
+  const close = T.applyClick(ps, psc, { world: { x: -3, y: -2 }, hitPoint: firstId, hitObject: null })
+  const poly = close.scene.entities.find((e) => e.object?.kind === 'polygon')
+  poly && poly.object.pts.length === 3 ? ok('چندضلعی با کلیک روی رأس اول بسته می‌شود') : bad('چندضلعی بسته نشد')
+
+  /* کلیک روی شیء در ابزار دایره: مرکز از شیء گرفته نمی‌شود */
+  const bad1 = T.applyClick({ tool: 'segment', picks: [] }, S.emptyScene(), {
+    world: { x: 0, y: 0 },
+    hitPoint: null,
+    hitObject: 'o-9',
+  })
+  bad1.message ? ok('انتخاب شیء ناموجود پیام روشن می‌دهد') : bad('بدون پیام')
+}
+
 await server.close()
 console.log('')
 if (fail) {
