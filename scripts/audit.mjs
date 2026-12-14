@@ -169,6 +169,39 @@ for (const t of allTopics) {
 if (mdLeaks.length) bad(`نشانهٔ markdown در متن: ${mdLeaks.slice(0, 5).join(' | ')}`)
 else ok('هیچ ستارهٔ دوتایی یا براکت markdown در متن درس‌نامه نمانده')
 
+/* ─────────────── ۶.۶) هر مبحث در هر سطح سؤال دارد ─────────────── */
+
+const Q_LEVELS = ['basic', 'mid', 'advanced']
+const levelOfQ = (q) => q.level ?? 'basic'
+const perTopicLevels = []
+for (const t of allTopics) {
+  const qs = questions.filter((q) => q.topic === t.id)
+  if (!qs.length) continue
+  const missing = Q_LEVELS.filter((lv) => !qs.some((q) => levelOfQ(q) === lv))
+  if (missing.length) perTopicLevels.push(`${t.id}: ${missing.join(', ')}`)
+}
+if (perTopicLevels.length) bad(`مبحث بدون سؤال در بعضی سطح‌ها: ${perTopicLevels.join(' | ')}`)
+else {
+  const table = allTopics
+    .filter((t) => questions.some((q) => q.topic === t.id))
+    .map((t) => {
+      const qs = questions.filter((q) => q.topic === t.id)
+      const c = Q_LEVELS.map((lv) => qs.filter((q) => levelOfQ(q) === lv).length)
+      return `${t.id} ${c.join('/')}`
+    })
+  ok(`هر مبحث در هر سه سطح سؤال دارد (پایه/متوسط/پیشرفته): ${table.join(' · ')}`)
+}
+
+const unknownLevel = questions.filter((q) => q.level && !Q_LEVELS.includes(q.level))
+if (unknownLevel.length) bad(`سطح ناشناخته در: ${unknownLevel.map((q) => q.id).join(', ')}`)
+
+/* ─────────────── ۶.۷) شناسهٔ سؤال یکتا ─────────────── */
+
+const ids = questions.map((q) => q.id)
+const dup = ids.filter((id, i) => ids.indexOf(id) !== i)
+if (dup.length) bad(`شناسهٔ سؤال تکراری: ${[...new Set(dup)].join(', ')}`)
+else ok(`شناسهٔ هر ${ids.length} سؤال یکتاست`)
+
 /* ─────────────── ۷) هر مبحث درس‌نامه سؤال دارد ─────────────── */
 
 const orphan = allTopics.filter((t) => !questionTopics.includes(t.id))

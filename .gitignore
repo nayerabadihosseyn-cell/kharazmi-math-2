@@ -12,3 +12,5 @@ coverage
 # خروجی موقت بازبینی داده
 audit-entry.ts
 audit-out/
+mathcheck-entry.ts
+mathcheck-out/

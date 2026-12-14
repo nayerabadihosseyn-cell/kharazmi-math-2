@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { ErrorTag, Question, TopicId } from '../data/types'
+import type { ErrorTag, Level, Question, TopicId } from '../data/types'
 import { questionTopicIds } from '../data/topics'
 import { recordAttempt } from './progress'
 
@@ -15,10 +15,14 @@ const ACTIVE_KEY = 'ryn:exam-active:v1'
 const HISTORY_KEY = 'ryn:exam-history:v1'
 const HISTORY_MAX = 10
 
+export type ExamLevel = Level | 'all'
+
 export type ExamConfig = {
   scope: 'all' | TopicId
   count: number
   minutes: number
+  /** سطح سؤال‌های آزمون؛ آزمون‌های قدیمی که این فیلد را ندارند «همه» حساب می‌شوند. */
+  level?: ExamLevel
 }
 
 export type ActiveExam = {
@@ -123,7 +127,10 @@ function shuffle<T>(list: T[]): T[] {
  * این‌طور هر آزمون چیز تازه‌ای هم دارد، بدون اینکه از بانک بیرون بزند.
  */
 export function startExam(config: ExamConfig, pool: Question[], seenIds: Set<string>): ActiveExam {
-  const scoped = config.scope === 'all' ? pool : pool.filter((q) => q.topic === config.scope)
+  const level = config.level ?? 'all'
+  const scoped = pool.filter(
+    (q) => (config.scope === 'all' || q.topic === config.scope) && (level === 'all' || (q.level ?? 'basic') === level),
+  )
   const unseen = shuffle(scoped.filter((q) => !seenIds.has(q.id)))
   const seen = shuffle(scoped.filter((q) => seenIds.has(q.id)))
   const picked = [...unseen, ...seen].slice(0, Math.min(config.count, scoped.length))

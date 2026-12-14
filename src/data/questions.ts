@@ -1,4 +1,5 @@
 import type { Question } from './types'
+import { extraQuestions } from './questionsExtra'
 export type { ErrorTag, Question, TopicId } from './types'
 export { ERROR_TAGS, TOPIC_LABEL } from './types'
 
@@ -8,7 +9,12 @@ export { ERROR_TAGS, TOPIC_LABEL } from './types'
  * هر گزینهٔ نادرست به یک خطای مشخص وصل است.
  * ──────────────────────────────────────────────────────────────
  */
-export const questions: Question[] = [
+/**
+ * بانک سؤال، به ترتیب کتاب. سؤال‌های سطح متوسط و پیشرفته در
+ * `questionsExtra.ts` هستند و این‌جا به بانک اصلی می‌چسبند؛ صفحه‌ها
+ * فقط `questions` را می‌بینند و لازم نیست بدانند چند فایل است.
+ */
+const core: Question[] = [
   /* ═══════════ مبحث ۱ — معرفی مجموعه (۸ سؤال) ═══════════ */
   {
     id: 'q-s1-01',
@@ -913,3 +919,5 @@ export const questions: Question[] = [
     difficulty: 'متوسط',
   },
 ]
+
+export const questions: Question[] = [...core, ...extraQuestions]

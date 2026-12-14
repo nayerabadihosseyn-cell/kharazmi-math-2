@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { questions } from '../data/questions'
 import { hasOwnLesson, lessonFor, lessonHref, questionTopicIds } from '../data/topics'
-import { ERROR_TAGS, TOPIC_LABEL } from '../data/types'
-import type { ErrorTag, Question, TopicId } from '../data/types'
+import { ERROR_TAGS, LEVELS, LEVEL_LABEL, TOPIC_LABEL } from '../data/types'
+import type { ErrorTag, Level, Question, TopicId } from '../data/types'
 import { Badge, Breadcrumb, Card, Empty, ProgressBar } from '../components/Surfaces'
+import { LevelBadge } from '../components/Lesson'
 import { Button, ButtonLink } from '../components/Button'
 import { RichText } from '../components/RichText'
 import { tabIndexFor, useRadioKeys } from '../components/ChoiceGroup'
@@ -15,12 +16,19 @@ import './practice.css'
 const TOPICS: TopicId[] = questionTopicIds
 
 type Filter = TopicId | 'all'
+type LevelFilter = Level | 'all'
+
+/** سطح یک سؤال؛ سؤال‌های قدیمی بی‌سطح، «پایه» حساب می‌شوند. */
+const levelOf = (q: Question): Level => q.level ?? 'basic'
 
 export function Practice() {
   const [params, setParams] = useSearchParams()
   const raw = params.get('topic')
   const initial: Filter = raw && TOPICS.includes(raw as TopicId) ? (raw as TopicId) : 'all'
+  const rawLevel = params.get('level')
+  const initialLevel: LevelFilter = rawLevel && LEVELS.includes(rawLevel as Level) ? (rawLevel as Level) : 'all'
   const [filter, setFilter] = useState<Filter>(initial)
+  const [level, setLevel] = useState<LevelFilter>(initialLevel)
   const [index, setIndex] = useState(0)
   const [chosen, setChosen] = useState<number | null>(null)
   const feedbackRef = useRef<HTMLDivElement>(null)
@@ -31,7 +39,11 @@ export function Practice() {
     if (chosen !== null) feedbackRef.current?.focus()
   }, [chosen, index])
 
-  const pool = useMemo(() => (filter === 'all' ? questions : questions.filter((q) => q.topic === filter)), [filter])
+  const pool = useMemo(
+    () =>
+      questions.filter((q) => (filter === 'all' || q.topic === filter) && (level === 'all' || levelOf(q) === level)),
+    [filter, level],
+  )
   const q: Question | undefined = pool[Math.min(index, pool.length - 1)]
   const lesson = q ? lessonHref(q.topic) : null
   const radio = useRadioKeys(q?.choices.length ?? 0, chosen !== null)
@@ -39,12 +51,15 @@ export function Practice() {
   const answeredIds = new Set(progress.attempts.map((a) => a.qid))
   const answeredInPool = pool.filter((p) => answeredIds.has(p.id)).length
 
-  function pickTopic(t: Filter) {
-    setFilter(t)
+  function applyFilters(nextTopic: Filter, nextLevel: LevelFilter) {
+    setFilter(nextTopic)
+    setLevel(nextLevel)
     setIndex(0)
     setChosen(null)
-    if (t === 'all') setParams({})
-    else setParams({ topic: t })
+    const params: Record<string, string> = {}
+    if (nextTopic !== 'all') params.topic = nextTopic
+    if (nextLevel !== 'all') params.level = nextLevel
+    setParams(params)
   }
 
   function answer(choice: number) {
@@ -86,7 +101,7 @@ export function Practice() {
         <button
           type="button"
           className={`chip${filter === 'all' ? ' chip--active' : ''}`}
-          onClick={() => pickTopic('all')}
+          onClick={() => applyFilters('all', level)}
           aria-pressed={filter === 'all'}
         >
           همه ({toFaDigits(questions.length)})
@@ -98,10 +113,36 @@ export function Practice() {
               key={t}
               type="button"
               className={`chip${filter === t ? ' chip--active' : ''}`}
-              onClick={() => pickTopic(t)}
+              onClick={() => applyFilters(t, level)}
               aria-pressed={filter === t}
             >
               {TOPIC_LABEL[t]} ({toFaDigits(n)})
+            </button>
+          )
+        })}
+      </div>
+
+      <div className="filter-bar filter-bar--level" role="group" aria-label="انتخاب سطح">
+        <span className="filter-bar__label">سطح:</span>
+        <button
+          type="button"
+          className={`chip${level === 'all' ? ' chip--active' : ''}`}
+          onClick={() => applyFilters(filter, 'all')}
+          aria-pressed={level === 'all'}
+        >
+          همه ({toFaDigits(questions.length)})
+        </button>
+        {LEVELS.map((lv) => {
+          const n = questions.filter((qq) => levelOf(qq) === lv).length
+          return (
+            <button
+              key={lv}
+              type="button"
+              className={`chip${level === lv ? ' chip--active' : ''}`}
+              onClick={() => applyFilters(filter, lv)}
+              aria-pressed={level === lv}
+            >
+              {LEVEL_LABEL[lv]} ({toFaDigits(n)})
             </button>
           )
         })}
@@ -114,6 +155,7 @@ export function Practice() {
               سؤال {toFaDigits(index + 1)} از {toFaDigits(pool.length)}
             </Badge>
             <Badge>{TOPIC_LABEL[q.topic]}</Badge>
+            <LevelBadge level={levelOf(q)} />
             <Badge tone={q.difficulty === 'آسان' ? 'ok' : q.difficulty === 'متوسط' ? 'warn' : 'danger'}>
               {q.difficulty}
             </Badge>

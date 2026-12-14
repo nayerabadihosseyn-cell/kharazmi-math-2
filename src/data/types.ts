@@ -258,6 +258,8 @@ export type Question = {
   /** برای هر گزینهٔ نادرست: برچسب خطا و توضیح اختصاصی */
   wrongNotes: { tag: ErrorTag; note: string }[]
   difficulty: 'آسان' | 'متوسط' | 'سخت'
+  /** سطح سؤال؛ اگر ننوشته شود «پایه» است. */
+  level?: Level
 }
 
 export const TOPIC_LABEL: Record<TopicId, string> = {
