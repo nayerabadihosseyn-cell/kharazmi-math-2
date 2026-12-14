@@ -16,6 +16,7 @@ import { About } from './pages/About'
 import { NotFound } from './pages/NotFound'
 import { Lab } from './pages/Lab'
 import { Tutor } from './pages/Tutor'
+import { Assistant } from './pages/Assistant'
 import { Study } from './pages/Study'
 import { Games } from './pages/Games'
 import { Bank } from './pages/Bank'
@@ -74,6 +75,7 @@ export function App() {
             بتوان مستقیم به همان ابزار لینک داد. */}
         <Route path="/lab/:panel" element={<Lab />} />
         <Route path="/tutor" element={<Tutor />} />
+        <Route path="/assistant" element={<Assistant />} />
         <Route path="/study" element={<Study />} />
         <Route path="/planner" element={<Study />} />
         <Route path="/games" element={<Games />} />

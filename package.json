@@ -13,7 +13,8 @@
     "review:sheet": "node scripts/lesson-sheet.mjs",
     "figcheck": "node scripts/figurecheck.mjs",
     "modcheck": "node scripts/modulecheck.mjs",
-    "geocheck": "node scripts/geocheck.mjs"
+    "geocheck": "node scripts/geocheck.mjs",
+    "aicheck": "node scripts/aicheck.mjs"
   },
   "repository": {
     "type": "git",

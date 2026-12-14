@@ -1,0 +1,233 @@
+/* ═══════════════════ دستیار هوشمند — چت و پاسخ‌ها ═══════════════════
+   همه از توکن‌ها؛ بدون رنگ خام. */
+
+.ai-log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  max-height: 62vh;
+  overflow-y: auto;
+  padding-inline-end: var(--sp-1);
+  scrollbar-width: thin;
+}
+
+.ai-msg {
+  max-width: 64ch;
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--bw-1) solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.ai-msg--user {
+  margin-inline-start: auto;
+  background: color-mix(in srgb, var(--brand-600) 8%, var(--surface));
+  border-color: color-mix(in srgb, var(--brand-600) 24%, transparent);
+  border-end-end-radius: var(--r-sm);
+}
+.ai-msg--ai {
+  background: var(--surface-sunken);
+  border-end-start-radius: var(--r-sm);
+}
+.ai-text {
+  margin: 0;
+  white-space: pre-line;
+  font-size: var(--fs-sm);
+  line-height: var(--lh-text);
+}
+.ai-msg__meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-2);
+}
+.ai-msg__engine {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+/* ───────────────── چرایی پاسخ: نوارهای امتیاز ───────────────── */
+.ai-why {
+  margin-top: var(--sp-2);
+  font-size: var(--fs-xs);
+}
+.ai-why summary {
+  cursor: pointer;
+  color: var(--text-muted);
+}
+.ai-scores {
+  display: grid;
+  gap: var(--sp-1);
+  margin-top: var(--sp-2);
+}
+.ai-score {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7rem;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.ai-score__label {
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ai-score__track {
+  display: block;
+  height: var(--bar-h);
+  border-radius: var(--r-full);
+  background: var(--surface-sunken);
+  border: var(--bw-1) solid var(--border);
+  overflow: hidden;
+}
+.ai-msg--ai .ai-score__track {
+  background: var(--surface);
+}
+.ai-score__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--brand-600);
+}
+
+/* ───────────────── منابع: چیپ‌های پیوندی ───────────────── */
+.ai-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+}
+.ai-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 var(--sp-3);
+  border: var(--bw-1) solid var(--brand-200);
+  border-radius: var(--r-full);
+  background: var(--brand-bg);
+  color: var(--brand-fg);
+  font-size: var(--fs-xs);
+  text-decoration: none;
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease);
+}
+.ai-chip:hover {
+  border-color: var(--brand-600);
+  background: color-mix(in srgb, var(--brand-600) 12%, var(--surface));
+}
+
+/* ───────────────── پیشنهادها ───────────────── */
+.ai-suggest,
+.ai-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+}
+.ai-quick {
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-3);
+  border-top: var(--bw-1) dashed var(--border);
+}
+.ai-suggest__btn {
+  font: inherit;
+  font-size: var(--fs-xs);
+  padding: var(--sp-1) var(--sp-3);
+  min-height: 30px;
+  border: var(--bw-1) dashed var(--border-strong);
+  border-radius: var(--r-full);
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease);
+}
+.ai-suggest__btn:hover {
+  border-color: var(--brand-600);
+  border-style: solid;
+  color: var(--brand-fg);
+  background: var(--brand-bg);
+}
+.ai-suggest__btn:focus-visible {
+  outline: var(--ring-w) solid var(--ring);
+  outline-offset: var(--ring-offset);
+}
+
+/* ───────────────── نشانگر تحلیل ───────────────── */
+.ai-typing {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  max-width: fit-content;
+}
+.ai-typing__dots i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-inline-start: 3px;
+  border-radius: 50%;
+  background: var(--border-strong);
+  animation: ai-blink 1.1s infinite;
+}
+.ai-typing__dots i:nth-child(2) {
+  animation-delay: 0.18s;
+}
+.ai-typing__dots i:nth-child(3) {
+  animation-delay: 0.36s;
+}
+@keyframes ai-blink {
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+/* ───────────────── نوشتن پیام ───────────────── */
+.ai-composer {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+}
+.ai-composer .field {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+/* ───────────────── راهنمای کناری ───────────────── */
+.ai-howto {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--sp-3);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-text);
+}
+.ai-howto li {
+  padding-inline-start: var(--sp-3);
+  border-inline-start: var(--bw-accent) solid var(--brand-200);
+}
+.ai-howto strong {
+  color: var(--brand-fg);
+}
+.ai-honesty {
+  margin-top: var(--sp-4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-typing__dots i {
+    animation: none;
+    opacity: 0.7;
+  }
+}

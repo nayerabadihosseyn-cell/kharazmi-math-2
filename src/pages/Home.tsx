@@ -236,6 +236,16 @@ export function Home() {
                 بازی
               </ButtonLink>
             </div>
+            <div className="mag-card">
+              <h3>دستیار هوشمند</h3>
+              <p className="text-sm">
+                چت با هستهٔ AI آفلاین: بازیابی BM25 روی درس‌نامه‌ها و بانک سؤال، تشخیص برچسب خطا و حساب عبارت — بدون سرور
+                و بدون کلید.
+              </p>
+              <ButtonLink to="/assistant" variant="ghost" size="sm">
+                پرسیدن
+              </ButtonLink>
+            </div>
           </div>
         </Card>
       </Reveal3D>

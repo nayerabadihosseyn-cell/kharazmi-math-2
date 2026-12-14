@@ -19,6 +19,7 @@ const navGroups: { label: string; items: { to: string; label: string; end?: bool
       { to: '/lab', label: 'آزمایشگاه', end: true },
       { to: '/lab/studio', label: 'استودیوی هندسه', end: true },
       { to: '/tutor', label: 'یار راهنما' },
+      { to: '/assistant', label: 'دستیار هوشمند' },
     ],
   },
   {
