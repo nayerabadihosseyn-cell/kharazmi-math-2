@@ -32,10 +32,24 @@ const FEATURES: { name: string; state: 'ready' | 'partial' | 'later'; note: stri
   { name: 'فصل‌های ۳ تا ۸ کتاب', state: 'later', note: 'فاز ۱ فقط دو فصل اول را پوشش می‌دهد' },
   {
     name: 'انتقال فوکوس با کلید جهت در تب‌ها',
-    state: 'partial',
-    note: 'کلید جهت تب را عوض می‌کند، ولی فوکوس روی همان تب می‌ماند',
+    state: 'ready',
+    note: 'کلید جهت و Home/End هم تب را عوض می‌کند و هم فوکوس را می‌برد',
   },
-  { name: 'بازبینی محتوا توسط دبیر ریاضی', state: 'partial', note: 'هنوز انجام نشده؛ درستی ریاضی تأیید بیرونی ندارد' },
+  {
+    name: 'اعلام تغییر سؤال در آزمون برای صفحه‌خوان',
+    state: 'ready',
+    note: 'زمان‌سنج عمداً اعلام نمی‌شود؛ ثانیه‌شماری صفحه‌خوان را غرق می‌کند',
+  },
+  {
+    name: 'برگهٔ بازبینی برای دبیر ریاضی',
+    state: 'ready',
+    note: 'دستور npm run review:sheet یک فایل چاپی از کل محتوا می‌سازد',
+  },
+  {
+    name: 'بازبینی محتوا توسط دبیر ریاضی',
+    state: 'partial',
+    note: 'برگه‌اش آماده است، ولی هنوز کسی امضا نکرده؛ تأیید بیرونی وجود ندارد',
+  },
 ]
 
 const STATE_LABEL = {
@@ -124,8 +138,8 @@ export function About() {
           </div>
           <p className="text-sm text-muted">{offlineText}</p>
           <p className="text-sm text-muted">
-            نصب: در کروم دسکتاپ از نوار آدرس آیکون نصب را بزن؛ در اندروید از منوی مرورگر «افزودن به صفحهٔ اصلی»؛ در
-            آیفون از Safari و دکمهٔ Share → «Add to Home Screen».
+            نصب: در کروم دسکتاپ از نوار آدرس آیکون نصب را بزن؛ در اندروید از منوی مرورگر «افزودن به صفحهٔ اصلی»؛ در آیفون
+            از Safari و دکمهٔ Share → «Add to Home Screen».
           </p>
         </Card>
 
@@ -140,12 +154,12 @@ export function About() {
               ساخته می‌شود.
             </li>
             <li>
-              همهٔ داده‌های شخصی در <code className="math">localStorage</code> همین دستگاه می‌مانند. هیچ درخواستی به
-              سرور فرستاده نمی‌شود.
+              همهٔ داده‌های شخصی در <code className="math">localStorage</code> همین دستگاه می‌مانند. هیچ درخواستی به سرور
+              فرستاده نمی‌شود.
             </li>
             <li>
-              {toFaDigits(totalSections)} بخش درسی، {toFaDigits(totalExamples)} نمونهٔ حل‌شده و{' '}
-              {toFaDigits(totalChecks)} خودآزمایی.
+              {toFaDigits(totalSections)} بخش درسی، {toFaDigits(totalExamples)} نمونهٔ حل‌شده و {toFaDigits(totalChecks)}{' '}
+              خودآزمایی.
             </li>
           </ul>
         </Card>
@@ -158,7 +172,10 @@ export function About() {
             پشتیبان بگیر.
           </li>
           <li>آفلاین‌شدن پس از اولین بازدید است؛ برای بار اول به اینترنت نیاز داری.</li>
-          <li>محتوا هنوز توسط یک دبیر ریاضی بازبینی نشده است. اگر معلمی داری، این جمله را به او نشان بده.</li>
+          <li>
+            محتوا هنوز توسط یک دبیر ریاضی بازبینی نشده است. برگهٔ بازبینی با دستور{' '}
+            <code className="math">npm run review:sheet</code> ساخته می‌شود تا معلم بتواند همان را بخواند و امضا کند.
+          </li>
           <li>هیچ بخشی از برنامه از هوش مصنوعی استفاده نمی‌کند.</li>
         </ul>
       </Card>

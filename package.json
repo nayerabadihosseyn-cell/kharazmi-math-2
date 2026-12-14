@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit --skipLibCheck",
     "audit": "node scripts/audit.mjs",
-    "mathcheck": "node scripts/mathcheck.mjs"
+    "mathcheck": "node scripts/mathcheck.mjs",
+    "review:sheet": "node scripts/lesson-sheet.mjs"
   },
   "repository": {
     "type": "git",
