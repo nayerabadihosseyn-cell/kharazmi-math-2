@@ -58,6 +58,14 @@ type Props = {
     | { type: 'zoom'; dir: 'in' | 'out' | 'reset' }
     | { type: 'fit'; points: Vec[] }
     | { type: 'pan'; dx: number; dy: number }
+  /** گزارش مختصات ریاضی نشانگر موس روی بوم (برای نوار مختصات) */
+  onCursor?: (p: Vec | null) => void
+  /** کشش بوم: fill = بوم تمام فضای موجود را پر می‌کند و نسبت ابعاد را نگه می‌دارد */
+  fit?: 'classic' | 'fill'
+  /** گزارش زوم فعلی، برای دکمه‌های شناور بیرون بوم */
+  onZoom?: (k: number) => void
+  /** زوم بیرونی: شمارندهٔ دستور (بزرگ‌نمایی، کوچک‌نمایی، خانه) */
+  zoomCmd?: { n: number; dir: 'in' | 'out' | 'reset' } | null
   span?: number
 }
 
@@ -76,6 +84,10 @@ export function GgbCanvas({
   labels,
   onMessage,
   action,
+  onCursor,
+  onZoom,
+  zoomCmd,
+  fit = 'classic',
   span = 16,
 }: Props) {
   const [view, setView] = useState({ x: 0, y: 0, k: 1 })
@@ -92,6 +104,8 @@ export function GgbCanvas({
   const [space, setSpace] = useState(false)
   const svgRef = useRef<SVGSVGElement | null>(null)
 
+  /* اندازهٔ واقعی بوم در حالت fill: نسبت ابعاد ثابت می‌ماند و بزرگ‌ترین
+     مستطیل ممکن از viewBox پر می‌شود (مثل preserveAspectRatio). */
   const scale = Math.min(W, H) / span / view.k
 
   /* واحد شبکه، با گردکردن به ۱-۲-۵ */
@@ -131,6 +145,22 @@ export function GgbCanvas({
       window.removeEventListener('keyup', up)
     }
   }, [])
+
+  /* زوم بیرونی (دکمه‌های شناور) */
+  useEffect(() => {
+    if (!zoomCmd) return
+    if (zoomCmd.dir === 'reset') setView({ x: 0, y: 0, k: 1 })
+    else
+      setView((v0) => ({
+        ...v0,
+        k: Math.min(12, Math.max(0.06, v0.k * (zoomCmd.dir === 'in' ? 1.25 : 0.8))),
+      }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zoomCmd])
+
+  useEffect(() => {
+    onZoom?.(view.k)
+  }, [view.k, onZoom])
 
   /* کنش‌های صفحه‌کلید که به نما مربوط‌اند */
   useEffect(() => {
@@ -223,6 +253,7 @@ export function GgbCanvas({
   }
 
   function onPointerMove(e: ReactPointerEvent<SVGSVGElement>) {
+    onCursor?.(toWorld(e.clientX, e.clientY))
     if (marquee) {
       setMarquee({ ...marquee, to: toWorld(e.clientX, e.clientY) })
       return
@@ -386,8 +417,9 @@ export function GgbCanvas({
       <div className="ggb__stage">
         <svg
           ref={svgRef}
-          className={`ggb__svg${space || pan ? ' ggb__svg--pan' : ''}`}
+          className={`ggb__svg${space || pan ? ' ggb__svg--pan' : ''}${fit === 'fill' ? ' ggb__svg--fill' : ''}`}
           viewBox={`0 0 ${W} ${H}`}
+          preserveAspectRatio={fit === 'fill' ? 'xMidYMid meet' : undefined}
           role="application"
           aria-label={`بوم هندسه، ابزار ${t.label}`}
           onPointerDown={onPointerDown}
@@ -396,6 +428,7 @@ export function GgbCanvas({
           onPointerLeave={() => {
             endPointer()
             setHover({ point: null, object: null, at: null })
+            onCursor?.(null)
           }}
           onWheel={onWheel}
           onContextMenu={(e) => e.preventDefault()}

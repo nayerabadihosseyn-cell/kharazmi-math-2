@@ -1600,3 +1600,11 @@
   justify-content: space-between;
   gap: 0.5rem;
 }
+
+/* نوار بالای بوم در آزمایشگاه: بازکردن نمای تمام‌صفحه */
+.ggb-boardbar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}

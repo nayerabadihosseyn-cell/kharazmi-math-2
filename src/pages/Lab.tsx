@@ -14,6 +14,7 @@ import { StoryPanel } from '../components/ggb/StoryPanel'
 import { PathPanel } from '../components/ggb/PathPanel'
 import { ConicPanel } from '../components/ggb/ConicPanel'
 import { DiagnosticsPanel } from '../components/ggb/DiagnosticsPanel'
+import { GeoStudio } from '../components/ggb/GeoStudio'
 import { TextInput } from '../components/Field'
 import { RichText } from '../components/RichText'
 import { toFaDigits } from '../components/Num'
@@ -118,6 +119,8 @@ function Board() {
   const [showHelp, setShowHelp] = useState(false)
   const [challenge, setChallenge] = useState<string | null>(null)
   const [printing, setPrinting] = useState(false)
+  /** استودیوی تمام‌صفحه (پوستهٔ شبیه GeoGebra) */
+  const [studio, setStudio] = useState(false)
   const [anim, setAnim] = useState<AnimState>(() => idle())
   /** پیشرفت مسیر یادگیری — فقط روی همین دستگاه */
   const [pathRaw, setPathRaw] = useStored<PathProgress>(STORAGE_PATH, emptyProgress())
@@ -392,6 +395,12 @@ function Board() {
     <div className="stack">
       <div className="ggb-wrap">
         <div className="ggb-main">
+          <div className="ggb-boardbar">
+            <Button variant="primary" size="sm" onClick={() => setStudio(true)}>
+              ◱ بازکردن در نمای تمام‌صفحه
+            </Button>
+            <span className="text-xs text-muted">بوم بزرگ با ریل جبر و ابزار، مثل برنامه‌های هندسهٔ رومیزی.</span>
+          </div>
           <GgbCanvas
             scene={scene}
             ev={ev}
@@ -732,6 +741,28 @@ function Board() {
           </div>
         </aside>
       </div>
+
+      {studio && (
+        <GeoStudio
+          scene={scene}
+          onScene={(sc, force) => commitScene(sc, force)}
+          onClose={() => setStudio(false)}
+          files={files}
+          onFiles={setFiles}
+          grid={grid}
+          axes={axes}
+          labels={labels}
+          onGrid={setGrid}
+          onAxes={setAxes}
+          onLabels={setLabels}
+          onExportSvg={exportSvg}
+          onPrint={() => {
+            setPrinting(true)
+            window.setTimeout(() => window.print(), 250)
+          }}
+          onHelp={() => setShowHelp((x) => !x)}
+        />
+      )}
 
       {printing && <PrintSheet scene={scene} title={fileName || 'شکل هندسی'} />}
 
