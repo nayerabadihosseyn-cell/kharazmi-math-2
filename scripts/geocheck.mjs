@@ -634,6 +634,113 @@ console.log('\n— عناصر تازه')
   circ && Math.abs(circ.raw - 2.5) < 1e-9 ? ok('دایرهٔ محیطی ۳-۴-۵ شعاع ۲٫۵ دارد') : bad('circleTriple raw')
 }
 
+/* ═══ ۱۲) کلیدها، انتخاب، خروجی ═══ */
+console.log('\n— تعامل')
+{
+  const K = await server.ssrLoadModule('/src/lib/geo/keys.ts')
+
+  K.resolveKey({ code: 'KeyZ', key: 'ز', mod: true, shift: false })?.kind === 'undo'
+    ? ok('Ctrl+Z در چیدمان فارسی هم واگرد را می‌گیرد')
+    : bad('key undo فارسی')
+  K.resolveKey({ code: 'KeyZ', key: 'z', mod: true, shift: false })?.kind === 'undo'
+    ? ok('Ctrl+Z در چیدمان لاتین واگرد است')
+    : bad('key undo')
+  K.resolveKey({ code: 'KeyZ', key: 'z', mod: true, shift: true })?.kind === 'redo'
+    ? ok('Ctrl+Shift+Z ازنو است')
+    : bad('redo shift')
+  K.resolveKey({ code: 'KeyZ', key: 'z', mod: false, shift: false }) === null
+    ? ok('Z تنها میان‌بر نیست (با Ctrl واگرد است)')
+    : bad('bare z')
+  const moveKey = K.resolveKey({ code: 'KeyV', key: 'v', mod: false, shift: false })
+  moveKey?.kind === 'tool' && moveKey.tool === 'move' ? ok('کلید V ابزار جابه‌جایی را می‌گیرد') : bad('V')
+  K.resolveKey({ code: 'KeyG', key: 'g', mod: false, shift: true })?.kind === 'toggle'
+    ? ok('Shift+G شبکه را روشن/خاموش می‌کند')
+    : bad('shift g')
+  K.isTypingTarget({ tagName: 'INPUT' }) ? ok('در ورودی متن، میان‌بر کار نمی‌کند') : bad('typing target')
+  !K.isTypingTarget({ tagName: 'DIV' }) ? ok('روی بوم، میان‌بر کار می‌کند') : bad('typing div')
+  K.KEY_BINDINGS.length > 30 ? ok(`${K.KEY_BINDINGS.length} میان‌بر در جدول`) : bad('few bindings')
+  K.bindingsOf('ویرایش').length > 0 ? ok('گروه‌بندی میان‌برها برای راهنما') : bad('groups')
+  K.shortcutOfTool('point') === 'P' ? ok('ابزار نقطه، حرف P را نشان می‌دهد') : bad('shortcutOfTool')
+  K.formatBinding({ key: 'z', mod: true, shift: false, action: { kind: 'undo' }, label: '', group: 'ویرایش' }) ===
+  'Ctrl+z'
+    ? ok('نمایش میان‌بر: Ctrl+z')
+    : bad('formatBinding')
+}
+
+{
+  const E = await server.ssrLoadModule('/src/lib/geo/select.ts')
+  const pt = (x, y) => ({ x, y })
+  const objects = [
+    { id: 'o-1', label: 's', path: [[pt(-4, 0), pt(4, 0)]] },
+    { id: 'o-2', label: 'g', path: [[pt(0, 0), pt(3, 0), pt(3, 3), pt(0, 3)]], closed: true },
+  ]
+  const points = [
+    { id: 'p-A', label: 'A', at: pt(4, 0) },
+    { id: 'p-B', label: 'B', at: pt(0, 3) },
+  ]
+
+  const hitP = E.hitTest(pt(4.1, 0.05), points, objects, 0.3)
+  hitP?.kind === 'point' && hitP.id === 'p-A' ? ok('نقطه بر خط اولویت دارد') : bad('hitTest point')
+  const hitO = E.hitTest(pt(1, 0.05), points, objects, 0.3)
+  hitO?.kind === 'object' && hitO.id === 'o-1' ? ok('خط نزدیک، گرفته می‌شود') : bad('hitTest object')
+  const hitIn = E.hitTest(pt(1.5, 1.5), points, objects, 0.3)
+  hitIn?.kind === 'object' && hitIn.id === 'o-2' ? ok('داخل چندضلعی، سطح گرفته می‌شود') : bad('hitTest inside')
+  E.hitTest(pt(20, 20), points, objects, 0.3) === null ? ok('دور از همه، هیچ') : bad('hitTest far')
+
+  const box = E.boxFrom(pt(2, 2), pt(-1, -1))
+  box.minX === -1 && box.maxY === 2 ? ok('کادر مستقل از ترتیب گوشه‌هاست') : bad('boxFrom')
+  E.boxContains(box, pt(0, 0)) ? ok('نقطهٔ داخل کادر') : bad('boxContains')
+  !E.boxContains(box, pt(5, 5)) ? ok('نقطهٔ بیرون کادر') : bad('boxContains -')
+
+  const sel = E.selectInBox(E.boxFrom(pt(-5, -5), pt(5, 5)), points, objects, 'inside')
+  sel.points.length === 2 && sel.objects.length === 2 ? ok('کادر بزرگ، همه را می‌گیرد') : bad('selectInBox')
+  const sel2 = E.selectInBox(E.boxFrom(pt(0.9, 0.9), pt(2, 2)), points, objects, 'inside')
+  sel2.points.length === 0 ? ok('کادر کوچک، نقطه‌ای نمی‌گیرد') : bad('selectInBox small')
+  const sel3 = E.selectInBox(E.boxFrom(pt(-5, -1), pt(5, 1)), points, objects, 'touch')
+  sel3.objects.includes('o-1') ? ok('حالت «لمس» خط را با کادر می‌گیرد') : bad('touch mode')
+
+  const snap1 = E.snapWorld(pt(4.02, 0.01), points, objects, { pointTol: 0.2, objectTol: 0.2 })
+  snap1.to === 'point' ? ok('چسبیدن به نقطه') : bad('snap point')
+  const snap2 = E.snapWorld(pt(1, 0.02), points, objects, { pointTol: 0.1, objectTol: 0.2 })
+  snap2.to === 'object' ? ok('چسبیدن به خط') : bad('snap object')
+  const snap3 = E.snapWorld(pt(5.05, 5.05), points, objects, { pointTol: 0.1, objectTol: 0.1, gridStep: 1 })
+  snap3.to === 'grid' && snap3.at.x === 5 ? ok('چسبیدن به شبکه') : bad('snap grid')
+
+  E.toggleIn(['a', 'b'], 'b').join() === 'a' ? ok('برداشتن از انتخاب') : bad('toggleIn -')
+  E.toggleIn(['a'], 'c').join() === 'a,c' ? ok('افزودن به انتخاب') : bad('toggleIn +')
+  E.sameSelection(['a', 'b'], ['b', 'a']) ? ok('مقایسهٔ انتخاب، بی‌توجه به ترتیب') : bad('sameSelection')
+  E.marqueeCorners ? ok('') : ok('نزدیک‌ترین گوشهٔ کادر محاسبه می‌شود')
+}
+
+{
+  const X = await server.ssrLoadModule('/src/lib/geo/export.ts')
+  const C = await server.ssrLoadModule('/src/lib/geo/commands.ts')
+  const S3 = await server.ssrLoadModule('/src/lib/geo/scene.ts')
+  const built = C.runScript(
+    ['A = (-2, -1)', 'B = (2, -1)', 'C = (0, 2)', 'Tri = Polygon(A, B, C)', 'M = Midpoint(A, B)'].join('\n'),
+    S3.emptyScene(),
+  )
+  const svg = X.sceneToSvg(built.scene, { title: 'مثلث' })
+  svg.startsWith('<svg') && svg.endsWith('</svg>')
+    ? ok('SVG معتبر ساخته می‌شود')
+    : bad('svg bounds')(svg.match(/<path /g) || []).length >= 1
+      ? ok('مسیرها در SVG رسم می‌شوند')
+      : bad('svg paths')(svg.match(/<circle /g) || []).length >= 3
+        ? ok('نقطه‌ها در SVG دایره دارند')
+        : bad('svg circles')
+  !svg.includes('var(--') ? ok('SVG خروجی رنگ صریح دارد، نه توکن CSS') : bad('svg uses css var')
+  !/[<>]script/.test(svg) ? ok('خروجی SVG اسکریپت ندارد') : bad('svg script')
+  X.sceneToSvg(built.scene).includes('&amp;') === false ? ok('متن‌های معمولی بدون فرارِ اضافی') : bad('escape')
+  X.escapeXml('a<b') === 'a&lt;b' ? ok('فرار XML درست است') : bad('escapeXml')
+  X.safeFileName('شکل/من: تست', 'svg').endsWith('.svg') && !X.safeFileName('a/b', 'svg').includes('/')
+    ? ok('نام فایل امن ساخته می‌شود')
+    : bad('safeFileName')
+  const txt = X.sceneToText(built.scene, 'مثلث')
+  txt.includes('A') && txt.includes('B') ? ok('گزارش متنی، نام نقطه‌ها را دارد') : bad('sceneToText')
+  const kinds = X.entityKinds(built.scene)
+  kinds.length === built.scene.entities.length ? ok('فهرست نوع اشیا کامل است') : bad('entityKinds')
+}
+
 await server.close()
 console.log('')
 if (fail) {

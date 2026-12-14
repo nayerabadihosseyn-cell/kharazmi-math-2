@@ -13,6 +13,9 @@ import { SCRIPT_PRESETS, runCommand, runScript } from '../lib/geo/commands'
 import { evaluateScene, emptyScene, moveSlider } from '../lib/geo/scene'
 import type { Entity, Scene } from '../lib/geo/scene'
 import type { ToolId, ToolState } from '../lib/geo/tools'
+import { KEY_GROUPS, bindingsOf, formatBinding, isTypingTarget, resolveKey } from '../lib/geo/keys'
+import { downloadSvg } from '../lib/geo/export'
+import type { Vec } from '../lib/geo/vec'
 import { useStored, STORAGE } from '../lib/storage'
 import { STATUS_LABEL } from '../data/modules'
 import './lab.css'
@@ -74,10 +77,29 @@ type SavedFile = { name: string; at: string; scene: Scene }
 function Board() {
   /* بوم با یک شکل نمونه باز می‌شود تا اول کار خالی نباشد */
   const [scene, setScene] = useState<Scene>(() => runScript(SCRIPT_PRESETS[0].script, emptyScene()).scene)
+  const [tool, setTool] = useState<ToolId>('move')
+  const [state, setState] = useState<ToolState>({ tool: 'move', picks: [] })
+  const [selected, setSelected] = useState<string | null>(null)
+  const [multi, setMulti] = useState<string[]>([])
+  const [msg, setMsg] = useState('')
+  const [grid, setGrid] = useState(true)
+  const [axes, setAxes] = useState(true)
+  const [labels, setLabels] = useState(true)
+  const [cmd, setCmd] = useState('')
+  const [log, setLog] = useState<{ ok: boolean; text: string }[]>([])
+  const [files, setFiles] = useStored<SavedFile[]>(STORAGE_FILES, [])
+  const [fileName, setFileName] = useState('')
+  const [showHelp, setShowHelp] = useState(false)
+  /** ارزیابی صحنه، برای استفادهٔ درون شنوندهٔ کلید (بدون بستار کهنه) */
+  const evRef = useRef<ReturnType<typeof evaluateScene>>({ points: {}, objects: [], numbers: {}, errors: {} })
+  const [keyAction, setKeyAction] = useState<
+    | { type: 'zoom'; dir: 'in' | 'out' | 'reset' }
+    | { type: 'fit'; points: Vec[] }
+    | { type: 'pan'; dx: number; dy: number }
+  >()
   const past = useRef<Scene[]>([])
   const future = useRef<Scene[]>([])
   const lastPush = useRef(0)
-  const [rev, setRev] = useState(0)
 
   /**
    * هر تغییر را در تاریخچه می‌گذارد. کشیدن نقطه پیام پی‌درپی می‌فرستد،
@@ -92,7 +114,6 @@ function Board() {
       past.current = [...past.current, prev].slice(-60)
       future.current = []
       lastPush.current = now
-      setRev((r) => r + 1)
     }
     setScene(next)
   }
@@ -102,7 +123,6 @@ function Board() {
     if (!prev) return
     future.current = [scene, ...future.current].slice(0, 60)
     setScene(prev)
-    setRev((r) => r + 1)
     setMsg('یک قدم عقب')
   }
 
@@ -111,7 +131,6 @@ function Board() {
     if (!next) return
     past.current = [...past.current, scene]
     setScene(next)
-    setRev((r) => r + 1)
     setMsg('یک قدم جلو')
   }
 
@@ -127,49 +146,105 @@ function Board() {
     }
   }
 
+  /** خروجی SVG از همان صحنه‌ای که کاربر می‌بیند */
+  function exportSvg() {
+    downloadSvg(scene, 'shape.svg', { title: 'ساختهٔ ریاضی‌یار' })
+    setMsg('فایل SVG دانلود شد')
+  }
+
+  /** پویانمایی اسلایدر: مقدار را بین کمینه و بیشینه می‌گرداند */
+  function playSlider() {
+    const names = Object.keys(scene.sliders)
+    if (names.length === 0) {
+      setMsg('اسلایدری روی بوم نیست')
+      return
+    }
+    const name = names[0]
+    const s0 = scene.sliders[name]
+    const steps = 40
+    let i = 0
+    const timer = window.setInterval(() => {
+      i++
+      const t = (1 - Math.cos((Math.PI * 2 * i) / steps)) / 2
+      const value = s0.min + (s0.max - s0.min) * t
+      setScene(moveSlider(scene, name, Math.round(value / s0.step) * s0.step))
+      if (i >= steps) window.clearInterval(timer)
+    }, 60)
+  }
+
   function removeSelected() {
     if (!selected) return
     commitScene({ ...scene, entities: scene.entities.filter((e) => e.id !== selected) }, true)
     setSelected(null)
   }
 
-  /* کلیدها: واگرد، ازنو، حذف */
+  /* ── صفحه‌کلید: همهٔ میان‌برها از جدول `lib/geo/keys.ts` می‌آیند ── */
+  const evNow = () => evRef.current
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement | null
-      if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return
-      const meta = e.ctrlKey || e.metaKey
-      const k = e.key.toLowerCase()
-      if (meta && k === 'z' && !e.shiftKey) {
-        e.preventDefault()
-        undo()
-      } else if (meta && (k === 'y' || (k === 'z' && e.shiftKey))) {
-        e.preventDefault()
-        redo()
-      } else if ((e.key === 'Delete' || e.key === 'Backspace') && selected) {
-        e.preventDefault()
-        removeSelected()
+      if (isTypingTarget(e.target)) return
+      const mod = e.ctrlKey || e.metaKey
+      const a = resolveKey({ code: e.code, key: e.key, mod, shift: e.shiftKey })
+      if (!a) return
+      e.preventDefault()
+      switch (a.kind) {
+        case 'undo':
+          undo()
+          break
+        case 'redo':
+          redo()
+          break
+        case 'delete':
+          removeSelected()
+          break
+        case 'escape':
+          setState({ tool: 'move', picks: [] })
+          setTool('move')
+          setSelected(null)
+          setMsg('لغو شد')
+          break
+        case 'clearSelection':
+          setSelected(null)
+          break
+        case 'tool':
+          setTool(a.tool as ToolId)
+          setState({ tool: a.tool as ToolId, picks: [] })
+          setSelected(null)
+          break
+        case 'toggle':
+          if (a.what === 'grid') setGrid((x) => !x)
+          if (a.what === 'axes') setAxes((x) => !x)
+          if (a.what === 'labels') setLabels((x) => !x)
+          break
+        case 'zoom':
+          setKeyAction({ type: 'zoom', dir: a.dir })
+          break
+        case 'pan':
+          setKeyAction({ type: 'pan', dx: a.dx, dy: a.dy })
+          break
+        case 'fit': {
+          const pts = Object.values(evNow().points).map((p) => p.at)
+          setKeyAction({ type: 'fit', points: pts })
+          break
+        }
+        case 'help':
+          setShowHelp((x) => !x)
+          break
+        case 'export':
+          exportSvg()
+          break
+        case 'play':
+          playSlider()
+          break
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  const [tool, setTool] = useState<ToolId>('move')
-  const [state, setState] = useState<ToolState>({ tool: 'move', picks: [] })
-  const [selected, setSelected] = useState<string | null>(null)
-  const [multi, setMulti] = useState<string[]>([])
-  const [msg, setMsg] = useState('')
-  const [grid, setGrid] = useState(true)
-  const [axes, setAxes] = useState(true)
-  const [labels, setLabels] = useState(true)
-  const [cmd, setCmd] = useState('')
-  const [log, setLog] = useState<{ ok: boolean; text: string }[]>([])
-  const [files, setFiles] = useStored<SavedFile[]>(STORAGE_FILES, [])
-  const [fileName, setFileName] = useState('')
-
   const ev = useMemo(() => evaluateScene(scene), [scene])
-  void rev
+  evRef.current = ev
   const sel = selected ? scene.entities.find((e) => e.id === selected) : null
   const errors = Object.keys(ev.errors)
 
@@ -241,6 +316,7 @@ function Board() {
             axes={axes}
             labels={labels}
             onMessage={setMsg}
+            action={keyAction}
           />
           <div className="ggb__toggles">
             <label>
@@ -265,6 +341,18 @@ function Board() {
             >
               ↩ واگرد
             </button>
+            <button type="button" className="ggb-mini" onClick={exportSvg} title="خروجی SVG (Ctrl+S)">
+              ⬇ SVG
+            </button>
+            <button
+              type="button"
+              className="ggb-mini"
+              onClick={() => setShowHelp((x) => !x)}
+              title="راهنمای کلیدها (?)"
+              aria-expanded={showHelp}
+            >
+              ⌨ کلیدها
+            </button>
             <button
               type="button"
               className="ggb-mini"
@@ -278,6 +366,27 @@ function Board() {
               بوم خالی
             </Button>
           </div>
+
+          {showHelp && (
+            <div className="ggb-keys">
+              {KEY_GROUPS.map((g) => (
+                <div key={g} className="ggb-keys__group">
+                  <h3>{g}</h3>
+                  <ul>
+                    {bindingsOf(g).map((b, i) => (
+                      <li key={`${b.key}-${i}`}>
+                        <kbd dir="ltr">{formatBinding(b)}</kbd>
+                        <span>{b.label}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+              <p className="text-xs text-muted">
+                میان‌برها مستقل از چیدمان صفحه‌کلید کار می‌کنند؛ در حالت فارسی هم حرف لاتین همان ابزار را انتخاب می‌کند.
+              </p>
+            </div>
+          )}
         </div>
 
         <aside className="ggb-side">
