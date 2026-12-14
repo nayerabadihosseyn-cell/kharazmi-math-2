@@ -867,3 +867,29 @@
     position: static;
   }
 }
+
+/* ── صفحهٔ شطرنجی (دفترچهٔ میلی‌متری): خطوط ریزِ کم‌رنگ و خانه‌های اصلی ──
+   چون `grid` از تنظیمات می‌آید و زیرگام همیشه ۵ بخش است، همین ظاهر
+   شطرنجی در هر زوم حفظ می‌شود. */
+.gst .ggb-grid--sub {
+  stroke: var(--ggb-grid);
+  stroke-opacity: 0.55;
+  stroke-width: 0.7;
+  shape-rendering: crispEdges;
+}
+.gst .ggb-grid {
+  stroke: #dde3ea;
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+/* خطوط محور روی شبکه، تا کمی پررنگ‌تر از خطوط شطرنجی دیده شوند */
+.gst .ggb-axes line {
+  shape-rendering: crispEdges;
+}
+
+/* تیک‌های ریز محور روی زیرگام‌ها */
+.gst .ggb-tick--sub {
+  stroke: var(--ggb-axis);
+  stroke-width: 0.8;
+  opacity: 0.5;
+}
