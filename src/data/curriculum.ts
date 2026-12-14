@@ -1,4 +1,5 @@
-import type { Chapter, Topic } from './types'
+import type { Chapter, Level, LessonSection, SelfCheckItem, Topic } from './types'
+import { DEFAULT_LEVEL, EXTENSIONS } from './lessonExtras'
 
 /**
  * ───────────────────────── توجه به علامت‌ها ─────────────────────────
@@ -513,7 +514,8 @@ export const chapterOne: Chapter = {
   title: 'مجموعه‌ها',
   subtitle: 'زبان ریاضی برای دسته‌بندی و شمردن',
   status: 'ready',
-  statusNote: 'هر سه مبحث نوشته شده‌اند: درس‌نامه، دو نمونهٔ حل‌شده، سه خطای رایج و سه پرسش خودآزمایی.',
+  statusNote:
+    'هر سه مبحث نوشته شده‌اند و هر کدام سه سطح دارند: بخش‌های پایه، متوسط و پیشرفته، با نمونهٔ حل‌شده، خطاهای رایج و پنج پرسش خودآزمایی.',
   topics: [setsIntro, setsOps, inclusionExclusion],
 }
 
@@ -950,11 +952,44 @@ export const chapterTwo: Chapter = {
   subtitle: 'از عددهای طبیعی تا رادیکال',
   status: 'ready',
   statusNote:
-    'سه مبحث نوشته شده‌اند: گویا و گنگ، محاسبه با رادیکال‌ها، و قدر مطلق. هر کدام درس‌نامه، دو نمونهٔ حل‌شده، سه خطای رایج و سه پرسش خودآزمایی دارند.',
+    'سه مبحث نوشته شده‌اند: گویا و گنگ، محاسبه با رادیکال‌ها، و قدر مطلق. هر کدام سه سطح دارند — پایه، متوسط و پیشرفته — با نمونهٔ حل‌شده، خطاهای رایج و پنج پرسش خودآزمایی.',
   topics: [realIrrational, realRadicals, realAbsolute],
 }
 
-export const chapters: Chapter[] = [chapterOne, chapterTwo]
+/**
+ * بخش‌های فعلی (که در این فایل نوشته شده‌اند) همگی «پایه»اند.
+ * بخش‌های متوسط و پیشرفته از `lessonExtras.ts` می‌آیند و به انتهای
+ * هر مبحث چسبانده می‌شوند — با سطح خودشان.
+ */
+function withLevels(topic: Topic): Topic {
+  const extra = EXTENSIONS[topic.id]
+  const own: LessonSection[] = topic.sections.map((s) => ({ ...s, level: s.level ?? DEFAULT_LEVEL }))
+  const more: LessonSection[] = extra ? extra.sections : []
+  const ownChecks: SelfCheckItem[] = topic.checks.map((c) => ({ ...c, level: c.level ?? DEFAULT_LEVEL }))
+  const moreChecks: SelfCheckItem[] = extra ? extra.checks : []
+  return {
+    ...topic,
+    sections: [...own, ...more],
+    checks: [...ownChecks, ...moreChecks],
+    minutes: topic.minutes + (more.length ? 6 + more.length * 2 : 0),
+  }
+}
+
+/** سطح‌ها به ترتیب از ساده به سخت، برای نمایش و فیلتر. */
+export function sectionsByLevel(topic: Topic, level: Level): LessonSection[] {
+  return topic.sections.filter((s) => (s.level ?? DEFAULT_LEVEL) === level)
+}
+
+export function levelCounts(topic: Topic): Record<Level, number> {
+  const counts: Record<Level, number> = { basic: 0, mid: 0, advanced: 0 }
+  for (const s of topic.sections) counts[s.level ?? DEFAULT_LEVEL]++
+  return counts
+}
+
+export const chapters: Chapter[] = [chapterOne, chapterTwo].map((c) => ({
+  ...c,
+  topics: c.topics.map(withLevels),
+}))
 
 /** همهٔ مبحث‌های همهٔ فصل‌ها، به ترتیب کتاب. */
 export const allTopics: Topic[] = chapters.flatMap((c) => c.topics)

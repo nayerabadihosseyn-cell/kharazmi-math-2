@@ -4,6 +4,29 @@
  *  بخش‌های بین دو $ با کامپوننت Formula (ارقام لاتین، LTR) رندر می‌شوند.
  *  ───────────────────────────────────────────────────────────── */
 
+/**
+ * سطح دشواری محتوا. هر بخش درس‌نامه و هر پرسش خودآزمایی یک سطح دارد،
+ * تا دانش‌آموز بداند از کجا شروع کند و کجا «فراتر از کتاب» است.
+ *   basic    — پایه: همان چیزی که در امتحان می‌آید
+ *   mid      — متوسط: تمرین همان مفهوم با یک قدم بیشتر
+ *   advanced — پیشرفته: ترکیب دو مهارت یا نکته‌ای که در کتاب با «*» می‌آمد
+ */
+export type Level = 'basic' | 'mid' | 'advanced'
+
+export const LEVEL_LABEL: Record<Level, string> = {
+  basic: 'پایه',
+  mid: 'متوسط',
+  advanced: 'پیشرفته',
+}
+
+export const LEVEL_HINT: Record<Level, string> = {
+  basic: 'همان چیزی که در امتحان می‌آید؛ اگر وقت کم داری از اینجا شروع کن.',
+  mid: 'همان مفهوم با یک قدم بیشتر؛ اگر پایه را گرفتی، اینجا برو.',
+  advanced: 'ترکیب دو مهارت یا نکتهٔ فراتر از تمرین‌های معمول کلاس.',
+}
+
+export const LEVELS: Level[] = ['basic', 'mid', 'advanced']
+
 export type Block =
   | { kind: 'p'; text: string }
   | { kind: 'formula'; tex: string; caption?: string }
@@ -36,11 +59,15 @@ export type SelfCheckItem = {
   choices: string[]
   correct: number
   explain: string
+  /** سطح پرسش؛ پیش‌فرض «پایه» */
+  level?: Level
 }
 
 export type LessonSection = {
   heading: string
   blocks: Block[]
+  /** سطح بخش؛ اگر ننوشته شود «پایه» است. */
+  level?: Level
 }
 
 export type Topic = {
@@ -51,6 +78,7 @@ export type Topic = {
   minutes: number
   /** آنچه بعد از این مبحث باید بتوانی انجام دهی */
   goals: string[]
+  /** فهرست بلوک‌هایی که سطح ندارند پیش‌فرض «پایه» می‌گیرند. */
   sections: LessonSection[]
   examples: WorkedExample[]
   mistakes: CommonMistake[]

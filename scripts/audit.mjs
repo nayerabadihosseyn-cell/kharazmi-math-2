@@ -125,7 +125,25 @@ for (const f of srcFiles) {
 if (manualLinks.length) bad(`نگاشت دستی مبحث به درس‌نامه در: ${manualLinks.join(', ')}`)
 else ok('هیچ صفحه‌ای نگاشت دستی «مبحث ← درس‌نامه» ندارد؛ همه از lessonHref می‌آیند')
 
-/* ─────────────── ۶) هر مبحث درس‌نامه سؤال دارد ─────────────── */
+/* ─────────────── ۶) هر مبحث هر سه سطح را دارد ─────────────── */
+
+const levelGaps = []
+for (const t of allTopics) {
+  const counts = { basic: 0, mid: 0, advanced: 0 }
+  for (const s of t.sections) counts[s.level ?? 'basic']++
+  const missing = Object.entries(counts)
+    .filter(([, n]) => n === 0)
+    .map(([l]) => l)
+  if (missing.length) levelGaps.push(`${t.id}: ${missing.join(', ')}`)
+}
+if (levelGaps.length) bad(`مبحث بدون همهٔ سطح‌ها: ${levelGaps.join(' | ')}`)
+else ok('هر شش مبحث دست‌کم یک بخش پایه، یک متوسط و یک پیشرفته دارد')
+
+const multiLevelChecks = allTopics.filter((t) => new Set(t.checks.map((c) => c.level ?? 'basic')).size > 1)
+if (multiLevelChecks.length !== allTopics.length) bad('بعضی مبحث‌ها خودآزمایی چندسطحی ندارند')
+else ok('خودآزمایی هر مبحث بیش از یک سطح دارد، پس دانش‌آموز می‌تواند خودش را بسنجد')
+
+/* ─────────────── ۷) هر مبحث درس‌نامه سؤال دارد ─────────────── */
 
 const orphan = allTopics.filter((t) => !questionTopics.includes(t.id))
 if (orphan.length) bad(`مبحث بدون سؤال: ${orphan.map((t) => t.id).join(', ')}`)
