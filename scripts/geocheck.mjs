@@ -1116,6 +1116,238 @@ const DE = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
     : bad('storyFromScript eval')
 }
 
+/* ═══ ۱۶) مرجع API هندسه ═══ */
+console.log('\n— مرجع API لایهٔ هندسه')
+{
+  const A2 = await server.ssrLoadModule('/src/lib/geo/apidocs.ts')
+  const SR = await server.ssrLoadModule('/src/lib/geo/apiSource.ts')
+
+  /* نمونهٔ ساختگی: تجزیه باید از متن کد، نه از فهرست دستی، نتیجه بدهد */
+  const fake = [
+    '/**',
+    ' * ─── نمونه ───',
+    ' * توضیح فایل نمونه.',
+    ' */',
+    '',
+    '/** طول دو نقطه را حساب می‌کند. */',
+    'export function distanceOf(a: Vec, b: Vec, digits = 2): number {',
+    '  return 0',
+    '}',
+    '',
+    '/** ثابت بدون امضا */',
+    'export const TAU_FIXED = 6.28',
+    '',
+    '/** نوع شیء */',
+    'export type Thing = { id: string }',
+    '',
+    '/** نقطه را مقیاس می‌کند */',
+    'export const scaleBy = (p: Vec, k: number): Vec => p',
+    '',
+  ].join('\n')
+
+  const mod = A2.parseModule('src/lib/geo/fake.ts', fake)
+  mod.exports.length === 4
+    ? ok('هر چهار نماد صادرشده در نمونه پیدا شدند')
+    : bad(`parseExports count=${mod.exports.length}`)
+
+  const fn = mod.exports.find((e) => e.name === 'distanceOf')
+  fn && fn.params.length === 3 && fn.params[0].name === 'a' && fn.params[0].type === 'Vec'
+    ? ok('پارامترها با نام و نوع خوانده شدند')
+    : bad('parseParams')
+  fn && fn.returns === 'number' ? ok('نوع بازگشتی خوانده شد') : bad(`returnType=${fn?.returns}`)
+  fn && fn.params[2].optional && fn.params[2].fallback === '2'
+    ? ok('پارامتر پیش‌فرض‌دار، اختیاری است')
+    : bad('optional param')
+
+  const arrow = mod.exports.find((e) => e.name === 'scaleBy')
+  arrow && arrow.callable && arrow.params.length === 2 && arrow.returns === 'Vec'
+    ? ok('تابع پیکانی const هم پارامتر و بازگشت درست دارد')
+    : bad(`arrow=${JSON.stringify(arrow?.params)} returns=${arrow?.returns}`)
+
+  const k1 = mod.exports.find((e) => e.name === 'TAU_FIXED')
+  k1 && !k1.callable && k1.kind === 'const' ? ok('ثابت عددی، فراخواندنی شمرده نمی‌شود') : bad('const kind')
+  k1 && k1.title === 'ثابت بدون امضا' && k1.summary.includes('ثابت')
+    ? ok('توضیح بالای ثابت خوانده شد')
+    : bad('const doc')
+
+  mod.exports.every((e) => e.documented) ? ok('همهٔ چهار نماد نمونه، دارای توضیح شناخته شدند') : bad('documented=false')
+
+  A2.exampleCall(fn) === 'distanceOf(v(0, 0), v(0, 0), 0)'
+    ? ok('فراخوانی نمونه از روی امضا ساخته شد')
+    : bad(`exampleCall=${A2.exampleCall(fn)}`)
+
+  A2.foldFa('مي‌شود') === A2.foldFa('می شود') ? ok('یکسان‌سازی ی/ک و نیم‌فاصله در جست‌وجو') : bad('foldFa')
+  A2.searchDocs([mod], 'مي شود').length === 0 ? ok('جست‌وجوی بی‌نتیجه، فهرست خالی می‌دهد') : bad('searchDocs empty')
+  A2.searchDocs([mod], 'distanceOf')[0]?.why === 'نام دقیق'
+    ? ok('تطابق دقیق نام، بالاترین دلیل را دارد')
+    : bad('searchDocs exact')
+  A2.searchDocs([mod], 'طول').length > 0 ? ok('جست‌وجوی فارسی در خلاصه کار می‌کند') : bad('searchDocs fa')
+
+  /* کد واقعی: همهٔ فایل‌های لایه باید سالم تحلیل شوند */
+  const files = SR.geometrySources()
+  const docs = A2.buildDocs(files)
+  const stats = A2.statsOf(docs)
+  files.length >= 20 ? ok(`${files.length} فایل لایه خوانده شد`) : bad(`files=${files.length}`)
+  docs.length === files.length ? ok('هر فایل، یک ماژول مستند دارد') : bad(`docs=${docs.length} files=${files.length}`)
+
+  const badSig = docs.flatMap((m) => m.exports).filter((e) => !e.signature || e.signature.length > 420)
+  badSig.length === 0 ? ok('امضای همهٔ نمادها خوانده و کوتاه است') : bad(`bad signatures=${badSig.length}`)
+
+  const callables = docs.flatMap((m) => m.exports).filter((e) => e.callable)
+  const withParams = callables.filter((e) => e.params.length > 0)
+  withParams.length > 200
+    ? ok(`${withParams.length} تابع فراخواندنی با پارامتر شناخته شد`)
+    : bad(`withParams=${withParams.length}`)
+
+  const broken = callables.filter((e) => {
+    const t = A2.paramText(e.signature)
+    return t === null || e.params.some((p) => !p.name || !p.type)
+  })
+  broken.length === 0
+    ? ok('هیچ تابعی پارامتر بی‌نام یا بی‌نوع ندارد')
+    : bad(`broken=${broken.map((e) => e.name).join(',')}`)
+
+  stats.coverage > 0.8
+    ? ok(`${Math.round(stats.coverage * 100)}٪ نمادهای واقعی توضیح دارند`)
+    : bad(`coverage=${stats.coverage}`)
+
+  stats.lines > 8000 ? ok(`مرجع ${stats.lines} خط کد را پوشش می‌دهد`) : bad(`stats.lines=${stats.lines}`)
+
+  const insp = docs.flatMap((m) => m.exports).find((e) => e.name === 'inspectPoints')
+  insp && insp.params.map((p) => p.name).join(',') === 'points,labels'
+    ? ok('امضای واقعی inspectPoints از کد خوانده شد')
+    : bad('inspectPoints signature')
+
+  const graph = A2.dependencyGraph(docs)
+  graph.some((e) => e.to === 'vec.ts') ? ok('گراف وابستگی، vec.ts را به‌عنوان مقصد می‌شناسد') : bad('dependencyGraph')
+  const vecMod = docs.find((m) => m.file === 'vec.ts')
+  vecMod && vecMod.dependents.length >= 10
+    ? ok(`vec.ts را ${vecMod.dependents.length} ماژول استفاده می‌کند`)
+    : bad(`vec dependents=${vecMod?.dependents.length}`)
+
+  const byKind = A2.filterKind(docs, 'type')
+  byKind.length > 0 && byKind.every((m) => m.exports.every((e) => e.kind === 'type'))
+    ? ok('پالایهٔ نوع، فقط نوع‌ها را نگه می‌دارد')
+    : bad('filterKind')
+
+  const text = A2.moduleToText(vecMod)
+  text.includes('vec.ts') && text.includes('export') ? ok('خروجی متنی ماژول امضاها را دارد') : bad('moduleToText')
+  A2.groupByLetter(docs).length > 5 ? ok('گروه‌بندی حرفی نمادها ساخته شد') : bad('groupByLetter')
+}
+
+/* ═══ ۱۷) مسیر یادگیری ═══ */
+console.log('\n— مسیر یادگیری')
+{
+  const L2 = await server.ssrLoadModule('/src/lib/geo/learning.ts')
+  const C6 = await server.ssrLoadModule('/src/lib/geo/challenges.ts')
+  const S10 = await server.ssrLoadModule('/src/lib/geo/scene.ts')
+  const CM = await server.ssrLoadModule('/src/lib/geo/commands.ts')
+
+  const ids = new Set(C6.CHALLENGES.map((c) => c.id))
+  const missing = L2.LEARNING_PATH.filter((s) => !ids.has(s.challengeId))
+  missing.length === 0 && L2.LEARNING_PATH.length >= 8
+    ? ok(`${L2.LEARNING_PATH.length} ایستگاه مسیر، همه به چالش واقعی وصل‌اند`)
+    : bad(`stage missing challenges=${missing.map((s) => s.challengeId).join(',')}`)
+
+  const orders = L2.LEARNING_PATH.map((s) => s.order)
+  orders.every((n, i) => n === i + 1) ? ok('شمارهٔ ایستگاه‌ها پیوسته است') : bad('stage order')
+
+  const badNeeds = L2.LEARNING_PATH.filter((s) => s.needs && !L2.stageById(s.needs))
+  badNeeds.length === 0 ? ok('پیش‌نیاز هر ایستگاه واقعاً وجود دارد') : bad('stage needs')
+
+  const noCycle = L2.LEARNING_PATH.every((s) => !L2.prerequisitesOf(s.id).includes(s.id))
+  noCycle ? ok('زنجیرهٔ پیش‌نیاز حلقه ندارد') : bad('stage cycle')
+
+  const empty = L2.emptyProgress()
+  L2.summarizePath(empty).solved === 0 && L2.nextStage(empty)?.id === 'stage-midpoint'
+    ? ok('پیشرفت خالی: قدم بعدی ایستگاه اول است')
+    : bad('nextStage empty')
+
+  const open0 = L2.LEARNING_PATH.filter((s) => L2.statusOf(s, empty) === 'open')
+  open0.length === 1 && open0[0].id === 'stage-midpoint'
+    ? ok('در آغاز فقط ایستگاه بی‌پیش‌نیاز باز است')
+    : bad(`open at start=${open0.map((s) => s.id).join(',')}`)
+
+  const locked = L2.LEARNING_PATH.find((s) => s.id === 'stage-bisector')
+  L2.statusOf(locked, empty) === 'locked' ? ok('ایستگاه پیش‌نیازدار در آغاز قفل است') : bad('locked status')
+
+  const afterMid = L2.recordAttempt(empty, 'midpoint', 100, 111)
+  afterMid.solved.includes('midpoint') && afterMid.best.midpoint === 100 && afterMid.tries.midpoint === 1
+    ? ok('ثبت ۱۰۰٪ چالش را حل‌شده و بهترین درصد را ثبت می‌کند')
+    : bad('recordAttempt solve')
+  L2.statusOf(
+    L2.LEARNING_PATH.find((s) => s.id === 'stage-parallel'),
+    afterMid,
+  ) === 'open'
+    ? ok('با حل پیش‌نیاز، ایستگاه بعدی باز می‌شود')
+    : bad('open after prereq')
+
+  const lower = L2.recordAttempt(afterMid, 'midpoint', 40, 222)
+  lower.best.midpoint === 100 && lower.tries.midpoint === 2
+    ? ok('درصد کمتر، بهترین درصد را پایین نمی‌آورد')
+    : bad(`best after lower=${lower.best.midpoint}`)
+
+  const again = L2.recordAttempt(afterMid, 'midpoint', 100, 333)
+  again.tries.midpoint === 2 && again.solved.length === 1
+    ? ok('تلاش تکراری، شمار تلاش را بالا می‌برد ولی حل‌شدن را تکرار نمی‌کند')
+    : bad('recordAttempt repeat')
+
+  const reset = L2.resetStage(afterMid, 'midpoint', 444)
+  reset.solved.length === 0 && reset.best.midpoint === undefined
+    ? ok('پاک‌کردن ایستگاه، حل‌شدن و بهترین درصد را برمی‌دارد')
+    : bad('resetStage')
+
+  const dirty = L2.sanitizeProgress({
+    solved: ['midpoint', 'چالش جعلی'],
+    best: { midpoint: 250, fake: 99, other: -4 },
+    tries: { midpoint: 3.7 },
+    last: 'fake',
+    updatedAt: 5,
+  })
+  dirty.solved.join(',') === 'midpoint' && dirty.best.midpoint === 100 && dirty.best.fake === undefined
+    ? ok('پاک‌سازی، شناسهٔ ناشناخته و درصد بیرون بازه را دور می‌ریزد')
+    : bad(`sanitize=${JSON.stringify(dirty)}`)
+  L2.sanitizeProgress('خراب').solved.length === 0 ? ok('پیشرفت خراب، خالی خوانده می‌شود') : bad('sanitize invalid')
+  L2.isPathProgress(empty) ? ok('Shape درست، پیشرفت معتبر شناخته می‌شود') : bad('isPathProgress')
+
+  const summary = L2.summarizePath(afterMid)
+  summary.percent === Math.round((1 / L2.LEARNING_PATH.length) * 100) && summary.locked > 0
+    ? ok('خلاصهٔ مسیر درصد و شمار قفل‌ها را درست می‌دهد')
+    : bad(`summary=${JSON.stringify({ p: summary.percent, l: summary.locked })}`)
+
+  const seed = CM.runScript('A = (-3, -1)\nB = (3, 1)\ns = Segment(A, B)', S10.emptyScene()).scene
+  const probe = L2.probeStage(L2.LEARNING_PATH[0], seed)
+  probe && !probe.passed && probe.hint.length > 0
+    ? ok('سنجش ایستگاه روی شکل آغازین، هنوز حل‌نشده گزارش می‌دهد')
+    : bad('probeStage')
+
+  const solvedScene = CM.runScript(
+    'A = (-3, -1)\nB = (3, 1)\ns = Segment(A, B)\nM = Midpoint(A, B)',
+    S10.emptyScene(),
+  ).scene
+  const probe2 = L2.probeStage(L2.LEARNING_PATH[0], solvedScene)
+  probe2 && probe2.passed && probe2.percent === 100
+    ? ok('همان ایستگاه با وسط ساخته‌شده، حل‌شده گزارش می‌شود')
+    : bad(`probe solved=${JSON.stringify(probe2 && { p: probe2.passed, pc: probe2.percent })}`)
+
+  L2.probeAll(seed).length === L2.LEARNING_PATH.length
+    ? ok('سنجش همهٔ ایستگاه‌ها، برای هر ایستگاه نتیجه دارد')
+    : bad('probeAll')
+
+  const txt = L2.pathToText(afterMid)
+  txt.includes('✓') && txt.includes('می‌دانید') === false && txt.includes('قفل')
+    ? ok('خروجی متنی مسیر، وضعیت هر ایستگاه را نشان می‌دهد')
+    : bad('pathToText')
+
+  L2.stageForChallenge('midpoint')?.id === 'stage-midpoint'
+    ? ok('نگاشت چالش به ایستگاه درست است')
+    : bad('stageForChallenge')
+  L2.lessonOf(L2.LEARNING_PATH[0]) === '/learn/geo-congruence'
+    ? ok('ایستگاه اول به درس‌نامهٔ هم‌نهشتی وصل است')
+    : bad(`lessonOf=${L2.lessonOf(L2.LEARNING_PATH[0])}`)
+  L2.unplacedSolved(afterMid).length === 0 ? ok('چالش حل‌شده‌ای بیرون مسیر نمی‌ماند') : bad('unplacedSolved')
+}
+
 await server.close()
 console.log('')
 if (fail) {
