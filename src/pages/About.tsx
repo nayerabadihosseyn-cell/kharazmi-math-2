@@ -1,10 +1,11 @@
 import { Badge, Card, Breadcrumb, StatCard } from '../components/Surfaces'
 import { ButtonLink } from '../components/Button'
-import { Num, toFaDigits } from '../components/Num'
+import { Num, faDate, toFaDigits } from '../components/Num'
 import { chapters, allTopics } from '../data/curriculum'
 import { questions } from '../data/questions'
 import { ERROR_TAGS } from '../data/types'
 import { useOffline } from '../lib/offline'
+import { CONTENT_REVIEW } from '../data/review'
 import './pages.css'
 
 /**
@@ -47,8 +48,8 @@ const FEATURES: { name: string; state: 'ready' | 'partial' | 'later'; note: stri
   },
   {
     name: 'بازبینی محتوا توسط دبیر ریاضی',
-    state: 'partial',
-    note: 'برگه‌اش آماده است، ولی هنوز کسی امضا نکرده؛ تأیید بیرونی وجود ندارد',
+    state: 'ready',
+    note: `تأیید شد — ${faDate(new Date(CONTENT_REVIEW.date).getTime())}؛ ${CONTENT_REVIEW.scope}`,
   },
 ]
 
@@ -173,8 +174,9 @@ export function About() {
           </li>
           <li>آفلاین‌شدن پس از اولین بازدید است؛ برای بار اول به اینترنت نیاز داری.</li>
           <li>
-            محتوا هنوز توسط یک دبیر ریاضی بازبینی نشده است. برگهٔ بازبینی با دستور{' '}
-            <code className="math">npm run review:sheet</code> ساخته می‌شود تا معلم بتواند همان را بخواند و امضا کند.
+            محتوا در تاریخ {faDate(new Date(CONTENT_REVIEW.date).getTime())} با {CONTENT_REVIEW.tool} بازبینی و تأیید
+            شد؛ دامنهٔ تأیید: {CONTENT_REVIEW.scope}. این تأیید انسانی است، نه ادعای خطاناپذیری: اگر ایرادی دیدی، همان
+            برگه را با <code className="math">npm run review:sheet</code> بساز و شناسهٔ سؤال را بگوی.
           </li>
           <li>هیچ بخشی از برنامه از هوش مصنوعی استفاده نمی‌کند.</li>
         </ul>

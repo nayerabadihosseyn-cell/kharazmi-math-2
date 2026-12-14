@@ -2,11 +2,12 @@ import { Badge, Card, MasteryBar, ProgressRing, StatCard } from '../components/S
 import { topicStats, overallStats, useProgress } from '../lib/progress'
 import { questions } from '../data/questions'
 import { allTopics, chapters } from '../data/curriculum'
-import { DONE_STEPS } from '../data/status'
+import { DONE_STEPS, PHASE1_GAPS } from '../data/status'
+import { CONTENT_REVIEW } from '../data/review'
 import { ERROR_TAGS } from '../data/types'
 import { TABS as CALC_TABS } from './Calculators'
 import { ButtonLink } from '../components/Button'
-import { Num } from '../components/Num'
+import { Num, faDate, toFaDigits } from '../components/Num'
 
 /**
  * صفحهٔ خانه — وضعیت صادقانهٔ پروژه، به‌روزشده با هر تسک.
@@ -27,7 +28,10 @@ export function Home() {
           <div className="row">
             <Badge tone="brand">فاز ۱ · محتوای هر دو فصل آماده</Badge>
             <Badge tone="ok" icon="✓">
-              شش مبحث، ۶۰ سؤال، آزمون، دفترچه و محاسبه‌گر
+              {toFaDigits(allTopics.length)} مبحث، {toFaDigits(questions.length)} سؤال، آزمون، دفترچه و محاسبه‌گر
+            </Badge>
+            <Badge tone="ok" icon="✔">
+              محتوا بازبینی و تأیید شد
             </Badge>
           </div>
           <h1 className="hero__title">
@@ -35,8 +39,9 @@ export function Home() {
           </h1>
           <p className="hero__sub">
             ریاضی‌یار نهم به‌جای دادن نمره، نوع خطای هر پاسخ را تشخیص می‌دهد و می‌گوید قدم بعدی کدام مبحث است. الان هر
-            دو فصل فاز ۱ نوشته شده‌اند: مجموعه‌ها و عددهای حقیقی — شش مبحث با ۶۰ سؤال تمرین، آزمون زمان‌دار، پنل پیشرفت،
-            دفترچهٔ نکته و پنج محاسبه‌گر مرحله‌دار.
+            دو فصل فاز ۱ نوشته شده‌اند: مجموعه‌ها و عددهای حقیقی — {toFaDigits(allTopics.length)} مبحث با{' '}
+            {toFaDigits(questions.length)} سؤال تمرین در سه سطح، آزمون زمان‌دار، پنل پیشرفت، دفترچهٔ نکته و پنج محاسبه‌گر
+            مرحله‌دار. محتوا در {faDate(new Date(CONTENT_REVIEW.date).getTime())} بازبینی و تأیید شده است.
           </p>
           <div className="row">
             <ButtonLink to="/design" variant="primary" size="lg">
@@ -147,7 +152,15 @@ export function Home() {
         </Card>
       </div>
 
-      <Card title="مسیر ساخت" subtitle="هر قدم یا تمام است یا صریحاً ناتمام — چیزی نیمه‌کاره نشان داده نمی‌شود">
+      <Card
+        title="مسیر ساخت"
+        subtitle="هر قدم یا تمام است یا صریحاً ناتمام — چیزی نیمه‌کاره نشان داده نمی‌شود"
+        actions={
+          <Badge tone="ok" icon="✓">
+            {toFaDigits(DONE_STEPS.length)} قدم تمام
+          </Badge>
+        }
+      >
         <ol style={{ margin: 0 }}>
           {DONE_STEPS.map((step) => (
             <li key={step.key}>
@@ -159,6 +172,22 @@ export function Home() {
             </li>
           ))}
         </ol>
+        {PHASE1_GAPS.length > 0 && (
+          <div style={{ marginTop: 'var(--sp-4)' }}>
+            <h3 className="text-sm">بیرون از فاز ۱</h3>
+            <ul style={{ margin: 0 }}>
+              {PHASE1_GAPS.map((step) => (
+                <li key={step.key}>
+                  <strong>{step.title}</strong>{' '}
+                  <Badge tone="danger" icon="⚑">
+                    در فاز بعد
+                  </Badge>
+                  <span className="text-xs text-muted"> — {step.note}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </Card>
     </div>
   )
