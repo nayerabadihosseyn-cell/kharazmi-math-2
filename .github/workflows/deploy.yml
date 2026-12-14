@@ -49,6 +49,8 @@ jobs:
         run: npm run figcheck
       - name: بازبینی هستهٔ هندسهٔ پویا (وابستگی، تقارن، تالس، تباهیدگی)
         run: npm run geocheck
+      - name: بازبینی هستهٔ دستیار هوشمند (نرمال‌سازی، Naive Bayes، BM25، پاسخ‌ها)
+        run: npm run aicheck
       - name: بازبینی رجیستری ۴۵ ماژول (پیوند، وضعیت، کلید محرمانه)
         run: npm run modcheck
       - run: npm run build

@@ -78,9 +78,14 @@ export function Tutor() {
             می‌کند: به مدل زبانی وصل نیست، پس هیچ پاسخ ساختگی به نام هوش مصنوعی نمی‌بینی.
           </p>
         </div>
-        <Badge tone={STATUS_LABEL.local.tone} icon={STATUS_LABEL.local.icon}>
-          {STATUS_LABEL.local.text}
-        </Badge>
+        <div className="row">
+          <Badge tone={STATUS_LABEL.local.tone} icon={STATUS_LABEL.local.icon}>
+            {STATUS_LABEL.local.text}
+          </Badge>
+          <ButtonLink to="/assistant" variant="outline" size="sm">
+            دستیار هوشمند
+          </ButtonLink>
+        </div>
       </div>
 
       <div className="lab-grid">
