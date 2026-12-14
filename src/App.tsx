@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { Shell } from './layout/Shell'
 import { Home } from './pages/Home'
@@ -28,6 +29,12 @@ import { ModulesMap } from './pages/ModulesMap'
 import { Career } from './pages/Career'
 import { Reader } from './pages/Reader'
 
+/**
+ * صفحهٔ مرجع API متن کامل لایهٔ هندسه را در خود دارد (~۳۳۰ کیلوبایت متن)؛
+ * بارگذاری تنبل می‌شود تا وزن صفحهٔ اصلی کارگاه بی‌جهت بالا نرود.
+ */
+const LabApi = lazy(() => import('./pages/LabApi').then((m) => ({ default: m.LabApi })))
+
 export function App() {
   return (
     <Routes>
@@ -44,6 +51,16 @@ export function App() {
         <Route path="/notes" element={<Notes />} />
         <Route path="/calculators" element={<Calculators />} />
         <Route path="/lab" element={<Lab />} />
+        {/* مرجع کد لایهٔ هندسه — پیش از مسیر عمومی پنل‌ها می‌آید
+            تا `/lab/api` با پارامتر `:panel` اشتباه نشود. */}
+        <Route
+          path="/lab/api"
+          element={
+            <Suspense fallback={<p className="text-sm text-muted">در حال بارگذاری مرجع…</p>}>
+              <LabApi />
+            </Suspense>
+          }
+        />
         {/* هر پنل آزمایشگاه، نشانی خودش را دارد تا از هر جای سایت
             بتوان مستقیم به همان ابزار لینک داد. */}
         <Route path="/lab/:panel" element={<Lab />} />

@@ -11,6 +11,7 @@ import { DataPanel } from '../components/ggb/DataPanel'
 import { PrintSheet } from '../components/ggb/PrintSheet'
 import { TransformPanel } from '../components/ggb/TransformPanel'
 import { StoryPanel } from '../components/ggb/StoryPanel'
+import { PathPanel } from '../components/ggb/PathPanel'
 import { TextInput } from '../components/Field'
 import { RichText } from '../components/RichText'
 import { toFaDigits } from '../components/Num'
@@ -19,7 +20,16 @@ import { evaluateScene, emptyScene, moveSlider } from '../lib/geo/scene'
 import type { Entity, Scene } from '../lib/geo/scene'
 import type { ToolId, ToolState } from '../lib/geo/tools'
 import { KEY_GROUPS, bindingsOf, formatBinding, isTypingTarget, resolveKey } from '../lib/geo/keys'
-import { CHALLENGES } from '../lib/geo/challenges'
+import { CHALLENGES, evaluateChallenge } from '../lib/geo/challenges'
+import {
+  emptyProgress,
+  recordAttempt,
+  resetStage,
+  sanitizeProgress,
+  setLast,
+  type PathProgress,
+  type PathStage,
+} from '../lib/geo/learning'
 import { advance, idle, motionsFromScene, toggle as toggleAnim } from '../lib/geo/animate'
 import type { AnimState } from '../lib/geo/animate'
 import { downloadSvg } from '../lib/geo/export'
@@ -64,9 +74,14 @@ export function Lab() {
             اندازه‌ها خودشان به‌روز می‌شوند.
           </p>
         </div>
-        <Badge tone={STATUS_LABEL.live.tone} icon={STATUS_LABEL.live.icon}>
-          {STATUS_LABEL.live.text}
-        </Badge>
+        <div className="row">
+          <ButtonLink to="/lab/api" variant="ghost">
+            مرجع API هندسه
+          </ButtonLink>
+          <Badge tone={STATUS_LABEL.live.tone} icon={STATUS_LABEL.live.icon}>
+            {STATUS_LABEL.live.text}
+          </Badge>
+        </div>
       </div>
 
       <Tabs tabs={tabs} value={tab} onChange={setTab} label="کارگاه‌های آزمایشگاه" panelId="lab" />
@@ -80,6 +95,7 @@ export function Lab() {
 /* ═══════════════════════ کارگاه ═══════════════════════ */
 
 const STORAGE_FILES = `${STORAGE.lab}:files`
+const STORAGE_PATH = `${STORAGE.lab}:path`
 type SavedFile = { name: string; at: string; scene: Scene }
 
 function Board() {
@@ -101,6 +117,9 @@ function Board() {
   const [challenge, setChallenge] = useState<string | null>(null)
   const [printing, setPrinting] = useState(false)
   const [anim, setAnim] = useState<AnimState>(() => idle())
+  /** پیشرفت مسیر یادگیری — فقط روی همین دستگاه */
+  const [pathRaw, setPathRaw] = useStored<PathProgress>(STORAGE_PATH, emptyProgress())
+  const pathProgress = useMemo(() => sanitizeProgress(pathRaw), [pathRaw])
   /** ارزیابی صحنه، برای استفادهٔ درون شنوندهٔ کلید (بدون بستار کهنه) */
   const evRef = useRef<ReturnType<typeof evaluateScene>>({ points: {}, objects: [], numbers: {}, errors: {} })
   const [keyAction, setKeyAction] = useState<
@@ -196,6 +215,35 @@ function Board() {
       rafRef.current = null
     }
   }, [anim.playing])
+
+  /**
+   * ثبت پیشرفت ایستگاه: هر بار که درصد سنجه‌های چالش باز از بهترین
+   * قبلی بیشتر شود یا تازه حل شود، در مسیر یادگیری ثبت می‌شود. کشیدنِ
+   * بی‌اثر شکل، شمار تلاش را بی‌دلیل بالا نمی‌برد.
+   */
+  useEffect(() => {
+    if (!challenge) return
+    const c = CHALLENGES.find((x) => x.id === challenge)
+    if (!c) return
+    const r = evaluateChallenge(c, scene)
+    const prevBest = pathProgress.best[challenge] ?? 0
+    const freshSolved = r.passed && !pathProgress.solved.includes(challenge)
+    if (r.progress > prevBest || freshSolved) {
+      setPathRaw((p) => recordAttempt(sanitizeProgress(p), challenge, r.progress))
+      if (freshSolved) setMsg(`چالش «${c.title}» حل شد — در مسیر یادگیری ثبت شد`)
+    }
+  }, [challenge, scene, pathProgress, setPathRaw])
+
+  /** رفتن به یک ایستگاه مسیر: همان چالش، با شکل آغازینش */
+  function goToStage(stage: PathStage) {
+    setChallenge(stage.challengeId)
+    setPathRaw((p) => setLast(sanitizeProgress(p), stage.challengeId))
+    const c = CHALLENGES.find((x) => x.id === stage.challengeId)
+    if (c?.seed) {
+      commitScene(runScript(c.seed.join('\n'), emptyScene()).scene, true)
+      setMsg(`ایستگاه ${stage.title} — شکل آغازین بارگذاری شد`)
+    }
+  }
 
   /** شروع/توقف پویانمایی اسلایدرها */
   function playSlider() {
@@ -518,6 +566,16 @@ function Board() {
               onClose={() => setSelected(null)}
             />
           )}
+
+          <PathPanel
+            progress={pathProgress}
+            scene={scene}
+            onPickStage={goToStage}
+            onResetStage={(st) => {
+              setPathRaw((p) => resetStage(sanitizeProgress(p), st.challengeId))
+              setMsg(`ایستگاه «${st.title}» دوباره باز شد`)
+            }}
+          />
 
           <ChallengePanel
             activeId={challenge}
