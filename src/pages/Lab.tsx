@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useParams } from 'react-router-dom'
 import { Badge, Breadcrumb, Card, Tabs } from '../components/Surfaces'
 import { Button, ButtonLink } from '../components/Button'
 import { GgbCanvas } from '../components/GgbCanvas'
 import { RelationsPanel } from '../components/ggb/RelationsPanel'
 import { StylePanel, applyStyle } from '../components/ggb/StylePanel'
+import { ConstructionPanel } from '../components/ggb/ConstructionPanel'
 import { TextInput } from '../components/Field'
 import { RichText } from '../components/RichText'
 import { toFaDigits } from '../components/Num'
@@ -28,7 +30,13 @@ import './lab.css'
 type Tab = 'board' | 'sets' | 'radicals'
 
 export function Lab() {
-  const [tab, setTab] = useState<Tab>('board')
+  /* تب را از نشانی می‌خوانیم: /lab/sets و /lab/radicals قابل اشتراک‌اند */
+  const { panel } = useParams<{ panel?: string }>()
+  const initial: Tab = panel === 'sets' ? 'sets' : panel === 'radicals' ? 'radicals' : 'board'
+  const [tab, setTab] = useState<Tab>(initial)
+  useEffect(() => {
+    setTab(initial)
+  }, [initial])
   const tabs: { id: Tab; label: string }[] = [
     { id: 'board', label: 'کارگاه هندسه' },
     { id: 'sets', label: 'کاوش مجموعه‌ها' },
@@ -350,6 +358,8 @@ function Board() {
               onClose={() => setSelected(null)}
             />
           )}
+
+          <ConstructionPanel />
 
           <div className="ggb-panel">
             <div className="ggb-panel__head">

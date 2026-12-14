@@ -588,6 +588,10 @@ const TOOL_ORDER: ToolId[] = [
   'distance',
   'reflect',
   'rotate',
+  'bisector',
+  'circumcircle',
+  'incircle',
+  'eulerline',
   'delete',
 ]
 

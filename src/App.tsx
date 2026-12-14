@@ -44,6 +44,9 @@ export function App() {
         <Route path="/notes" element={<Notes />} />
         <Route path="/calculators" element={<Calculators />} />
         <Route path="/lab" element={<Lab />} />
+        {/* هر پنل آزمایشگاه، نشانی خودش را دارد تا از هر جای سایت
+            بتوان مستقیم به همان ابزار لینک داد. */}
+        <Route path="/lab/:panel" element={<Lab />} />
         <Route path="/tutor" element={<Tutor />} />
         <Route path="/study" element={<Study />} />
         <Route path="/planner" element={<Study />} />

@@ -341,6 +341,49 @@ console.log('\n— ابزار ترسیم')
   const poly = close.scene.entities.find((e) => e.object?.kind === 'polygon')
   poly && poly.object.pts.length === 3 ? ok('چندضلعی با کلیک روی رأس اول بسته می‌شود') : bad('چندضلعی بسته نشد')
 
+  /* ابزارهای سه‌نقطه‌ای تازه */
+  {
+    let sc3 = S.emptyScene()
+    const pts = [
+      { x: 0, y: 0 },
+      { x: 4, y: 0 },
+      { x: 0, y: 3 },
+    ]
+    for (const tool of ['circumcircle', 'incircle', 'eulerline', 'bisector']) {
+      let st3 = { tool, picks: [] }
+      let cur = S.emptyScene()
+      for (const w of pts) {
+        const rr = T.applyClick(st3, cur, { world: w, hitPoint: null, hitObject: null })
+        cur = rr.scene
+        st3 = rr.state
+      }
+      const ev3 = S.evaluateScene(cur)
+      const made = Object.keys(ev3.errors).length === 0
+      made ? ok(`ابزار ${tool}: هر سه نقطه پذیرفته و شیء ساخته شد`) : bad(`ابزار ${tool} خطا داد`)
+      if (tool === 'circumcircle') {
+        /* مرکز دایرهٔ محیطی مثلث ۳-۴-۵ باید (۲، ۱٫۵) و شعاع ۲٫۵ باشد */
+        const circ = ev3.objects.find((o) => o.spec.kind === 'circleTriple')
+        circ && Math.abs(circ.raw - 2.5) < 1e-9
+          ? ok('شعاع دایرهٔ محیطی ۲٫۵ است')
+          : bad(`شعاع محیطی: ${circ && circ.raw}`)
+      }
+      if (tool === 'incircle') {
+        const circ = ev3.objects.find((o) => o.spec.kind === 'circleTriple')
+        circ && Math.abs(circ.raw - 1) < 1e-9 ? ok('شعاع دایرهٔ محاطی ۱ است') : bad(`شعاع محاطی: ${circ && circ.raw}`)
+      }
+      if (tool === 'eulerline') {
+        const o = Object.values(ev3.points).find((q) => q.label === 'O')
+        o && Math.abs(o.at.x - 2) < 1e-9 && Math.abs(o.at.y - 1.5) < 1e-9
+          ? ok('مرکز دایرهٔ محیطی (۲، ۱٫۵) است')
+          : bad(`مرکز محیطی: ${o && JSON.stringify(o.at)}`)
+        const h = Object.values(ev3.points).find((q) => q.label === 'H')
+        h && Math.abs(h.at.x) < 1e-9 && Math.abs(h.at.y) < 1e-9
+          ? ok('مرکز ارتفاع‌های مثلث قائم‌الزاویه، رأس قائمه است')
+          : bad(`مرکز ارتفاع‌ها: ${h && JSON.stringify(h.at)}`)
+      }
+    }
+  }
+
   /* کلیک روی شیء در ابزار دایره: مرکز از شیء گرفته نمی‌شود */
   const bad1 = T.applyClick({ tool: 'segment', picks: [] }, S.emptyScene(), {
     world: { x: 0, y: 0 },
@@ -562,6 +605,33 @@ const DD = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
   const tan = R.constructTangents(pt(0, 5), pt(0, 0), 3)
   const tp = tan[1].points[0]
   Math.abs(DD(tp.at, pt(0, 0)) - 3) < 1e-6 ? ok('نقطهٔ مماس روی دایره می‌افتد') : bad('tangents')
+}
+
+/* ═══ ۱۱) ژرفای واقعی: عناصر تازهٔ صحنه و ابزارهای سه‌نقطه‌ای ═══ */
+console.log('\n— عناصر تازه')
+{
+  const S2 = await server.ssrLoadModule('/src/lib/geo/scene.ts')
+  const sc = S2.emptyScene()
+  sc.entities.push({ id: 'p-A', label: 'A', point: { kind: 'free', at: { x: 0, y: 0 } } })
+  sc.entities.push({ id: 'p-B', label: 'B', point: { kind: 'free', at: { x: 4, y: 0 } } })
+  sc.entities.push({ id: 'p-C', label: 'C', point: { kind: 'free', at: { x: 0, y: 3 } } })
+  sc.entities.push({ id: 'p-H', label: 'H', point: { kind: 'orthocenter', a: 'p-A', b: 'p-B', c: 'p-C' } })
+  sc.entities.push({ id: 'p-F', label: 'F', point: { kind: 'bisector', a: 'p-B', b: 'p-A', c: 'p-C' } })
+  sc.entities.push({ id: 'c-1', label: 'c', object: { kind: 'circleTriple', a: 'p-A', b: 'p-B', c: 'p-C' } })
+  const ev = S2.evaluateScene(sc)
+  Object.keys(ev.errors).length === 0
+    ? ok('هر سه عنصر تازه بدون خطا حل می‌شوند')
+    : bad(`خطا: ${JSON.stringify(ev.errors)}`)
+  const H = ev.points['p-H']
+  H && Math.abs(H.at.x) < 1e-9 && Math.abs(H.at.y) < 1e-9
+    ? ok('مرکز ارتفاع‌های مثلث قائم‌الزاویه روی رأس قائمه می‌افتد')
+    : bad(`H: ${H && JSON.stringify(H.at)}`)
+  const F = ev.points['p-F']
+  F && Math.abs(F.at.x - Math.SQRT1_2) < 1e-6 && Math.abs(F.at.y - Math.SQRT1_2) < 1e-6
+    ? ok('نیمساز زاویهٔ ۹۰ درجه، نقطهٔ (√½، √½) می‌دهد')
+    : bad(`F: ${F && JSON.stringify(F.at)}`)
+  const circ = ev.objects.find((o) => o.id === 'c-1')
+  circ && Math.abs(circ.raw - 2.5) < 1e-9 ? ok('دایرهٔ محیطی ۳-۴-۵ شعاع ۲٫۵ دارد') : bad('circleTriple raw')
 }
 
 await server.close()
