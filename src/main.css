@@ -1,0 +1,6 @@
+@import './tokens/tokens.css';
+@import '@fontsource-variable/vazirmatn/index.css';
+@import './tokens/base.css';
+@import './components/ui.css';
+@import './layout/shell.css';
+@import './pages/pages.css';

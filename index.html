@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ریاضی‌یار نهم</title>
+    <meta name="description" content="ریاضی‌یار نهم — سامانهٔ آموزش، تمرین و تشخیص نقطهٔ ضعف ریاضی پایهٔ نهم" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b0f16" media="(prefers-color-scheme: dark)" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%234f46e5'/%3E%3Cpath d='M16 7 L25.5 24.5 H6.5 Z' fill='none' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='18.5' r='3.2' fill='none' stroke='%2314b8a6' stroke-width='1.8'/%3E%3C/svg%3E"
+    />
+    <script>
+      // جلوگیری از پرش رنگ هنگام بارگذاری: پوسته پیش از رندر اعمال می‌شود.
+      try {
+        var p = JSON.parse(localStorage.getItem('ryn:prefs:v1') || '{}')
+        var t = p.theme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+        document.documentElement.dataset.theme = t
+        document.documentElement.style.colorScheme = t
+        if (p.motion === 'reduced') document.documentElement.dataset.motion = 'reduced'
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      <div style="padding: 2rem; font-family: system-ui; text-align: center; line-height: 1.9">
+        این برنامه برای کار به جاوااسکریپت نیاز دارد. لطفاً جاوااسکریپت را در مرورگر روشن کنید.
+      </div>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
