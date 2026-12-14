@@ -1,0 +1,221 @@
+/* ═══════════════════════ چیدمان دوستونی ═══════════════════════ */
+.notes-layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 360px) 1fr;
+  gap: var(--sp-4);
+  align-items: start;
+}
+
+/* ═══════════════════════ ستون فهرست ═══════════════════════ */
+.notes-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border: var(--bw-1) solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  position: sticky;
+  top: calc(var(--header-h) + var(--sp-3));
+}
+.notes-filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.notes-filters .field {
+  margin-bottom: 0;
+}
+.notes-filters__row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--sp-2);
+  align-items: end;
+}
+.notes-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  max-height: 110px;
+  overflow-y: auto;
+}
+.chip--tag {
+  font-size: var(--fs-xs);
+}
+.chip__count {
+  opacity: 0.7;
+  font-size: 0.9em;
+}
+.notes-count {
+  margin: 0;
+  padding-top: var(--sp-2);
+  border-top: var(--bw-1) dashed var(--border);
+}
+.notes-empty-filter {
+  margin: 0;
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--surface-sunken);
+}
+.link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: inherit;
+  color: var(--brand-600);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* ═══════════════════════ فهرست نکته‌ها ═══════════════════════ */
+.notes-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  max-height: 46vh;
+  overflow-y: auto;
+}
+.notes-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  width: 100%;
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--bw-1) solid transparent;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+}
+.notes-item:hover {
+  background: var(--surface-sunken);
+}
+.notes-item--active {
+  background: var(--brand-50);
+  border-color: var(--brand-200);
+}
+.notes-item__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+.notes-item__title {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.notes-item__star {
+  color: var(--warn);
+  flex-shrink: 0;
+}
+.notes-item__preview {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.notes-item__meta {
+  font-size: var(--fs-xs);
+  color: var(--border-strong);
+}
+
+/* ═══════════════════════ پشتیبان‌گیری ═══════════════════════ */
+.notes-io {
+  display: flex;
+  gap: var(--sp-1);
+  flex-wrap: wrap;
+  padding-top: var(--sp-2);
+  border-top: var(--bw-1) solid var(--border);
+}
+.notes-msg {
+  margin: 0;
+  padding: var(--sp-2);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+}
+.notes-msg--ok {
+  background: var(--ok-bg);
+  color: var(--ok-fg);
+}
+.notes-msg--bad {
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+}
+
+/* ═══════════════════════ ویرایشگر ═══════════════════════ */
+.notes-main {
+  min-width: 0;
+}
+.notes-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-10) var(--sp-4);
+  text-align: center;
+}
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.editor__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  padding-bottom: var(--sp-3);
+  margin-bottom: var(--sp-2);
+  border-bottom: var(--bw-1) solid var(--border);
+}
+.editor__save {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  min-width: 84px;
+  text-align: end;
+}
+.editor__save--pending {
+  color: var(--text-muted);
+}
+.editor__save--done {
+  color: var(--ok);
+}
+.editor__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  padding-top: var(--sp-3);
+  margin-top: var(--sp-2);
+  border-top: var(--bw-1) solid var(--border);
+}
+
+/* ═══════════════════════ واکنش‌گرا ═══════════════════════ */
+@media (max-width: 900px) {
+  .notes-layout {
+    grid-template-columns: 1fr;
+  }
+  .notes-side {
+    position: static;
+  }
+  .notes-list {
+    max-height: 34vh;
+  }
+}
