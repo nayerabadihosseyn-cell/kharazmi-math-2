@@ -1,41 +1,42 @@
 import { useMemo, useState } from 'react'
-import { Badge, Breadcrumb, Card, Empty, Tabs } from '../components/Surfaces'
+import { Badge, Breadcrumb, Card, Tabs } from '../components/Surfaces'
 import { Button, ButtonLink } from '../components/Button'
-import { GeoBoard } from '../components/GeoBoard'
-import type { Tool } from '../components/GeoBoard'
-import { TextArea } from '../components/Field'
+import { GeoWorkspace } from '../components/GeoWorkspace'
+import { TextInput } from '../components/Field'
 import { RichText } from '../components/RichText'
 import { toFaDigits } from '../components/Num'
-import { buildPresets, measurements, resolve } from '../lib/geometry'
-import type { Scene } from '../lib/geometry'
-import { parseGeometry } from '../lib/geometryScript'
-import { FigureView } from '../components/Figure'
+import { SCRIPT_PRESETS, runScript } from '../lib/geo/commands'
+import { emptyScene, evaluateScene } from '../lib/geo/scene'
+import type { Scene } from '../lib/geo/scene'
 import { useStored, STORAGE } from '../lib/storage'
 import { STATUS_LABEL } from '../data/modules'
 import './lab.css'
 
 /**
  * ─────────────────── آزمایشگاه ریاضی ───────────────────
- * تختهٔ هندسهٔ پویا: نقطه‌های آزاد را می‌کشی، اجزای وابسته (وسط، ارتفاع،
- * مرکز دایرهٔ محیطی، تصویر تقارن) خودشان به‌روز می‌شوند و اندازه‌ها زنده
- * خوانده می‌شوند. ابزار ترسیم، زوم و پن هم در بوم هست.
+ * کارگاه هندسه با زبان دستور (نقطه، خط، دایره، مخروطی، تابع، تبدیل،
+ * اسلایدر، اندازه‌گیری)، ذخیره و بازکردن فایل شکل، به‌همراه کاوش
+ * مجموعه‌ها و رادیکال.
  *
- * اگر بخواهی شکل را با متن بسازی، «دستور متنی» با همان مفسر بسته و بدون
- * eval کار می‌کند و خروجی‌اش با بازبین شکل‌ها سنجیده می‌شود.
- * ────────────────────────────────────────────────────────
+ * نکتهٔ صادقانه: این کارگاه برای کلاس نهم ساخته شده و عمداً «کل
+ * جئوجبرا» نیست: حل‌گر معادله، جدول داده، سه‌بعدی و اسکریپت‌نویسی
+ * ندارد. محدودیت‌ها در همین صفحه نوشته شده‌اند.
+ * ────────────────────────────────────────────────────
  */
 
-type Tab = 'board' | 'script' | 'sets' | 'radicals'
+type Tab = 'board' | 'sets' | 'radicals'
+
+const STORAGE_FILES = `${STORAGE.lab}:files`
+
+type SavedFile = { name: string; at: string; scene: Scene }
 
 export function Lab() {
   const [tab, setTab] = useState<Tab>('board')
-  const [presets] = useState(() => buildPresets())
 
   const tabs: { id: Tab; label: string }[] = [
-    { id: 'board', label: 'بوم هندسهٔ پویا' },
-    { id: 'script', label: 'دستور متنی' },
+    { id: 'board', label: 'کارگاه هندسه' },
     { id: 'sets', label: 'کاوش مجموعه‌ها' },
-    { id: 'radicals', label: 'رادیکال' },
+    { id: 'radicals', label: 'رادیکال و اعشار' },
   ]
 
   return (
@@ -43,11 +44,10 @@ export function Lab() {
       <Breadcrumb items={[{ label: 'خانه', to: '/' }, { label: 'آزمایشگاه' }]} />
       <div className="page-head">
         <div>
-          <h1>آزمایشگاه ریاضی</h1>
+          <h1>آزمایشگاه هندسه</h1>
           <p>
-            شکل را بساز، رأسش را بکش و ببین چه چیزی ثابت می‌ماند. این بوم نقطه‌های وابسته را واقعاً محاسبه می‌کند: وسط
-            ضلع، پای ارتفاع، نیمساز، مرکز دایرهٔ محیطی و تصویر تقارن، همه با حرکت دادن رأس دوباره ساخته می‌شوند.
-            اندازه‌ها هم زنده‌اند.
+            نقطه بگذار، خط و دایره بساز، وسط و تقاطع و تصویر بگیر، اسلایدر بگذار، تابع رسم کن و اندازه‌ها را زنده ببین.
+            همهٔ اجزا به هم وابسته‌اند: رأس را بکش، بقیه خودشان به‌روز می‌شوند.
           </p>
         </div>
         <Badge tone={STATUS_LABEL.live.tone} icon={STATUS_LABEL.live.icon}>
@@ -56,217 +56,173 @@ export function Lab() {
       </div>
 
       <Tabs tabs={tabs} value={tab} onChange={setTab} label="کارگاه‌های آزمایشگاه" panelId="lab" />
-      {tab === 'board' && <DynamicBoard presets={presets} />}
-      {tab === 'script' && <ScriptLab />}
+      {tab === 'board' && <Board />}
       {tab === 'sets' && <SetLab />}
       {tab === 'radicals' && <RadicalLab />}
     </div>
   )
 }
 
-/* ═══════════════════════ بوم پویا ═══════════════════════ */
+/* ═══════════════════════ کارگاه ═══════════════════════ */
 
-const TOOLS: { id: Tool; label: string; key: string }[] = [
-  { id: 'move', label: 'جابه‌جایی', key: 'V' },
-  { id: 'point', label: 'نقطه', key: 'P' },
-  { id: 'segment', label: 'پاره‌خط', key: 'S' },
-  { id: 'circle', label: 'دایره', key: 'C' },
-  { id: 'angle', label: 'زاویه', key: 'A' },
-  { id: 'label', label: 'برچسب', key: 'L' },
-  { id: 'delete', label: 'حذف', key: 'D' },
-]
+function Board() {
+  const [scene, setScene] = useState<Scene>(() => emptyScene())
+  const [files, setFiles] = useStored<SavedFile[]>(STORAGE_FILES, [])
+  const [name, setName] = useState('')
+  const [openName, setOpenName] = useState<string | null>(null)
+  const ev = useMemo(() => evaluateScene(scene), [scene])
 
-function DynamicBoard({ presets }: { presets: ReturnType<typeof buildPresets> }) {
-  const [activeId, setActiveId] = useState(presets[0]?.id ?? '')
-  const active = presets.find((p) => p.id === activeId) ?? presets[0]
-  const [scene, setScene] = useState<Scene>(active.scene)
-  const [tool, setTool] = useState<Tool>('move')
-  const [grid, setGrid] = useState(true)
-  const [measuresOn, setMeasuresOn] = useState(true)
-
-  const res = useMemo(() => resolve(scene), [scene])
-  const list = useMemo(() => measurements(scene, res), [scene, res])
-
-  function loadPreset(id: string) {
-    const p = presets.find((x) => x.id === id)
-    if (!p) return
-    setActiveId(id)
-    setScene(p.scene)
-    setTool('move')
+  function loadPreset(script: string) {
+    const r = runScript(script, emptyScene())
+    setScene(r.scene)
   }
 
+  function save() {
+    const label = name.trim() || `شکل ${files.length + 1}`
+    const at = new Date().toISOString()
+    setFiles((prev) => [{ name: label, at, scene }, ...prev].slice(0, 12))
+    setName('')
+  }
+
+  function loadFile(f: SavedFile) {
+    setScene(f.scene)
+    setOpenName(f.name)
+  }
+
+  function exportJson() {
+    const blob = new Blob([JSON.stringify({ name: openName ?? 'شکل', scene }, null, 2)], { type: 'application/json' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = `shape-${Date.now()}.json`
+    a.click()
+    URL.revokeObjectURL(a.href)
+  }
+
+  function importJson(file: File) {
+    const reader = new FileReader()
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(String(reader.result)) as { scene?: Scene }
+        if (data.scene?.entities) {
+          setScene(data.scene)
+          setOpenName('فایل وارد‌شده')
+        }
+      } catch {
+        /* فایل نامعتبر: بی‌صدا رد می‌شود تا شکل فعلی از بین نرود */
+      }
+    }
+    reader.readAsText(file)
+  }
+
+  const errors = Object.keys(ev.errors)
+
   return (
-    <div className="lab-board-grid">
-      <Card title="بوم" subtitle={active.note}>
-        <div className="geo-tools" role="toolbar" aria-label="ابزارهای ترسیم">
-          {TOOLS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              className={`chip${tool === t.id ? ' chip--active' : ''}`}
-              aria-pressed={tool === t.id}
-              onClick={() => setTool(t.id)}
-              title={`${t.label} (${t.key})`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+    <div className="stack">
+      <GeoWorkspace scene={scene} onChange={setScene} span={14} />
 
-        <div className="geo-toggles">
-          <label>
-            <input type="checkbox" checked={grid} onChange={(e) => setGrid(e.target.checked)} /> شبکه
-          </label>
-          <label>
-            <input type="checkbox" checked={measuresOn} onChange={(e) => setMeasuresOn(e.target.checked)} /> اندازه‌ها
-          </label>
-          <Button variant="ghost" size="sm" onClick={() => loadPreset(activeId)}>
-            بازگشت به شکل اولیه
-          </Button>
-        </div>
-
-        <GeoBoard scene={scene} onChange={setScene} tool={tool} showGrid={grid} showMeasures={measuresOn} />
-      </Card>
-
-      <div className="stack">
-        <Card title="شکل‌های آماده" subtitle="هر کدام یک مفهوم کتاب را زنده نشان می‌دهد">
-          <ul className="preset-list">
-            {presets.map((p) => (
-              <li key={p.id}>
-                <button
-                  type="button"
-                  className={`preset${p.id === activeId ? ' preset--active' : ''}`}
-                  onClick={() => loadPreset(p.id)}
-                  aria-pressed={p.id === activeId}
-                >
-                  <span className="preset__title">{p.title}</span>
-                  <span className="text-xs text-muted">{p.topic}</span>
-                </button>
-              </li>
+      <div className="lab-grid">
+        <Card title="شکل‌های آماده" subtitle="هر کدام با دستور ساخته می‌شود، پس قابل ویرایش است">
+          <div className="row">
+            {SCRIPT_PRESETS.map((p) => (
+              <button
+                key={p.title}
+                type="button"
+                className="chip"
+                onClick={() => loadPreset(p.script)}
+                title={p.script}
+              >
+                {p.title}
+              </button>
             ))}
-          </ul>
+            <Button variant="ghost" size="sm" onClick={() => setScene(emptyScene())}>
+              بوم خالی
+            </Button>
+          </div>
+          {openName && <p className="text-xs text-muted">باز: {openName}</p>}
         </Card>
 
-        <Card
-          title="اندازه‌های زنده"
-          actions={<Badge tone="info">{toFaDigits(list.length)}</Badge>}
-          subtitle="با هر حرکت، این عددها دوباره حساب می‌شوند"
-        >
-          {list.length === 0 ? (
-            <Empty icon="📐" title="اندازه‌ای برای نمایش نیست">
-              با ابزار پاره‌خط یا دایره یک جزء بساز.
-            </Empty>
+        <Card title="فایل شکل" subtitle="روی همین دستگاه ذخیره می‌شود؛ فایل JSON هم می‌گیری">
+          <div className="row">
+            <TextInput
+              label="نام فایل"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="مثلاً: نیمسازها"
+            />
+            <Button variant="primary" size="sm" onClick={save}>
+              ذخیره
+            </Button>
+            <Button variant="outline" size="sm" onClick={exportJson}>
+              بارگیری JSON
+            </Button>
+          </div>
+          <label className="lab-range" style={{ marginTop: 'var(--sp-2)' }}>
+            <span>بازکردن فایل JSON</span>
+            <input
+              type="file"
+              accept="application/json"
+              className="input"
+              onChange={(e) => {
+                const f = e.target.files?.[0]
+                if (f) importJson(f)
+              }}
+            />
+          </label>
+          {files.length === 0 ? (
+            <p className="text-xs text-muted">هنوز شکلی ذخیره نکرده‌ای.</p>
           ) : (
-            <table className="measure-table">
-              <caption className="sr-only">اندازه‌های شکل</caption>
-              <thead>
-                <tr>
-                  <th scope="col">جزء</th>
-                  <th scope="col">مقدار</th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((m) => (
-                  <tr key={m.id}>
-                    <td>{m.label}</td>
-                    <td className="math">{m.value}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <ul className="gw-list" style={{ maxHeight: '10rem' }}>
+              {files.map((f) => (
+                <li key={`${f.name}-${f.at}`}>
+                  <button type="button" className="gw-item" onClick={() => loadFile(f)}>
+                    <span className="gw-item__dot" aria-hidden="true">
+                      ◻
+                    </span>
+                    <span className="gw-item__label">{f.name}</span>
+                    <span className="gw-item__def">{new Date(f.at).toLocaleDateString('fa-IR')}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
           )}
-          <p className="text-xs text-muted">
-            عددها با حداکثر دو رقم اعشار، به ارقام فارسی. واحد: پیکسل بوم؛ در حالت عادی یک واحد = یک پیکسل.
-          </p>
-        </Card>
-
-        <Card title="چه چیزی را امتحان کنی؟">
-          <ol className="rules-list">
-            <li>در «وسط ضلع و میانه»، رأس A را بکش و ببین زاویه‌ها چطور تغییر می‌کنند و مجموعشان چه می‌شود.</li>
-            <li>در «هم‌نهشتی ض‌ض‌ض»، یک رأس را جابه‌جا کن؛ برابری تیک‌دارها را زیر سؤال ببر.</li>
-            <li>در «قضیهٔ تالس»، گوشهٔ قائمه را بکش؛ ببین زاویهٔ مقابل قطر همیشه ۹۰ درجه می‌ماند.</li>
-            <li>ابزار «دایره» را بردار، مرکز و یک نقطه را بزن، بعد مرکز را بکش.</li>
-          </ol>
         </Card>
       </div>
-    </div>
-  )
-}
-
-/* ═══════════════════════ دستور متنی ═══════════════════════ */
-
-const SCRIPT_SAMPLE = 'مثلث A B C\nوسط B C را D بنام\nپاره خط A D\nعمود از A به B C'
-
-function ScriptLab() {
-  const [script, setScript] = useStored(STORAGE.lab, SCRIPT_SAMPLE)
-  const [help, setHelp] = useState(false)
-  const result = useMemo(() => parseGeometry(script), [script])
-
-  return (
-    <div className="lab-grid">
-      <Card title="متن دستور" subtitle="هر خط یک دستور؛ خط ناشناخته با پیام روشن گزارش می‌شود">
-        <TextArea label="دستور" ltr rows={8} value={script} onChange={(e) => setScript(e.target.value)} />
-        <div className="row">
-          <Button variant="ghost" size="sm" onClick={() => setHelp((v) => !v)} aria-expanded={help}>
-            {help ? 'بستن راهنما' : 'راهنمای دستورها'}
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => setScript(SCRIPT_SAMPLE)}>
-            نمونه
-          </Button>
-        </div>
-        {help && (
-          <ul className="script-help">
-            <li>
-              <code className="math">مثلث A B C</code> — سه رأس
-            </li>
-            <li>
-              <code className="math">چهارضلعی A B C D</code>
-            </li>
-            <li>
-              <code className="math">وسط B C را M بنام</code>
-            </li>
-            <li>
-              <code className="math">عمود از A به B C</code>
-            </li>
-            <li>
-              <code className="math">نیمساز A به B C</code>
-            </li>
-            <li>
-              <code className="math">دایره O با شعاع 80</code>
-            </li>
-            <li>
-              <code className="math">تیک A B</code> — علامت برابری
-            </li>
-            <li>
-              <code className="math">زاویه در A بین B و C</code>
-            </li>
-          </ul>
-        )}
-        <p className="text-xs text-muted">
-          این حالت برای نوشتن سریع شکل است؛ برای کشیدن و تغییر زنده، تب «بوم هندسهٔ پویا» را ببین.
-        </p>
-      </Card>
 
       <Card
-        title="شکل"
+        title="وضعیت شکل"
         actions={
-          <Badge tone={result.errors.length ? 'warn' : 'ok'}>{toFaDigits(result.understood.length)} دستور</Badge>
+          <Badge tone={errors.length ? 'warn' : 'ok'}>
+            {errors.length ? `${toFaDigits(errors.length)} خطا` : 'سالم'}
+          </Badge>
         }
       >
-        {result.figure.shapes.length === 0 ? (
-          <Empty icon="✏️" title="هنوز دستوری اجرا نشده" />
+        {errors.length === 0 ? (
+          <p className="text-sm">
+            همهٔ اجزا ساخته شدند: {toFaDigits(Object.keys(ev.points).length)} نقطه و {toFaDigits(ev.objects.length)} شیء.
+          </p>
         ) : (
-          <FigureView figure={result.figure} />
-        )}
-        {result.errors.length > 0 && (
-          <ul className="script-errors" role="alert">
-            {result.errors.map((e) => (
-              <li key={e.line}>
-                خط {toFaDigits(e.line)}: {e.message}
-              </li>
-            ))}
+          <ul className="rules-list">
+            {errors.map((id) => {
+              const ent = scene.entities.find((e) => e.id === id)
+              return (
+                <li key={id}>
+                  <strong className="math">{ent?.label ?? id}</strong> — {ev.errors[id]}
+                  {ent?.definition && <span className="text-xs text-muted"> ({ent.definition})</span>}
+                </li>
+              )
+            })}
           </ul>
         )}
+        <details className="gw-lib" style={{ maxHeight: 'none' }}>
+          <summary className="text-sm">این کارگاه چه کاری نمی‌کند؟ (محدودیت صریح)</summary>
+          <ul className="rules-list">
+            <li>حل‌گر معادله و بهینه‌سازی ندارد؛ هدف، هندسهٔ کلاس نهم است.</li>
+            <li>سه‌بعدی، جدول داده و رگرسیون ندارد.</li>
+            <li>اسکریپت کاربر اجرا نمی‌شود؛ فقط دستورهای همین فهرست.</li>
+            <li>زبان دستور، قرارداد همین کارگاه است و صددرصد با جئوجبرا یکسان نیست.</li>
+            <li>هیچ داده‌ای به سرور نمی‌رود؛ ذخیره روی همین دستگاه و فایل JSON است.</li>
+          </ul>
+        </details>
       </Card>
     </div>
   )
@@ -342,13 +298,6 @@ function SetLab() {
             </button>
           ))}
         </div>
-        <p className="text-sm text-muted">
-          <span className="math">A</span> = {'{1, …, '}
-          {aMax}
-          {'}'} · <span className="math">B</span> = {'{5, …, '}
-          {bMax + 4}
-          {'}'}
-        </p>
       </Card>
 
       <Card title="نتیجه" subtitle="هر تغییر فوراً در نتیجه دیده می‌شود">
@@ -365,9 +314,7 @@ function SetLab() {
             |{label[mode]}| = {toFaDigits(result.length)}
           </span>
         </p>
-        <p className="text-xs text-muted">
-          رابطهٔ همیشگی: اندازهٔ اجتماع = اندازهٔ A + اندازهٔ B − اندازهٔ اشتراک. با جابه‌جا کردن اسلایدرها خودت امتحان کن.
-        </p>
+        <p className="text-xs text-muted">رابطهٔ همیشگی: اندازهٔ اجتماع = اندازهٔ A + اندازهٔ B − اندازهٔ اشتراک.</p>
       </Card>
     </div>
   )
@@ -424,7 +371,7 @@ function RadicalLab() {
           </span>
         </p>
         <p className="text-sm text-muted">
-          هر مربع کاملی که از زیر رادیکال بیرون بیاید، ضریب بیرون را بزرگ‌تر می‌کند. بررسی:{' '}
+          بررسی:{' '}
           <span className="math">
             ({simplified.outside})² × {simplified.inside} = {simplified.outside ** 2 * simplified.inside}
           </span>

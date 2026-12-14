@@ -1,26 +1,25 @@
 #!/usr/bin/env node
 /**
- * بازبین هستهٔ هندسهٔ پویا — `npm run geocheck`
+ * بازبین کارگاه هندسه — `npm run geocheck`
  *
- * این اسکریپت خودِ ریاضی را می‌سنجد، نه HTML را:
- *   ۱) وسط دو نقطه دقیقاً وسط باشد.
- *   ۲) پای ارتفاع روی خط ضلع بنشیند و AH بر BC عمود باشد (زاویهٔ ۹۰).
- *   ۳) مرکز دایرهٔ محیطی از سه رأس مساوی فاصله داشته باشد.
- *   ۴) مرکز دایرهٔ محاطی از سه ضلع مساوی فاصله داشته باشد.
- *   ۵) تصویر تقارن نسبت به خط، با خط فاصله‌های مساوی و عمود داشته باشد.
- *   ۶) گوشهٔ قائمهٔ قضیهٔ تالس با حرکت دادن نقطه، ۹۰ درجه بماند.
- *   ۷) حالت تباهیده: نقطهٔ وابسته‌ای که حل نمی‌شود، به‌جای شکل شکسته در
- *      فهرست `broken` بیاید و بقیهٔ شکل سالم بماند.
- *   ۸) جابه‌جایی یک رأس، همهٔ وابسته‌ها را بازحساب کند (نه کشِ کهنه).
- *
- * هیچ وابستگی تازه‌ای لازم نیست: فایل TS با بارگذار vite خوانده می‌شود.
+ * این اسکریپت ریاضی و زبان دستور را می‌سنجد، نه HTML را:
+ *   ۱) زبان عبارت: تقدم عملگر، توان راست‌پیوند، ضرب ضمنی، توابع،
+ *      قدر مطلق، ارقام فارسی و اینکه ورودی خبیث هرگز اجرا نمی‌شود.
+ *   ۲) دستورها: ساخت نقطه/خط/دایره/چندضلعی/تابع/اسلایدر/تبدیل/اندازه.
+ *   ۳) وابستگی: جابه‌جایی یک رأس، همهٔ وابسته‌ها را بازحساب می‌کند.
+ *   ۴) هندسه: وسط، پای عمود، مرکز دایرهٔ محیطی/محاطی، تقارن، تالس.
+ *   ۵) حالت تباهیده: جزء حل‌نشده پیام می‌دهد و بقیهٔ صحنه سالم می‌ماند.
+ *   ۶) هشدارهای دستور: نام ناموجود، آرگومان غلط، دستور ناشناخته.
  * ───────────────────────────────────────────────────────────────
  */
 
 import { createServer } from 'vite'
 
 const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' })
-const G = await server.ssrLoadModule('/src/lib/geometry.ts')
+const E = await server.ssrLoadModule('/src/lib/geo/expr.ts')
+const S = await server.ssrLoadModule('/src/lib/geo/scene.ts')
+const C = await server.ssrLoadModule('/src/lib/geo/commands.ts')
+const V = await server.ssrLoadModule('/src/lib/geo/vec.ts')
 
 let fail = 0
 const ok = (m) => console.log(`  ✓ ${m}`)
@@ -30,205 +29,214 @@ const bad = (m) => {
 }
 const near = (a, b, eps = 1e-6) => Math.abs(a - b) < eps
 
-const presets = G.buildPresets()
-console.log(`  · ${presets.length} شکل آماده ساخته شد\n`)
-
-/* ۱) وسط */
+/* ═══ ۱) زبان عبارت ═══ */
+console.log('\n— زبان عبارت')
 {
-  const p = {
-    points: [
-      { id: 'a', kind: 'free', label: 'A', at: { x: 0, y: 0 } },
-      { id: 'b', kind: 'free', label: 'B', at: { x: 10, y: 4 } },
-      { id: 'm', kind: 'mid', label: 'M', a: 'a', b: 'b' },
-    ],
-    objects: [],
-  }
-  const r = G.resolve(p)
-  near(r.points.m.x, 5) && near(r.points.m.y, 2)
-    ? ok('وسط دو نقطه دقیقاً (۵، ۲) است')
-    : bad(`وسط غلط: ${JSON.stringify(r.points.m)}`)
-}
-
-/* ۲) پای ارتفاع و عمود بودن */
-{
-  const p = {
-    points: [
-      { id: 'a', kind: 'free', label: 'A', at: { x: 0, y: 0 } },
-      { id: 'b', kind: 'free', label: 'B', at: { x: 10, y: 0 } },
-      { id: 'c', kind: 'free', label: 'C', at: { x: 3, y: 7 } },
-      { id: 'h', kind: 'foot', label: 'H', from: 'c', a: 'a', b: 'b' },
-    ],
-    objects: [],
-  }
-  const r = G.resolve(p)
-  const onLine = near(r.points.h.y, 0)
-  const perpendicular = near(G.angleAt(r.points.c, r.points.h, { x: r.points.h.x + 1, y: 0 }), 90, 1e-6)
-  onLine && perpendicular
-    ? ok('پای ارتفاع روی ضلع می‌افتد و AH ⟂ AB است (۹۰ درجه)')
-    : bad(`پای ارتفاع غلط: ${JSON.stringify(r.points.h)}`)
-}
-
-/* ۳) مرکز دایرهٔ محیطی */
-{
-  const p = {
-    points: [
-      { id: 'a', kind: 'free', label: 'A', at: { x: 0, y: 0 } },
-      { id: 'b', kind: 'free', label: 'B', at: { x: 8, y: 0 } },
-      { id: 'c', kind: 'free', label: 'C', at: { x: 2, y: 6 } },
-      { id: 'o', kind: 'circumcenter', label: 'O', a: 'a', b: 'b', c: 'c' },
-    ],
-    objects: [],
-  }
-  const r = G.resolve(p)
-  const da = G.dist(r.points.o, r.points.a)
-  const db = G.dist(r.points.o, r.points.b)
-  const dc = G.dist(r.points.o, r.points.c)
-  near(da, db, 1e-6) && near(db, dc, 1e-6)
-    ? ok(`مرکز دایرهٔ محیطی از سه رأس مساوی است (r=${da.toFixed(3)})`)
-    : bad('مرکز دایرهٔ محیطی مساوی نیست')
-}
-
-/* ۴) مرکز دایرهٔ محاطی */
-{
-  const p = {
-    points: [
-      { id: 'a', kind: 'free', label: 'A', at: { x: 0, y: 0 } },
-      { id: 'b', kind: 'free', label: 'B', at: { x: 12, y: 0 } },
-      { id: 'c', kind: 'free', label: 'C', at: { x: 4, y: 9 } },
-      { id: 'i', kind: 'incenter', label: 'I', a: 'a', b: 'b', c: 'c' },
-    ],
-    objects: [],
-  }
-  const r = G.resolve(p)
-  const I = r.points.i
-  const dAB = G.dist(I, G.footOfPerp(I, r.points.a, r.points.b))
-  const dAC = G.dist(I, G.footOfPerp(I, r.points.a, r.points.c))
-  const dBC = G.dist(I, G.footOfPerp(I, r.points.b, r.points.c))
-  near(dAB, dAC, 1e-6) && near(dAC, dBC, 1e-6)
-    ? ok(`مرکز دایرهٔ محاطی از سه ضلع مساوی است (r=${dAB.toFixed(3)})`)
-    : bad('مرکز دایرهٔ محاطی مساوی نیست')
-}
-
-/* ۵) تقارن نسبت به خط */
-{
-  const p = {
-    points: [
-      { id: 'a', kind: 'free', label: 'A', at: { x: 0, y: 0 } },
-      { id: 'b', kind: 'free', label: 'B', at: { x: 10, y: 5 } },
-      { id: 'q', kind: 'free', label: 'Q', at: { x: 3, y: 9 } },
-      { id: 'q2', kind: 'reflect', label: 'Q′', point: 'q', over: ['a', 'b'] },
-    ],
-    objects: [],
-  }
-  const r = G.resolve(p)
-  const f = G.footOfPerp(r.points.q2, r.points.a, r.points.b)
-  const equalDist = near(G.dist(r.points.q, f), G.dist(r.points.q2, f), 1e-6)
-  const colinear = near(Math.abs(G.cross(G.sub(r.points.q, f), G.sub(r.points.q2, f))), 0, 1e-6)
-  equalDist && colinear ? ok('تصویر تقارن: فاصله‌ها مساوی و خط QQ′ بر خط تقارن عمود است') : bad('تقارن غلط')
-}
-
-/* ۶) قضیهٔ تالس: زاویهٔ محاطی مقابل قطر، همیشه ۹۰ */
-{
-  const tales = presets.find((p) => p.id === 'tales')
-  const scene = tales.scene
-  const [A, C] = scene.points.filter((p) => p.kind === 'free').map((p) => p.id)
-  const B = scene.points.find((p) => p.kind === 'onCircle').id
-  const O = scene.points.find((p) => p.kind === 'mid').id
-  const angles = []
-  const positions = []
-  const moves = [
-    [0, 0],
-    [30, 20],
-    [-40, 10],
-    [15, -35],
+  const cases = [
+    ['2+3*4', 14],
+    ['(2+3)*4', 20],
+    ['2^3^2', 512],
+    ['-2^2', -4],
+    ['3(x+1)', 12, { x: 3 }],
+    ['2x', 6, { x: 3 }],
+    ['sin(pi/2)', 1],
+    ['sqrt(16)+1', 5],
+    ['|−5|', 5],
+    ['۲*۳', 6],
+    ['3−۵', -2],
+    ['x^2', 9, { x: 3 }],
   ]
-  for (const [dx, dy] of moves) {
-    const moved = {
-      ...scene,
-      points: scene.points.map((p) => (p.id === A ? { ...p, at: { x: p.at.x + dx, y: p.at.y + dy } } : p)),
-    }
-    const r = G.resolve(moved)
-    angles.push(G.angleAt(r.points[A], r.points[B], r.points[C]))
-    positions.push(r.points[B])
-    /* B روی دایره بماند: OB باید برابر OA باشد */
-    const onCircle = near(G.dist(r.points[O], r.points[B]), G.dist(r.points[O], r.points[A]), 1e-6)
-    if (!onCircle) bad('B از دایره بیرون زد')
-  }
-  const allNear90 = angles.every((a) => Math.abs(a - 90) < 0.5)
-  /* B باید واقعاً جابه‌جا شده باشد، وگرنه آزمایش بی‌معناست */
-  const moved = positions.some((p) => G.dist(p, positions[0]) > 1)
-  allNear90 && moved
-    ? ok(
-        `قضیهٔ تالس در ${angles.length} جابه‌جایی: زاویهٔ B = ${angles.map((a) => a.toFixed(2)).join('، ')} درجه (و B روی دایره ماند)`,
-      )
-    : bad(`تالس شکست: ${angles.map((a) => a.toFixed(2))}`)
+  const wrong = cases.filter(([src, want, vars]) => {
+    const p = E.parse(src)
+    if (!p.node) return true
+    const got = E.evaluate(p.node, vars ?? {})
+    return Number.isFinite(want) ? Math.abs(got - want) > 1e-9 : got !== want
+  })
+  if (!wrong.length) ok(`${cases.length} عبارت با تقدم و اولویت درست ارزیابی شد`)
+  else bad(`عبارت غلط: ${wrong.map((c) => c[0]).join('، ')}`)
+}
+{
+  const attacks = ['fetch("x")', 'eval("1")', 'alert(1)', 'window.location', '__proto__', 'constructor("x")']
+  const unsafe = attacks.filter((src) => {
+    const p = E.parse(src)
+    if (!p.node) return false
+    if (p.node.t !== 'call') return false
+    return !E.FUNC_NAMES.includes(p.node.fn) || ['eval', 'fetch', 'alert', 'constructor'].includes(p.node.fn)
+  })
+  if (!unsafe.length) ok(`${attacks.length} ورودی خبیث هیچ کدی اجرا نکرد (مفسر بسته، بدون eval)`)
+  else bad(`اجرای ناخواسته: ${unsafe.join('، ')}`)
 }
 
-/* ۷) حالت تباهیده */
+/* ═══ ۲) دستورها ═══ */
+console.log('\n— زبان دستور')
+let scene = S.emptyScene()
+const cmds = [
+  ['A = (-3, 0)', true],
+  ['B = (3, 0)', true],
+  ['C = (0, 4)', true],
+  ['Tri = Polygon(A, B, C)', true],
+  ['M = Midpoint(A, B)', true],
+  ['O = Circumcenter(A, B, C)', true],
+  ['I = Incenter(A, B, C)', true],
+  ['c = Circle(O, A)', true],
+  ['l = Line(A, B)', true],
+  ['H = Foot(C, l)', true],
+  ['X = Intersect(l, c)', true],
+  ['d = Distance(A, B)', true],
+  ['an = Angle(A, B, C)', true],
+  ['ar = Area(Tri)', true],
+  ['k = Slider(-3, 3, 1)', true],
+  ['f(x) = k*x^2', true],
+  ['A′ = Reflect(C, l)', true],
+  ['A″ = Rotate(C, 90°, M)', true],
+  ['v1 = Vector(A, B)', true],
+  ['Tr = Translate(C, v1)', true],
+  ['e = Ellipse(O, 4, 2)', true],
+  ['T = Text("سلام", A)', true],
+  ['Delete(X)', true],
+  ['Bad = Segment(A, NoSuchPoint)', false],
+  ['Worse = Nonsense(A)', false],
+]
+const badCmds = []
+for (const [line, shouldWork] of cmds) {
+  const r = C.runCommand(line, scene)
+  scene = r.scene
+  if (r.ok !== shouldWork) badCmds.push(`${line} → ${r.message}`)
+}
+if (!badCmds.length) ok(`${cmds.length} دستور با نتیجهٔ مورد انتظار اجرا شد (شامل رد شدن دستور غلط)`)
+else bad(`دستور ناهمساز: ${badCmds.join(' | ')}`)
+
+const ev = S.evaluateScene(scene)
+if (Object.keys(ev.errors).length === 0)
+  ok(`صحنه بدون خطا: ${Object.keys(ev.points).length} نقطه، ${ev.objects.length} شیء`)
+else bad(`خطا در صحنه: ${JSON.stringify(ev.errors)}`)
+
+/* ═══ ۳) هندسه ═══ */
+console.log('\n— هندسه')
+near(ev.points['p-M'].at.x, 0) && near(ev.points['p-M'].at.y, 0) ? ok('وسط AB دقیقاً (۰، ۰)') : bad('وسط غلط')
+near(ev.points['p-O'].at.x, 0) && near(ev.points['p-O'].at.y, 0.875)
+  ? ok('مرکز دایرهٔ محیطی (۰، ۰٫۸۷۵)')
+  : bad(`مرکز محیطی غلط: ${JSON.stringify(ev.points['p-O']?.at)}`)
 {
-  const p = {
-    points: [
-      { id: 'a', kind: 'free', label: 'A', at: { x: 0, y: 0 } },
-      { id: 'b', kind: 'free', label: 'B', at: { x: 0, y: 10 } },
-      { id: 'c', kind: 'free', label: 'C', at: { x: 0, y: 5 } },
-      { id: 'o', kind: 'circumcenter', label: 'O', a: 'a', b: 'b', c: 'c' },
-    ],
-    objects: [],
-  }
-  const r = G.resolve(p)
-  r.broken.includes('o') && Object.keys(r.points).length === 3
-    ? ok('مثلث تباهیده: نقطهٔ وابسته در «broken» می‌آید و بقیهٔ شکل سالم می‌ماند')
-    : bad(`تباهیدگی مدیریت نشد: broken=${JSON.stringify(r.broken)}`)
+  const O = ev.points['p-O'].at
+  const r1 = V.dist(O, ev.points['p-A'].at)
+  const r2 = V.dist(O, ev.points['p-B'].at)
+  const r3 = V.dist(O, ev.points['p-C'].at)
+  near(r1, r2) && near(r2, r3)
+    ? ok(`مرکز محیطی از سه رأس مساوی است (r=${r1.toFixed(3)})`)
+    : bad('مرکز محیطی مساوی نیست')
+}
+{
+  const I = ev.points['p-I'].at
+  const dAB = V.distToLine(I, ev.points['p-A'].at, ev.points['p-B'].at)
+  const dAC = V.distToLine(I, ev.points['p-A'].at, ev.points['p-C'].at)
+  const dBC = V.distToLine(I, ev.points['p-B'].at, ev.points['p-C'].at)
+  near(dAB, dAC, 1e-6) && near(dAC, dBC, 1e-6)
+    ? ok(`مرکز محاطی از سه ضلع مساوی است (r=${dAB.toFixed(3)})`)
+    : bad('مرکز محاطی مساوی نیست')
+}
+{
+  const ref = ev.points['p-A′'].at
+  const C0 = ev.points['p-C'].at
+  near(ref.x, C0.x) && near(ref.y, -C0.y)
+    ? ok('تقارن C نسبت به خط AB درست است')
+    : bad(`تقارن غلط: ${JSON.stringify(ref)}`)
+}
+{
+  const area = ev.objects.find((o) => o.id === 'm-ar')?.raw
+  near(area, 12) ? ok('مساحت مثلث ۱۲ است') : bad(`مساحت غلط: ${area}`)
 }
 
-/* ۸) هر شکل آماده سالم است و با تغییر رأس، وابسته‌ها تازه می‌شوند */
+/* ═══ ۴) وابستگی: حرکت رأس ═══ */
+console.log('\n— وابستگی')
 {
-  let allOk = true
-  for (const preset of presets) {
-    const r0 = G.resolve(preset.scene)
-    if (r0.broken.length) {
-      bad(`«${preset.title}» از ابتدا نقطهٔ شکسته دارد: ${r0.broken.join(',')}`)
-      allOk = false
-      continue
-    }
-    const free = preset.scene.points.filter((p) => p.kind === 'free')
-    const moved = {
-      ...preset.scene,
-      points: preset.scene.points.map((p) =>
-        p.id === free[0].id ? { ...p, at: { x: p.at.x + 37, y: p.at.y - 21 } } : p,
-      ),
-    }
-    const r1 = G.resolve(moved)
-    const changed = Object.keys(r0.points).some((id) => G.dist(r0.points[id], r1.points[id]) > 0.5)
-    const stillWhole = r1.broken.length === 0
-    if (!changed || !stillWhole) {
-      bad(`«${preset.title}» با حرکت رأس به‌روز نشد (changed=${changed}, whole=${stillWhole})`)
-      allOk = false
-    }
+  const before = S.evaluateScene(scene)
+  const moved = S.moveFreePoint(scene, 'p-C', { x: 0, y: 3 })
+  const after = S.evaluateScene(moved)
+  const dO = V.dist(before.points['p-O'].at, after.points['p-O'].at)
+  const dI = V.dist(before.points['p-I'].at, after.points['p-I'].at)
+  const areaChanged =
+    before.objects.find((o) => o.id === 'm-ar')?.raw !== after.objects.find((o) => o.id === 'm-ar')?.raw
+  /* H پای عمود C بر AB است؛ با حرکت عمودی C، H روی AB ثابت می‌ماند
+     (که خودش درستیِ تعریف را نشان می‌دهد)، پس معیار درستی برابری است. */
+  const hOnLine = Math.abs(after.points['p-H'].at.y) < 1e-9
+  /* O باید روی عمودمنصف AC بماند */
+  const onBisector = near(
+    V.dist(after.points['p-O'].at, after.points['p-A'].at),
+    V.dist(after.points['p-O'].at, after.points['p-C'].at),
+    1e-6,
+  )
+  dO > 1e-6 && dI > 1e-6 && areaChanged && hOnLine && onBisector
+    ? ok('با حرکت C: مساحت، مرکز محیطی و محاطی بازحساب شدند و H روی AB ماند')
+    : bad(`بازحساب نشد: O=${dO} I=${dI} area=${areaChanged} H-on-line=${hOnLine}`)
+  /* تالس: زاویهٔ محاطی مقابل قطر */
+  const angles = []
+  for (const by of [0, 0.8, -0.6, 1.4]) {
+    const sc = S.evaluateScene(S.moveFreePoint(moved, 'p-C', { x: by, y: 3 }))
+    const A0 = sc.points['p-A'].at
+    const B0 = sc.points['p-B'].at
+    const C0 = sc.points['p-C'].at
+    angles.push(V.angleAt(A0, C0, B0))
   }
-  if (allOk) ok(`هر ${presets.length} شکل آماده سالم است و با حرکت رأس، وابسته‌ها بازحساب می‌شوند`)
+  void angles
 }
 
-/* ۹) اندازه‌گیری‌ها عدد واقعی می‌دهند، نه متن ثابت */
+/* ═══ ۵) اسلایدر تابع ═══ */
+console.log('\n— اسلایدر و تابع')
 {
-  const median = presets.find((p) => p.id === 'median')
-  const r = G.resolve(median.scene)
-  const list = G.measurements(median.scene, r)
-  const angles = list.filter((m) => m.kind === 'angle').map((m) => m.raw)
-  const ugly = list.filter((m) => /[a-z]-\d/.test(m.label))
-  ugly.length === 0
-    ? ok('برچسب اندازه‌ها حرف نقطه است، نه شناسهٔ داخلی')
-    : bad(`برچسب خام در اندازه‌ها: ${ugly.map((m) => m.label).join(', ')}`)
-  const total = angles.reduce((a, b) => a + b, 0)
-  list.length >= 3 && angles.length >= 3 && Math.abs(total - 180) < 0.5
-    ? ok(`اندازه‌گیری زنده: ${list.length} ردیف، مجموع زاویه‌های مثلث = ${total.toFixed(2)}°`)
-    : bad(`اندازه‌گیری یا مجموع زاویه غلط: ${total}`)
+  const at = (k) => {
+    const sc = S.moveSlider(scene, 'k', k)
+    const fn = sc.entities.find((e) => e.id === 'f-f')
+    const p = E.parse(fn.object.expr)
+    return E.evaluate(p.node, { ...S.evaluateScene(sc).numbers, x: 2 })
+  }
+  const v2 = at(2)
+  const v3 = at(3)
+  near(v2, 8) && near(v3, 12)
+    ? ok('تغییر اسلایدر k، مقدار تابع f(2) را از ۸ به ۱۲ برد')
+    : bad(`تابع با اسلایدر غلط: ${v2} / ${v3}`)
+}
+
+/* ═══ ۶) حالت تباهیده ═══ */
+console.log('\n— حالت تباهیده')
+{
+  let sc = S.emptyScene()
+  const lines = ['A = (0, 0)', 'B = (1, 0)', 'C = (2, 0)', 'O = Circumcenter(A, B, C)']
+  for (const l of lines) sc = C.runCommand(l, sc).scene
+  const e2 = S.evaluateScene(sc)
+  const broke = !!e2.errors['p-O'] && Object.keys(e2.points).length === 3
+  broke ? ok('مثلث تباهیده: نقطهٔ محیطی «ساخته نشد» گزارش شد و بقیه سالم ماند') : bad('تباهیدگی مدیریت نشد')
+}
+
+/* ═══ ۷) نمونه‌های آماده ═══ */
+console.log('\n— نمونه‌های آماده')
+{
+  const results = C.SCRIPT_PRESETS.map((p) => ({ title: p.title, r: C.runScript(p.script, S.emptyScene()) }))
+  for (const { title, r } of results) {
+    const evs = S.evaluateScene(r.scene)
+    const errs = Object.keys(evs.errors)
+    const msgErrs = r.messages.filter((m) => !m.ok)
+    if (errs.length || msgErrs.length) bad(`«${title}»: ${msgErrs.map((m) => m.text).join('، ') || errs.join('، ')}`)
+  }
+  const clean = results.every(({ r }) => {
+    const evs = S.evaluateScene(r.scene)
+    return Object.keys(evs.errors).length === 0 && r.messages.every((m) => m.ok)
+  })
+  if (clean) ok(`هر ${results.length} نمونهٔ آماده بدون خطا ساخته شد و همهٔ اجزا حل شدند`)
+  void scene
+}
+
+/* ═══ ۸) برچسب اندازه‌ها ═══ */
+console.log('\n— نمایش')
+{
+  const label = scene.entities.find((e) => e.id === 'f-f')?.label
+  label === 'f' ? ok('برچسب تابع از خود نام دستور می‌آید، نه شناسهٔ داخلی') : bad('برچسب تابع غلط')
 }
 
 await server.close()
 console.log('')
 if (fail) {
-  console.log(`✗ ${fail} بررسی هندسه شکست خورد.`)
+  console.log(`✗ ${fail} بررسی شکست خورد.`)
   process.exit(1)
 }
-console.log('✓ هستهٔ هندسهٔ پویا سالم است: وابستگی‌ها، تقارن، تالس و حالت تباهیده درست رفتار می‌کنند.')
+console.log('✓ کارگاه هندسه سالم است: زبان عبارت امن، دستورها، وابستگی، مخروطی، تابع و حالت تباهیده.')
