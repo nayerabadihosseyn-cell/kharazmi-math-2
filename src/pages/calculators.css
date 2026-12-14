@@ -1,0 +1,139 @@
+/* ═══════════════════════ فرم ═══════════════════════ */
+.calc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--grid-min-md), 1fr));
+  gap: var(--sp-3);
+  margin-block: var(--sp-3);
+}
+.calc-grid .field {
+  margin-bottom: 0;
+}
+.calc-hint {
+  margin: 0 0 var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-sm);
+  background: var(--surface-sunken);
+}
+.calc-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-3);
+  border-top: var(--bw-1) solid var(--border);
+}
+
+/* ═══════════════════════ خطا ═══════════════════════ */
+.calc-error {
+  margin-top: var(--sp-4);
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+  border-inline-start: var(--bw-accent) solid var(--danger);
+  font-size: var(--fs-sm);
+}
+
+/* ═══════════════════════ گام‌ها ═══════════════════════ */
+.steps {
+  margin-top: var(--sp-5);
+}
+.steps__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  counter-reset: step;
+}
+.step {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: flex-start;
+  margin: 0;
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--surface-sunken);
+  border: var(--bw-1) solid var(--border);
+}
+.step__n {
+  display: grid;
+  place-items: center;
+  width: var(--box-check);
+  height: var(--box-check);
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--brand-600);
+  color: var(--n-0);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  margin-top: var(--sp-1);
+}
+.step__body {
+  flex: 1;
+  min-width: 0;
+}
+.step__title {
+  margin: 0 0 var(--sp-1);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+}
+.step__detail {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: var(--lh-text);
+  color: var(--text-muted);
+}
+.step__result {
+  display: inline-block;
+  margin: var(--sp-2) 0 0;
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  border: var(--bw-1) solid var(--brand-bd);
+  color: var(--brand-fg);
+  font-family: var(--font-mono);
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-sm);
+}
+
+/* ═══════════════════════ پاسخ نهایی ═══════════════════════ */
+.calc-answer {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  margin: var(--sp-4) 0 0;
+  padding: var(--sp-4);
+  border-radius: var(--r-lg);
+  background: var(--ok-bg);
+  border: var(--bw-2) solid var(--ok-bd);
+}
+.calc-answer__tag {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  color: var(--ok-fg);
+  padding: var(--sp-1) var(--sp-2);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+}
+.calc-answer__value {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-bold);
+  color: var(--ok-fg);
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+@media (max-width: 620px) {
+  .step {
+    padding: var(--sp-2);
+  }
+  .calc-answer__value {
+    font-size: var(--fs-lg);
+  }
+}

@@ -148,10 +148,19 @@ export function Home() {
             </Badge>
           </li>
           <li>
-            <strong>T-105</strong> — دفترچهٔ نکته
+            <strong>T-105</strong> — دفترچهٔ نکته با برچسب و جست‌وجو{' '}
+            <Badge tone="ok" icon="✓">
+              انجام شد
+            </Badge>
           </li>
           <li>
-            <strong>T-106</strong> — محاسبه‌گرهای مرحله‌دار
+            <strong>T-106</strong> — محاسبه‌گرهای مرحله‌دار{' '}
+            <Badge tone="ok" icon="✓">
+              انجام شد
+            </Badge>
+          </li>
+          <li>
+            <strong>مبحث بعدی</strong> — فصل ۲: عددهای حقیقی (در فاز بعد)
           </li>
         </ol>
       </Card>

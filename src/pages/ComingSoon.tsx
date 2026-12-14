@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { Badge, Card } from '../components/Surfaces'
 import { Button, ButtonLink } from '../components/Button'
 
-export type FeatureKey = 'notes' | 'calculators' | 'about'
+export type FeatureKey = 'about'
 
 type FeatureInfo = {
   title: string
@@ -14,22 +14,6 @@ type FeatureInfo = {
 }
 
 export const featurePages: Record<FeatureKey, FeatureInfo> = {
-  notes: {
-    title: 'دفترچهٔ نکته',
-    phase: 'فاز ۱ · تسک T-105',
-    status: 'در فاز بعد',
-    summary: 'نوشتن، دسته‌بندی و جست‌وجوی نکته‌ها — ذخیره روی همین دستگاه.',
-    will: ['افزودن و ویرایش نکته', 'برچسب و جست‌وجو', 'ذخیرهٔ محلی و کارکرد آفلاین'],
-    task: 'T-105',
-  },
-  calculators: {
-    title: 'محاسبه‌گر',
-    phase: 'فاز ۱ · تسک T-106',
-    status: 'در فاز بعد',
-    summary: 'سه محاسبه‌گر با نمایش مراحل حل، نه فقط پاسخ نهایی.',
-    will: ['کسر و درصد', 'معادلهٔ خطی', 'رادیکال', 'مرحله‌به‌مرحله با توضیح مفهوم'],
-    task: 'T-106',
-  },
   about: {
     title: 'درباره و وضعیت',
     phase: 'فاز ۱ · تسک T-107',
