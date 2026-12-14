@@ -945,6 +945,177 @@ console.log('\n— ابزار و دستور تازه')
     : bad(`orthocenter value: ${H && JSON.stringify(H.at)}`)
 }
 
+/* ═══ ۱۵) کارتابل تبدیل، اندازه‌های چسبیده، تایم‌لاین ═══ */
+console.log('\n— کارتابل و تایم‌لاین')
+const DE = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
+{
+  const L = await server.ssrLoadModule('/src/lib/geo/transformlab.ts')
+  const XF = await server.ssrLoadModule('/src/lib/geo/transform.ts')
+  const S7 = await server.ssrLoadModule('/src/lib/geo/scene.ts')
+  const pt = (x, y) => ({ x, y })
+
+  /* ساخت ماتریس از توصیف */
+  const rot = L.affineOf({ kind: 'rotate', from: pt(0, 0), degrees: 90 })
+  const r = XF.applyAffine(rot, pt(1, 0))
+  Math.abs(r.x) < 1e-9 && Math.abs(r.y - 1) < 1e-9 ? ok('کارتابل: دوران ۹۰° درست ساخته می‌شود') : bad('lab rotate')
+  L.affineOf({ kind: 'reflect', from: pt(0, 0), to: pt(0, 0) }) === null
+    ? ok('کارتابل: خط تقارن تباهیده رد می‌شود')
+    : bad('lab degenerate line')
+
+  /* صف و ترکیب */
+  let st = L.labState(S7.emptyScene())
+  L.isEmpty(st) ? ok('صف آغازین خالی است') : bad('empty stack')
+  st = L.pushOp(st, { kind: 'translate', from: pt(2, 0) })
+  st = L.pushOp(st, { kind: 'rotate', from: pt(0, 0), degrees: 90 })
+  const m = L.matrixOf(st)
+  /* اول انتقال (۲،۰) بعد دوران ۹۰° حول مبدأ: (۱،۰) → (۳،۰) → (۰،۳) */
+  const out = XF.applyAffine(m, pt(1, 0))
+  Math.abs(out.x) < 1e-9 && Math.abs(out.y - 3) < 1e-9
+    ? ok('ترکیب صف به ترتیب اعمال می‌شود')
+    : bad(`stack compose: ${JSON.stringify(out)}`)
+
+  const inv = L.toggleInvert(st)
+  const mi = L.matrixOf(inv)
+  const back = XF.applyAffine(mi, out)
+  Math.abs(back.x - 1) < 1e-9 && Math.abs(back.y) < 1e-9 ? ok('وارون صف، اثر را برمی‌گرداند') : bad('invert stack')
+
+  st = L.popOp(st)
+  st.stack.length === 1 ? ok('برداشتن آخرین کارت') : bad('popOp')
+
+  /* گزارش */
+  const rep = L.reportOf(L.pushOp(L.labState(S7.emptyScene()), { kind: 'homothety', from: pt(0, 0), factor: 2 }))
+  rep && !rep.lengthKept && rep.angleKept && !rep.areaKept && Math.abs(rep.scale - 2) < 1e-9
+    ? ok('گزارش تجانس: طول نه، زاویه آری، مساحت نه، مقیاس ۲')
+    : bad(`homothety report: ${JSON.stringify(rep && { l: rep.lengthKept, a: rep.angleKept, s: rep.scale })}`)
+  rep && rep.fixed && Math.abs(rep.fixed.x) < 1e-9 ? ok('مرکز تجانس، نقطهٔ ثابت است') : bad('homothety fixed')
+
+  const repRot = L.reportOf(L.pushOp(L.labState(S7.emptyScene()), { kind: 'rotate', from: pt(0, 0), degrees: 120 }))
+  repRot && repRot.order === 3 ? ok('دوران ۱۲۰° مرتبهٔ ۳ دارد') : bad(`order: ${repRot && repRot.order}`)
+  repRot && repRot.lengthKept && repRot.angleKept && repRot.areaKept
+    ? ok('دوران همه‌چیز را حفظ می‌کند')
+    : bad('rotation report')
+  repRot && repRot.fixed && Math.abs(repRot.fixed.x) < 1e-9 ? ok('مرکز دوران نقطهٔ ثابت است') : bad('rotation fixed')
+
+  const repRef = L.reportOf(L.pushOp(L.labState(S7.emptyScene()), { kind: 'reflect', from: pt(0, 0), to: pt(1, 0) }))
+  repRef && repRef.mirror && repRef.kind === 'reflection' && repRef.order === 2
+    ? ok('تقارن محوری: آینه، مرتبهٔ ۲')
+    : bad('reflect report')
+
+  /* کلون تصویر */
+  const C4 = await server.ssrLoadModule('/src/lib/geo/commands.ts')
+  const base = C4.runScript(
+    ['A = (-2, 0)', 'B = (2, 0)', 'C = (0, 3)', 'g = Polygon(A, B, C)'].join('\n'),
+    S7.emptyScene(),
+  ).scene
+  const cloned = L.imageScene(base, L.affineOf({ kind: 'reflect', from: pt(0, 0), to: pt(1, 0) }))
+  const merged = { ...base, entities: [...base.entities, ...cloned.entities] }
+  merged.entities.length === base.entities.length * 2 && cloned.entities.length === base.entities.length
+    ? ok('کلون تصویر، برای هر شیء یک تصویر می‌سازد')
+    : bad(`imageScene count: ${cloned.entities.length} of ${base.entities.length}`)
+  const evCl = S7.evaluateScene(cloned)
+  Object.keys(evCl.errors).length === 0
+    ? ok('تصویر کلون‌شده بدون خطا حل می‌شود')
+    : bad(`image errors: ${JSON.stringify(evCl.errors)}`)
+  const labels = cloned.entities.map((e) => e.label)
+  labels.some((l) => l.includes('′')) ? ok('برچسب‌های تصویر پسوند ′ دارند') : bad(`labels: ${labels.join(',')}`)
+  const aPrime = Object.values(evCl.points).find((p) => p.label.includes('A'))
+  aPrime && Math.abs(aPrime.at.x - -2) < 1e-9 && Math.abs(aPrime.at.y) < 1e-9
+    ? ok('تصویر A نسبت به محور x روی خودش می‌ماند')
+    : bad(`A′: ${aPrime && JSON.stringify(aPrime.at)}`)
+  const cPrime = Object.values(evCl.points).find((p) => p.label.includes('C'))
+  cPrime && Math.abs(cPrime.at.y - -3) < 1e-9 ? ok('تصویر C به زیر محور آینه می‌شود') : bad('C′ reflect')
+
+  /* تکرار */
+  const steps = L.repeatSteps(base, L.affineOf({ kind: 'rotate', from: pt(0, 0), degrees: 120 }), 3)
+  steps.length === 3 ? ok('تکرار سه‌گامی برمی‌گرداند سه صحنه') : bad('repeatSteps')
+  const a0 = base.entities.find((e) => e.label === 'A').point.at
+  const a3 = steps[2].entities.find((e) => e.label === 'A').point.at
+  DE(a0, a3) < 1e-9 ? ok('سه دوران ۱۲۰°، نقطه را به جای اولش برمی‌گرداند') : bad(`rotate 360: ${JSON.stringify(a3)}`)
+  L.repeatCount(L.labState(base)) === 1 ? ok('صف خالی، مرتبهٔ ۱ دارد') : bad('repeatCount empty')
+}
+
+{
+  const M = await server.ssrLoadModule('/src/lib/geo/measures.ts')
+  const S8 = await server.ssrLoadModule('/src/lib/geo/scene.ts')
+  const C5 = await server.ssrLoadModule('/src/lib/geo/commands.ts')
+  const pt = (x, y) => ({ x, y })
+
+  const sc = C5.runScript(['A = (0, 0)', 'B = (3, 0)', 'd = Distance(A, B)'].join('\n'), S8.emptyScene()).scene
+  const meas = sc.entities.find((e) => e.object?.kind === 'measure')
+  meas ? ok('دستور Distance یک اندازه می‌سازد') : bad('distance measure missing')
+
+  const sc2 = M.setOffset(sc, meas.id, { dx: 0.5, dy: 1.2 })
+  const saved = M.getOffset(sc2, meas.id)
+  saved && saved.dx === 0.5 && saved.dy === 1.2 ? ok('آفست برچسب در صحنه ذخیره می‌شود') : bad('offset roundtrip')
+  M.getOffset(sc, meas.id) === undefined ? ok('صحنهٔ بی‌آفست، undefined می‌دهد') : bad('offset default')
+
+  const sc3 = M.resetOffset(sc2, meas.id)
+  M.getOffset(sc3, meas.id) === undefined ? ok('بازنشانی آفست کار می‌کند') : bad('reset offset')
+
+  const drag = { id: meas.id, startWorld: pt(1, 1), startOffset: { dx: 0.5, dy: 1.2 } }
+  const moved = M.offsetDuringDrag(drag, pt(2, 3))
+  moved.dx === 1.5 && moved.dy === 3.2
+    ? ok('درگ برچسب به اندازهٔ جابه‌جایی موس است')
+    : bad(`drag: ${JSON.stringify(moved)}`)
+
+  M.isDraggableLabel({ object: { kind: 'measure' } }) && !M.isDraggableLabel({ object: { kind: 'segment' } })
+    ? ok('فقط اندازه‌ها برچسب کشیدنی دارند')
+    : bad('isDraggableLabel')
+
+  const out = M.spreadLabels(
+    [
+      { id: 'a', at: pt(0, 0) },
+      { id: 'b', at: pt(0.1, 0.05) },
+    ],
+    0.5,
+  )
+  const ob = out.get('b')
+  ob && (Math.abs(ob.dx) > 0.01 || Math.abs(ob.dy) > 0.01)
+    ? ok('برچسب‌های روی‌هم، از هم فاصله می‌گیرند')
+    : bad('spreadLabels')
+
+  M.describeOffset({ dx: 0, dy: 0 }) === 'جای پیش‌فرض' ? ok('توصیف آفست صفر') : bad('describeOffset')
+  const ev = S8.evaluateScene(sc2)
+  const dObj = ev.objects.find((o) => o.id === meas.id)
+  const anchor = M.anchorOfMeasure(dObj)
+  Math.abs(anchor.x - 1.5) < 1e-9 && Math.abs(anchor.y) < 1e-9
+    ? ok('برچسب فاصله، وسط پاره می‌نشیند')
+    : bad(`anchor: ${JSON.stringify(anchor)}`)
+}
+
+{
+  const T2 = await server.ssrLoadModule('/src/lib/geo/timeline.ts')
+  const S9 = await server.ssrLoadModule('/src/lib/geo/scene.ts')
+
+  T2.STORIES.length >= 3 ? ok(`${T2.STORIES.length} داستان آماده در تایم‌لاین`) : bad('few stories')
+  for (const st of T2.STORIES) {
+    const okAll = st.chapters.every((c) => Object.keys(S9.evaluateScene(c.scene).errors).length === 0)
+    okAll ? ok(`داستان «${st.title}»: همهٔ فصل‌ها بدون خطا`) : bad(`story ${st.id} errors`)
+    const growing = st.chapters.every(
+      (c, i) => i === 0 || c.scene.entities.length >= st.chapters[i - 1].scene.entities.length,
+    )
+    growing ? ok(`داستان «${st.title}»: هر فصل روی فصل قبل ساخته می‌شود`) : bad(`story ${st.id} not cumulative`)
+  }
+
+  T2.looksLikeCommand('A = (1, 2)') && T2.looksLikeCommand('M = Midpoint(A, B)') && T2.looksLikeCommand('Circle(A, 3)')
+    ? ok('تشخیص دستور از توضیح درست است')
+    : bad('looksLikeCommand')
+  !T2.looksLikeCommand('این یک توضیح فارسی است') ? ok('توضیح فارسی، دستور شمرده نمی‌شود') : bad('looksLikeCommand -')
+
+  const st = T2.storyById('euler')
+  const idx = T2.clampChapter(99, st)
+  idx === st.chapters.length - 1 ? ok('فصل از بازه بیرون نمی‌زند') : bad('clampChapter')
+  T2.clampChapter(-5, st) === 0 ? ok('فصل منفی، صفر می‌شود') : bad('clampChapter -')
+  T2.storyToText(st).includes('مرکز جرم') ? ok('خروجی متنی داستان، عنوان و توضیح دارد') : bad('storyToText')
+
+  const fromScript = T2.storyFromScript('دستورهای من', ['A = (0, 0)', 'B = (3, 4)', 's = Segment(A, B)'])
+  fromScript.chapters.length === 3 ? ok('از اسکریپت، سه فصل ساخته می‌شود') : bad('storyFromScript')
+  const last = fromScript.chapters[2]
+  Object.keys(S9.evaluateScene(last.scene).errors).length === 0
+    ? ok('فصل‌های ساخته‌شده سالم‌اند')
+    : bad('storyFromScript eval')
+}
+
 await server.close()
 console.log('')
 if (fail) {

@@ -137,6 +137,8 @@ export type Entity = {
   layer?: number
   /** توضیح ساخت، برای پنال جبر */
   definition?: string
+  /** جابه‌جایی برچسب اندازه نسبت به جای پیش‌فرض (واحد جهان) */
+  labelOffset?: { dx: number; dy: number }
 }
 
 export type Scene = {
@@ -663,7 +665,7 @@ function evalMeasure(
       const b = P(m.b)
       if (!a || !b) return null
       const d = dist(a, b)
-      return { ...base, kind: 'measure', path: [[mid(a, b)]], value: fa(d), raw: d }
+      return { ...base, kind: 'measure', path: [[a, b]], value: fa(d), raw: d }
     }
     case 'angle': {
       const a = P(m.a)
