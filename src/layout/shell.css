@@ -1,0 +1,209 @@
+/* ═════════════════════════════ برند ════════════════════════════ */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.brand__mark {
+  flex-shrink: 0;
+  display: block;
+}
+.brand__text {
+  display: flex;
+  flex-direction: column;
+  line-height: var(--lh-tight);
+  min-width: 0;
+}
+.brand__name {
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-base);
+  color: var(--text);
+  letter-spacing: -0.3px;
+}
+.brand__tag {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+/* ═════════════════════════════ هدر ═════════════════════════════ */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-header);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: saturate(150%) blur(12px);
+  border-bottom: var(--bw-1) solid var(--border);
+}
+.header__inner {
+  height: var(--header-h);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-5);
+}
+.header__brand {
+  text-decoration: none;
+  color: inherit;
+  flex-shrink: 0;
+}
+.header__brand:hover {
+  text-decoration: none;
+}
+.header__nav {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  flex: 1;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.header__nav::-webkit-scrollbar {
+  display: none;
+}
+.navlink {
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease);
+}
+.navlink:hover {
+  color: var(--text);
+  background: var(--surface-sunken);
+  text-decoration: none;
+}
+.navlink--active {
+  color: var(--brand-600);
+  background: var(--brand-50);
+}
+.header__tools {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-shrink: 0;
+}
+.header__burger {
+  display: none;
+}
+
+/* ═══════════════════════ کشوی موبایل ═══════════════════════════ */
+.drawer {
+  position: fixed;
+  inset-inline: 0;
+  top: var(--header-h);
+  bottom: 0;
+  background: var(--surface);
+  border-top: var(--bw-1) solid var(--border);
+  overflow-y: auto;
+  z-index: var(--z-drawer);
+  animation: drawerIn var(--dur-base) var(--ease);
+}
+@keyframes drawerIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+.drawer__inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding-block: var(--sp-4) var(--sp-10);
+}
+.drawer__link {
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  border: var(--bw-1) solid var(--border);
+  color: var(--text);
+  font-weight: var(--fw-semibold);
+  text-decoration: none;
+}
+.drawer__link:hover {
+  text-decoration: none;
+  border-color: var(--brand-200);
+  background: var(--surface-sunken);
+}
+.drawer__link--active {
+  background: var(--brand-50);
+  border-color: var(--brand-200);
+  color: var(--brand-700);
+}
+
+/* ═════════════════════════════ محتوا ═════════════════════════════ */
+.main {
+  min-height: calc(100vh - var(--header-h) - var(--sp-16) * 2.5);
+  padding-block: var(--sp-6) var(--sp-16);
+  outline: none;
+}
+
+/* ═════════════════════════════ فوتر ═════════════════════════════ */
+.footer {
+  border-top: var(--bw-1) solid var(--border);
+  background: var(--surface);
+  padding-block: var(--sp-6);
+}
+.footer__inner {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--sp-4);
+  align-items: start;
+}
+.footer__brand p {
+  margin: var(--sp-1) 0 0;
+}
+.footer__links {
+  display: flex;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+  font-size: var(--fs-sm);
+}
+.footer__links a {
+  color: var(--text-muted);
+}
+.footer__links a:hover {
+  color: var(--brand-600);
+}
+.footer__privacy {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-top: var(--sp-3);
+  border-top: var(--bw-1) solid var(--border);
+}
+
+/* ═══════════════════════════ واکنش‌گرا ════════════════════════ */
+@media (max-width: 1080px) {
+  .header__inner {
+    gap: var(--sp-3);
+  }
+  .navlink {
+    padding: var(--sp-2);
+    font-size: var(--fs-xs);
+  }
+}
+@media (max-width: 900px) {
+  .header__nav {
+    display: none;
+  }
+  .header__burger {
+    display: inline-grid;
+  }
+  .brand__tag {
+    display: none;
+  }
+  .footer__inner {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 480px) {
+  .brand__name {
+    font-size: var(--fs-sm);
+  }
+  .main {
+    padding-block: var(--sp-4) var(--sp-10);
+  }
+}

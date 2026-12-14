@@ -1,0 +1,216 @@
+/**
+ * توکن‌های طراحی — تنها منبع مقادیر بصری پروژه.
+ * ⛔ هیچ کامپوننتی رنگ خام، فاصلهٔ دلبخواه یا اندازهٔ دستی ندارد.
+ */
+
+/* ───────────────────────────── رنگ ───────────────────────────── */
+:root {
+  /* برند — یک رنگ، بدون استثنا */
+  --brand-50: #eef2ff;
+  --brand-100: #e0e7ff;
+  --brand-200: #c7d2fe;
+  --brand-600: #4f46e5;
+  --brand-700: #4338ca;
+
+  /* مکمل — فقط برای تأکید مثبت و پیشرفت */
+  --accent-500: #14b8a6;
+  --accent-600: #0d9488;
+
+  /* کارکردی */
+  --ok: #16a34a;
+  --warn: #d97706;
+  --danger: #e11d48;
+  --info: #0284c7;
+
+  /* خنثی — ۷ سطح */
+  --n-0: #ffffff;
+  --n-50: #f8fafc;
+  --n-100: #f1f5f9;
+  --n-200: #e2e8f0;
+  --n-400: #94a3b8;
+  --n-600: #475569;
+  --n-900: #0f172a;
+
+  /* نقش‌ها — کامپوننت‌ها فقط از این‌ها استفاده می‌کنند */
+  --bg: var(--n-50);
+  --surface: var(--n-0);
+  --surface-sunken: var(--n-100);
+  --text: var(--n-900);
+  --text-muted: var(--n-600);
+  --border: var(--n-200);
+  --border-strong: var(--n-400);
+  --ring: var(--brand-600);
+
+  /* رنگ‌های زمینهٔ ملایم برای نشان‌ها */
+  --ok-bg: #eafaf0;
+  --ok-fg: #14532d;
+  --ok-bd: #bbf0cd;
+  --warn-bg: #fff8ea;
+  --warn-fg: #78350f;
+  --warn-bd: #fde3ae;
+  --danger-bg: #fff1f5;
+  --danger-fg: #9f1239;
+  --danger-bd: #ffc9d8;
+  --info-bg: #eff8ff;
+  --info-fg: #075985;
+  --info-bd: #bae0fd;
+  --brand-bg: var(--brand-50);
+  --brand-fg: var(--brand-700);
+  --brand-bd: var(--brand-200);
+
+  /* ─────────────────────── تایپوگرافی ─────────────────────── */
+  --fs-xs: 13px;
+  --fs-sm: 15px;
+  --fs-base: 17px;
+  --fs-lg: 21px;
+  --fs-xl: 26px;
+  --fs-2xl: 32px;
+  --fs-3xl: 40px;
+
+  --lh-text: 1.9;
+  --lh-tight: 1.4;
+  --lh-heading: 1.4;
+
+  --fw-regular: 400;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+
+  --font: 'Vazirmatn Variable', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
+
+  /* ──────────────────────── فاصله — مضرب ۴ ──────────────── */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-16: 64px;
+
+  /* ─────────────────────── شعاع و سایه ──────────────────── */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 24px;
+  --r-full: 999px;
+
+  --shadow-1: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-2: 0 4px 12px rgba(15, 23, 42, 0.08);
+  --shadow-3: 0 16px 40px rgba(15, 23, 42, 0.12);
+
+  /* ───────────── ضخامت خط، اندازهٔ کنترل و آیکن ───────────── */
+  --bw-1: 1px;
+  --bw-2: 1.5px;
+  --bw-3: 2px;
+  --bw-accent: 4px;
+
+  --ctl-sm: 32px;
+  --ctl-md: 40px;
+  --ctl-lg: 48px;
+  --ctl-input: 42px;
+  --ctl-area: 100px;
+
+  --icon-btn: 38px;
+  --icon-btn-sm: 28px;
+  --box-check: 20px;
+  --avatar: 42px;
+  --glyph: 22px;
+  --glyph-lg: 44px;
+  --bar-h: 9px;
+  --spinner: 15px;
+  --skeleton-title: 22px;
+  --skeleton-card: 120px;
+
+  --modal-sm: 420px;
+  --modal-md: 560px;
+  --modal-lg: 820px;
+  --toast-max: 400px;
+  --grid-min-sm: 190px;
+  --grid-min-md: 240px;
+  --grid-min-lg: 280px;
+
+  --ring-w: 2px;
+  --ring-offset: 2px;
+  --focus-halo: 3px;
+  --backdrop-bg: rgba(9, 12, 20, 0.55);
+
+  /* ──────────────────────── حرکت ────────────────────────── */
+  --dur-fast: 150ms;
+  --dur-base: 220ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* ─────────────────────── چیدمان ───────────────────────── */
+  --header-h: 68px;
+  --content-w: 1200px;
+
+  /* ─────────────────── لایه‌های چیدمان ─────────────────── */
+  --z-header: 40;
+  --z-drawer: 50;
+  --z-backdrop: 60;
+  --z-modal: 70;
+  --z-toast: 80;
+}
+
+/* ───────────────────────── پوستهٔ تیره ───────────────────────── */
+:root[data-theme='dark'] {
+  --n-0: #0d1117;
+  --n-50: #0b0f16;
+  --n-100: #161c26;
+  --n-200: #26303e;
+  --n-400: #64748b;
+  --n-600: #94a3b8;
+  --n-900: #e9eef7;
+
+  --bg: #0b0f16;
+  --surface: #131a24;
+  --surface-sunken: #182130;
+  --text: #e9eef7;
+  --text-muted: #9aa5b8;
+  --border: #26303e;
+  --border-strong: #3b4657;
+
+  --brand-50: #1a2140;
+  --brand-100: #232c55;
+  --brand-200: #2c3766;
+  --brand-600: #818cf8;
+  --brand-700: #a5b4fc;
+
+  --ok-bg: #10261a;
+  --ok-fg: #7ee2a8;
+  --ok-bd: #1c4a2e;
+  --warn-bg: #2b2109;
+  --warn-fg: #fcd88b;
+  --warn-bd: #4d3911;
+  --danger-bg: #2c1119;
+  --danger-fg: #fda4b8;
+  --danger-bd: #4d1a29;
+  --info-bg: #082f49;
+  --info-fg: #7dd3fc;
+  --info-bd: #0c4a6e;
+  --brand-bg: #1a2140;
+  --brand-fg: #c7d2fe;
+  --brand-bd: #2c3766;
+
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 4px 12px rgba(0, 0, 0, 0.45);
+  --shadow-3: 0 16px 40px rgba(0, 0, 0, 0.55);
+}
+
+/* ─────────────── کاهش حرکت (دسترس‌پذیری) ─────────────── */
+:root[data-motion='reduced'] *,
+:root[data-motion='reduced'] *::before,
+:root[data-motion='reduced'] *::after {
+  animation-duration: 1ms !important;
+  transition-duration: 1ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
