@@ -9,6 +9,7 @@ import { ERROR_TAGS } from '../data/types'
 import { TABS as CALC_TABS } from './Calculators'
 import { ButtonLink } from '../components/Button'
 import { Num, faDate, toFaDigits } from '../components/Num'
+import { Reveal3D } from '../components/depth'
 
 /**
  * صفحهٔ خانه — وضعیت صادقانهٔ پروژه، به‌روزشده با هر تسک.
@@ -26,7 +27,7 @@ export function Home() {
   const overall = overallStats(attempts)
   return (
     <div className="stack-lg">
-      <section className="hero">
+      <section className="hero" data-tilt="">
         <div className="hero__content">
           <div className="row">
             <Badge tone="brand">
@@ -81,185 +82,203 @@ export function Home() {
             <circle cx="40" cy="170" r="3.5" fill="var(--brand-600)" />
             <circle cx="220" cy="170" r="3.5" fill="var(--brand-600)" />
           </svg>
+          <div className="cube3d">
+            <span className="cube3d__face cube3d__face--front">√</span>
+            <span className="cube3d__face cube3d__face--back">π</span>
+            <span className="cube3d__face cube3d__face--right">∞</span>
+            <span className="cube3d__face cube3d__face--left">∠</span>
+            <span className="cube3d__face cube3d__face--top">Δ</span>
+            <span className="cube3d__face cube3d__face--bottom">≅</span>
+          </div>
         </div>
       </section>
 
-      <section>
-        <h2>وضعیت فعلی</h2>
-        <div className="grid grid-4">
-          <StatCard icon="📚" value={<Num value={chapters.length} />} label="فصل" hint="هر سه نوشته شده" tone="ok" />
-          <StatCard
-            icon="📐"
-            value={<Num value={allTopics.length} />}
-            label="مبحث درس‌نامه"
-            hint="با نمونه و خودآزمایی"
-            tone="ok"
-          />
-          <StatCard
-            icon="✎"
-            value={<Num value={questions.length} />}
-            label="سؤال تمرین"
-            hint="هر گزینه با دلیل خطا"
-            tone="ok"
-          />
-          <StatCard
-            icon="🧮"
-            value={<Num value={CALC_COUNT} />}
-            label="محاسبه‌گر مرحله‌دار"
-            hint="کسر تا بخش‌پذیری"
-            tone="brand"
-          />
-          <StatCard icon="🏷" value={<Num value={TAG_COUNT} />} label="برچسب خطا" hint="همه در استفاده" />
-          <StatCard icon="🌙" value="۲" label="پوسته" hint="روشن و تیره" />
-        </div>
-      </section>
+      <Reveal3D>
+        <section>
+          <h2>وضعیت فعلی</h2>
+          <div className="grid grid-4">
+            <StatCard icon="📚" value={<Num value={chapters.length} />} label="فصل" hint="هر سه نوشته شده" tone="ok" />
+            <StatCard
+              icon="📐"
+              value={<Num value={allTopics.length} />}
+              label="مبحث درس‌نامه"
+              hint="با نمونه و خودآزمایی"
+              tone="ok"
+            />
+            <StatCard
+              icon="✎"
+              value={<Num value={questions.length} />}
+              label="سؤال تمرین"
+              hint="هر گزینه با دلیل خطا"
+              tone="ok"
+            />
+            <StatCard
+              icon="🧮"
+              value={<Num value={CALC_COUNT} />}
+              label="محاسبه‌گر مرحله‌دار"
+              hint="کسر تا بخش‌پذیری"
+              tone="brand"
+            />
+            <StatCard icon="🏷" value={<Num value={TAG_COUNT} />} label="برچسب خطا" hint="همه در استفاده" />
+            <StatCard icon="🌙" value="۲" label="پوسته" hint="روشن و تیره" />
+          </div>
+        </section>
+      </Reveal3D>
 
-      <div className="grid grid-2">
-        <Card
-          title="تسلط به تفکیک مبحث"
-          subtitle={attempts.length ? 'بر اساس پاسخ‌های ثبت‌شدهٔ تو' : 'هنوز پاسخی ثبت نشده — عدد ساختگی نشان نمی‌دهیم'}
-        >
-          <div className="stack">
-            {stats.map((s) =>
-              s.mastery === null ? (
-                <div key={s.topic} className="mastery">
-                  <div className="mastery__head">
-                    <span className="mastery__topic">{s.label}</span>
-                    <span className="mastery__value">—</span>
+      <Reveal3D>
+        <div className="grid grid-2">
+          <Card
+            title="تسلط به تفکیک مبحث"
+            subtitle={
+              attempts.length ? 'بر اساس پاسخ‌های ثبت‌شدهٔ تو' : 'هنوز پاسخی ثبت نشده — عدد ساختگی نشان نمی‌دهیم'
+            }
+          >
+            <div className="stack">
+              {stats.map((s) =>
+                s.mastery === null ? (
+                  <div key={s.topic} className="mastery">
+                    <div className="mastery__head">
+                      <span className="mastery__topic">{s.label}</span>
+                      <span className="mastery__value">—</span>
+                    </div>
+                    <div className="progress">
+                      <span className="progress__fill" style={{ width: '0%' }} />
+                    </div>
                   </div>
-                  <div className="progress">
-                    <span className="progress__fill" style={{ width: '0%' }} />
-                  </div>
-                </div>
+                ) : (
+                  <MasteryBar key={s.topic} topic={s.label} value={s.mastery} />
+                ),
+              )}
+            </div>
+          </Card>
+          <Card title="پیشرفت کل">
+            <div className="row" style={{ justifyContent: 'center', padding: 'var(--sp-4)' }}>
+              <ProgressRing value={overall.mastery ?? 0} label="تسلط کلی" size={140} />
+            </div>
+            <p className="text-sm text-muted" style={{ margin: 0, textAlign: 'center' }}>
+              {overall.mastery === null ? (
+                'برای دیدن عدد، اول چند سؤال تمرین کن.'
               ) : (
-                <MasteryBar key={s.topic} topic={s.label} value={s.mastery} />
-              ),
-            )}
-          </div>
-        </Card>
-        <Card title="پیشرفت کل">
-          <div className="row" style={{ justifyContent: 'center', padding: 'var(--sp-4)' }}>
-            <ProgressRing value={overall.mastery ?? 0} label="تسلط کلی" size={140} />
-          </div>
-          <p className="text-sm text-muted" style={{ margin: 0, textAlign: 'center' }}>
-            {overall.mastery === null ? (
-              'برای دیدن عدد، اول چند سؤال تمرین کن.'
-            ) : (
-              <>
-                <Num value={overall.correct} /> درست از <Num value={overall.answered} /> پاسخ
-              </>
-            )}
-          </p>
-          <div className="row" style={{ justifyContent: 'center', marginTop: 'var(--sp-3)' }}>
-            <ButtonLink to="/practice" variant="primary" size="sm">
-              تمرین
-            </ButtonLink>
-            <ButtonLink to="/progress" variant="outline" size="sm">
-              پنل پیشرفت
-            </ButtonLink>
-          </div>
-        </Card>
-      </div>
-
-      <Card
-        title="بخش‌های تازهٔ سامانه"
-        subtitle="همه همین حالا کار می‌کنند؛ وضعیت هر کدام در «نقشهٔ سامانه» صریح نوشته شده"
-        actions={
-          <ButtonLink to="/modules" variant="ghost" size="sm">
-            همهٔ بخش‌ها
-          </ButtonLink>
-        }
-      >
-        <div className="grid grid-3">
-          <div className="mag-card">
-            <h3>استودیوی هندسه</h3>
-            <p className="text-sm">
-              بوم تمام‌صفحه، پنل جبر، نوار ابزار و شبکهٔ شطرنجی پویا؛ رسم با ماوس و دستور، با وابستگی کامل اشیا.
+                <>
+                  <Num value={overall.correct} /> درست از <Num value={overall.answered} /> پاسخ
+                </>
+              )}
             </p>
-            <div className="row">
-              <ButtonLink to="/lab/studio" variant="ghost" size="sm">
-                بازکردن استودیو
+            <div className="row" style={{ justifyContent: 'center', marginTop: 'var(--sp-3)' }}>
+              <ButtonLink to="/practice" variant="primary" size="sm">
+                تمرین
               </ButtonLink>
-              <ButtonLink to="/lab" variant="ghost" size="sm">
-                آزمایشگاه
+              <ButtonLink to="/progress" variant="outline" size="sm">
+                پنل پیشرفت
+              </ButtonLink>
+            </div>
+          </Card>
+        </div>
+      </Reveal3D>
+
+      <Reveal3D>
+        <Card
+          title="بخش‌های تازهٔ سامانه"
+          subtitle="همه همین حالا کار می‌کنند؛ وضعیت هر کدام در «نقشهٔ سامانه» صریح نوشته شده"
+          actions={
+            <ButtonLink to="/modules" variant="ghost" size="sm">
+              همهٔ بخش‌ها
+            </ButtonLink>
+          }
+        >
+          <div className="grid grid-3">
+            <div className="mag-card">
+              <h3>استودیوی هندسه</h3>
+              <p className="text-sm">
+                بوم تمام‌صفحه، پنل جبر، نوار ابزار و شبکهٔ شطرنجی پویا؛ رسم با ماوس و دستور، با وابستگی کامل اشیا.
+              </p>
+              <div className="row">
+                <ButtonLink to="/lab/studio" variant="ghost" size="sm">
+                  بازکردن استودیو
+                </ButtonLink>
+                <ButtonLink to="/lab" variant="ghost" size="sm">
+                  آزمایشگاه
+                </ButtonLink>
+              </div>
+            </div>
+            <div className="mag-card">
+              <h3>یار راهنما</h3>
+              <p className="text-sm">اول سرنخ، بعد گام‌ها، بعد جواب — قاعده‌محور و آفلاین.</p>
+              <ButtonLink to="/tutor" variant="ghost" size="sm">
+                پرسیدن
+              </ButtonLink>
+            </div>
+            <div className="mag-card">
+              <h3>بانک سؤال</h3>
+              <p className="text-sm">فیلتر فصل، سطح و برچسب خطا، با پاسخ تشریحی.</p>
+              <ButtonLink to="/bank" variant="ghost" size="sm">
+                جست‌وجو
+              </ButtonLink>
+            </div>
+            <div className="mag-card">
+              <h3>مطالعه و برنامه</h3>
+              <p className="text-sm">تایمر، برنامهٔ هفتگی از مبحث‌های ضعیف واقعی، تقویم.</p>
+              <ButtonLink to="/study" variant="ghost" size="sm">
+                برنامه‌ریزی
+              </ButtonLink>
+            </div>
+            <div className="mag-card">
+              <h3>مجله و تاریخ ریاضیات</h3>
+              <p className="text-sm">مقاله، دانستنی با منبع، و خط زمانی.</p>
+              <ButtonLink to="/magazine" variant="ghost" size="sm">
+                خواندن
+              </ButtonLink>
+            </div>
+            <div className="mag-card">
+              <h3>بازی و لیگ</h3>
+              <p className="text-sm">بازی روی سؤال‌های واقعی بانک، با قاعدهٔ روشن امتیاز.</p>
+              <ButtonLink to="/games" variant="ghost" size="sm">
+                بازی
               </ButtonLink>
             </div>
           </div>
-          <div className="mag-card">
-            <h3>یار راهنما</h3>
-            <p className="text-sm">اول سرنخ، بعد گام‌ها، بعد جواب — قاعده‌محور و آفلاین.</p>
-            <ButtonLink to="/tutor" variant="ghost" size="sm">
-              پرسیدن
-            </ButtonLink>
-          </div>
-          <div className="mag-card">
-            <h3>بانک سؤال</h3>
-            <p className="text-sm">فیلتر فصل، سطح و برچسب خطا، با پاسخ تشریحی.</p>
-            <ButtonLink to="/bank" variant="ghost" size="sm">
-              جست‌وجو
-            </ButtonLink>
-          </div>
-          <div className="mag-card">
-            <h3>مطالعه و برنامه</h3>
-            <p className="text-sm">تایمر، برنامهٔ هفتگی از مبحث‌های ضعیف واقعی، تقویم.</p>
-            <ButtonLink to="/study" variant="ghost" size="sm">
-              برنامه‌ریزی
-            </ButtonLink>
-          </div>
-          <div className="mag-card">
-            <h3>مجله و تاریخ ریاضیات</h3>
-            <p className="text-sm">مقاله، دانستنی با منبع، و خط زمانی.</p>
-            <ButtonLink to="/magazine" variant="ghost" size="sm">
-              خواندن
-            </ButtonLink>
-          </div>
-          <div className="mag-card">
-            <h3>بازی و لیگ</h3>
-            <p className="text-sm">بازی روی سؤال‌های واقعی بانک، با قاعدهٔ روشن امتیاز.</p>
-            <ButtonLink to="/games" variant="ghost" size="sm">
-              بازی
-            </ButtonLink>
-          </div>
-        </div>
-      </Card>
+        </Card>
+      </Reveal3D>
 
-      <Card
-        title="مسیر ساخت"
-        subtitle="هر قدم یا تمام است یا صریحاً ناتمام — چیزی نیمه‌کاره نشان داده نمی‌شود"
-        actions={
-          <Badge tone="ok" icon="✓">
-            {toFaDigits(DONE_STEPS.length)} قدم تمام
-          </Badge>
-        }
-      >
-        <ol style={{ margin: 0 }}>
-          {DONE_STEPS.map((step) => (
-            <li key={step.key}>
-              <strong>{step.title}</strong>{' '}
-              <Badge tone="ok" icon="✓">
-                انجام شد
-              </Badge>
-              <span className="text-xs text-muted"> — {step.note}</span>
-            </li>
-          ))}
-        </ol>
-        {PHASE1_GAPS.length > 0 && (
-          <div style={{ marginTop: 'var(--sp-4)' }}>
-            <h3 className="text-sm">بیرون از فاز ۱</h3>
-            <ul style={{ margin: 0 }}>
-              {PHASE1_GAPS.map((step) => (
-                <li key={step.key}>
-                  <strong>{step.title}</strong>{' '}
-                  <Badge tone="danger" icon="⚑">
-                    در فاز بعد
-                  </Badge>
-                  <span className="text-xs text-muted"> — {step.note}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </Card>
+      <Reveal3D>
+        <Card
+          title="مسیر ساخت"
+          subtitle="هر قدم یا تمام است یا صریحاً ناتمام — چیزی نیمه‌کاره نشان داده نمی‌شود"
+          actions={
+            <Badge tone="ok" icon="✓">
+              {toFaDigits(DONE_STEPS.length)} قدم تمام
+            </Badge>
+          }
+        >
+          <ol style={{ margin: 0 }}>
+            {DONE_STEPS.map((step) => (
+              <li key={step.key}>
+                <strong>{step.title}</strong>{' '}
+                <Badge tone="ok" icon="✓">
+                  انجام شد
+                </Badge>
+                <span className="text-xs text-muted"> — {step.note}</span>
+              </li>
+            ))}
+          </ol>
+          {PHASE1_GAPS.length > 0 && (
+            <div style={{ marginTop: 'var(--sp-4)' }}>
+              <h3 className="text-sm">بیرون از فاز ۱</h3>
+              <ul style={{ margin: 0 }}>
+                {PHASE1_GAPS.map((step) => (
+                  <li key={step.key}>
+                    <strong>{step.title}</strong>{' '}
+                    <Badge tone="danger" icon="⚑">
+                      در فاز بعد
+                    </Badge>
+                    <span className="text-xs text-muted"> — {step.note}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </Card>
+      </Reveal3D>
     </div>
   )
 }

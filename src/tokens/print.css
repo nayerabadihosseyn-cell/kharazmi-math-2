@@ -152,4 +152,22 @@
     background: #fff !important;
     color: #000 !important;
   }
+
+  /* ─── عمق سه‌بعدی روی کاغذ معنا ندارد ───
+     تیلت صفر می‌شود، درخشش اشارهگر پنهان می‌شود و بخش‌هایی که هنوز
+     وارد دید نشده‌اند (reveal) کامل و تخت چاپ می‌شوند. */
+  [data-tilt] {
+    transform: none !important;
+  }
+  [data-tilt]::after {
+    display: none !important;
+  }
+  html.has-depth .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .cube3d {
+    animation: none !important;
+    transform: rotateX(-16deg) rotateY(24deg);
+  }
 }

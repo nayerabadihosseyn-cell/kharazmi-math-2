@@ -2,6 +2,7 @@
 @import '@fontsource-variable/vazirmatn/index.css';
 @import './tokens/base.css';
 @import './components/ui.css';
+@import './components/depth.css';
 @import './layout/shell.css';
 @import './pages/pages.css';
 @import './tokens/print.css';
