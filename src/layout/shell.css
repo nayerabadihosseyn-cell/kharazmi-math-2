@@ -207,3 +207,95 @@
     padding-block: var(--sp-4) var(--sp-10);
   }
 }
+
+/* ═══════════════════════ ناوبری گروهی و جست‌وجو ═══════════════════════ */
+.header__group {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding-inline: var(--sp-2);
+  border-inline-start: var(--bw-1) solid var(--border);
+}
+.header__group:first-child {
+  border-inline-start: 0;
+}
+.header__group-label {
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  opacity: 0.75;
+  white-space: nowrap;
+  padding-inline-end: var(--sp-1);
+}
+.header__nav {
+  gap: 0;
+}
+.drawer__group {
+  display: grid;
+  gap: var(--sp-1);
+  padding-block: var(--sp-2);
+  border-bottom: var(--bw-1) solid var(--border);
+}
+.drawer__group-label {
+  margin: 0;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  color: var(--text-muted);
+  padding-inline: var(--sp-4);
+}
+
+/* جست‌وجوی سراسری */
+.search {
+  position: relative;
+}
+.search__panel {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + var(--sp-2));
+  width: min(22rem, calc(100vw - 2rem));
+  background: var(--surface);
+  border: var(--bw-1) solid var(--border);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-lg, 0 12px 32px rgb(0 0 0 / 18%));
+  padding: var(--sp-2);
+  z-index: calc(var(--z-drawer) + 1);
+}
+.search__input {
+  width: 100%;
+}
+.search__results {
+  margin-top: var(--sp-2);
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.search__head {
+  margin: var(--sp-2) 0 var(--sp-1);
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+.search__row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  width: 100%;
+  text-align: start;
+  padding: var(--sp-2);
+  border: 0;
+  background: transparent;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--fs-sm);
+  color: var(--text);
+}
+.search__row:hover:not(:disabled) {
+  background: var(--surface-sunken);
+}
+.search__row:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+@media (max-width: 1100px) {
+  .header__group-label {
+    display: none;
+  }
+}

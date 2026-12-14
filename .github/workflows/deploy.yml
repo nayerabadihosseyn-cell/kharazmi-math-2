@@ -45,6 +45,10 @@ jobs:
         run: npm run audit
       - name: بازبینی حساب سؤال‌های عددی
         run: npm run mathcheck
+      - name: بازبینی شکل‌های هندسی
+        run: npm run figcheck
+      - name: بازبینی رجیستری ۴۵ ماژول (پیوند، وضعیت، کلید محرمانه)
+        run: npm run modcheck
       - run: npm run build
       - name: بازبینی خروجی آفلاین و چاپ
         run: |

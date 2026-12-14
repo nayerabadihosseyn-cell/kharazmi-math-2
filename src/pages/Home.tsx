@@ -4,6 +4,7 @@ import { questions } from '../data/questions'
 import { allTopics, chapters } from '../data/curriculum'
 import { DONE_STEPS, PHASE1_GAPS } from '../data/status'
 import { latestReview } from '../data/review'
+import { MODULES, statusCounts } from '../data/modules'
 import { ERROR_TAGS } from '../data/types'
 import { TABS as CALC_TABS } from './Calculators'
 import { ButtonLink } from '../components/Button'
@@ -16,6 +17,8 @@ import { Num, faDate, toFaDigits } from '../components/Num'
 /** عددها از داده خوانده می‌شوند، نه نوشتهٔ ثابت، تا هیچ‌وقت از محتوا عقب نمانند. */
 const CALC_COUNT = CALC_TABS.length
 const TAG_COUNT = Object.keys(ERROR_TAGS).length
+const MOD_COUNTS = statusCounts()
+const WORKING_MODULES = MOD_COUNTS.live + MOD_COUNTS.local
 
 export function Home() {
   const { attempts } = useProgress()
@@ -26,12 +29,14 @@ export function Home() {
       <section className="hero">
         <div className="hero__content">
           <div className="row">
-            <Badge tone="brand">فاز ۲ · سه فصل آماده</Badge>
+            <Badge tone="brand">
+              سه فصل آماده · {toFaDigits(WORKING_MODULES)} بخش قابل استفاده از {toFaDigits(MODULES.length)}
+            </Badge>
             <Badge tone="ok" icon="✓">
               {toFaDigits(allTopics.length)} مبحث، {toFaDigits(questions.length)} سؤال، آزمون، دفترچه و محاسبه‌گر
             </Badge>
             <Badge tone="ok" icon="✔">
-              محتوا بازبینی و تأیید شد
+              فصل‌های ۱ و ۲ بازبینی‌شده · فصل ۳ در انتظار بازبینی
             </Badge>
           </div>
           <h1 className="hero__title">
@@ -45,14 +50,14 @@ export function Home() {
             {faDate(new Date(latestReview().date).getTime())} بازبینی و تأیید شده است.
           </p>
           <div className="row">
-            <ButtonLink to="/design" variant="primary" size="lg">
-              دیدن سیستم طراحی
+            <ButtonLink to="/modules" variant="primary" size="lg">
+              نقشهٔ سامانه
             </ButtonLink>
-            <ButtonLink to="/practice" variant="outline" size="lg">
+            <ButtonLink to="/lab" variant="outline" size="lg">
+              آزمایشگاه هندسی
+            </ButtonLink>
+            <ButtonLink to="/practice" variant="ghost" size="lg">
               شروع تمرین
-            </ButtonLink>
-            <ButtonLink to="/exam" variant="ghost" size="lg">
-              آزمون زمان‌دار
             </ButtonLink>
           </div>
         </div>
@@ -152,6 +157,61 @@ export function Home() {
           </div>
         </Card>
       </div>
+
+      <Card
+        title="بخش‌های تازهٔ سامانه"
+        subtitle="همه همین حالا کار می‌کنند؛ وضعیت هر کدام در «نقشهٔ سامانه» صریح نوشته شده"
+        actions={
+          <ButtonLink to="/modules" variant="ghost" size="sm">
+            همهٔ بخش‌ها
+          </ButtonLink>
+        }
+      >
+        <div className="grid grid-3">
+          <div className="mag-card">
+            <h3>آزمایشگاه هندسی</h3>
+            <p className="text-sm">شکل را با متن بخواه؛ بدون eval و با بازبین شکل.</p>
+            <ButtonLink to="/lab" variant="ghost" size="sm">
+              بازکردن
+            </ButtonLink>
+          </div>
+          <div className="mag-card">
+            <h3>یار راهنما</h3>
+            <p className="text-sm">اول سرنخ، بعد گام‌ها، بعد جواب — قاعده‌محور و آفلاین.</p>
+            <ButtonLink to="/tutor" variant="ghost" size="sm">
+              پرسیدن
+            </ButtonLink>
+          </div>
+          <div className="mag-card">
+            <h3>بانک سؤال</h3>
+            <p className="text-sm">فیلتر فصل، سطح و برچسب خطا، با پاسخ تشریحی.</p>
+            <ButtonLink to="/bank" variant="ghost" size="sm">
+              جست‌وجو
+            </ButtonLink>
+          </div>
+          <div className="mag-card">
+            <h3>مطالعه و برنامه</h3>
+            <p className="text-sm">تایمر، برنامهٔ هفتگی از مبحث‌های ضعیف واقعی، تقویم.</p>
+            <ButtonLink to="/study" variant="ghost" size="sm">
+              برنامه‌ریزی
+            </ButtonLink>
+          </div>
+          <div className="mag-card">
+            <h3>مجله و تاریخ ریاضیات</h3>
+            <p className="text-sm">مقاله، دانستنی با منبع، و خط زمانی.</p>
+            <ButtonLink to="/magazine" variant="ghost" size="sm">
+              خواندن
+            </ButtonLink>
+          </div>
+          <div className="mag-card">
+            <h3>بازی و لیگ</h3>
+            <p className="text-sm">بازی روی سؤال‌های واقعی بانک، با قاعدهٔ روشن امتیاز.</p>
+            <ButtonLink to="/games" variant="ghost" size="sm">
+              بازی
+            </ButtonLink>
+          </div>
+        </div>
+      </Card>
 
       <Card
         title="مسیر ساخت"
