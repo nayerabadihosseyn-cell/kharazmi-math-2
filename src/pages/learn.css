@@ -1,0 +1,618 @@
+/* ═══════════════════════ فهرست مبحث‌ها ═══════════════════════ */
+.chapter-note {
+  margin-bottom: var(--sp-4);
+}
+.topic-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.topic-link {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border: var(--bw-1) solid var(--border);
+  border-radius: var(--r-md);
+  color: var(--text);
+  text-decoration: none;
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease);
+}
+.topic-link:hover {
+  text-decoration: none;
+  border-color: var(--brand-200);
+  background: var(--brand-50);
+}
+.topic-link__n {
+  display: grid;
+  place-items: center;
+  width: var(--icon-btn);
+  height: var(--icon-btn);
+  border-radius: var(--r-sm);
+  background: var(--brand-50);
+  color: var(--brand-700);
+  font-weight: var(--fw-bold);
+  flex-shrink: 0;
+}
+.topic-link__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+.topic-link__arrow {
+  color: var(--brand-600);
+  font-weight: var(--fw-bold);
+}
+.topic-link__meta {
+  white-space: nowrap;
+}
+.chapter-empty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  align-items: flex-start;
+  padding: var(--sp-4);
+  border: var(--bw-1) dashed var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-sunken);
+}
+.chapter-empty p {
+  margin: 0;
+}
+
+/* ═══════════════════════ سرصفحهٔ مبحث ═══════════════════════ */
+.topic__head {
+  padding-bottom: var(--sp-5);
+  border-bottom: var(--bw-1) solid var(--border);
+  margin-bottom: var(--sp-5);
+}
+.topic__kicker {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  color: var(--brand-600);
+  margin-bottom: var(--sp-2);
+}
+.topic__title {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-2xl);
+  line-height: var(--lh-tight);
+  letter-spacing: -0.5px;
+}
+.topic__sub {
+  margin: 0 0 var(--sp-4);
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  max-width: 60ch;
+}
+.topic-meta__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+/* ═══════════════════════ هدف‌ها ═══════════════════════ */
+.goals {
+  background: var(--brand-bg);
+  border: var(--bw-1) solid var(--brand-bd);
+  border-radius: var(--r-lg);
+  padding: var(--sp-5);
+  margin-bottom: var(--sp-6);
+}
+.goals__title {
+  margin: 0 0 var(--sp-3);
+  font-size: var(--fs-base);
+  color: var(--brand-fg);
+}
+.goals__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.goals__list li {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: flex-start;
+  font-size: var(--fs-sm);
+  margin: 0;
+}
+.goals__check {
+  color: var(--ok);
+  font-weight: var(--fw-bold);
+  flex-shrink: 0;
+}
+
+/* ═══════════════════════ بخش درس‌نامه ═══════════════════════ */
+.lesson-section {
+  margin-bottom: var(--sp-8);
+}
+.lesson-section__title {
+  font-size: var(--fs-lg);
+  margin: 0 0 var(--sp-3);
+  padding-inline-start: var(--sp-3);
+  border-inline-start: var(--bw-accent) solid var(--brand-600);
+  line-height: var(--lh-tight);
+}
+.lesson-section__lead {
+  margin-bottom: var(--sp-3);
+}
+.lesson__p {
+  font-size: var(--fs-base);
+  line-height: var(--lh-text);
+  margin-bottom: var(--sp-3);
+  max-width: 72ch;
+}
+.lesson__list {
+  max-width: 72ch;
+  font-size: var(--fs-sm);
+  margin-bottom: var(--sp-4);
+}
+.lesson__list li {
+  margin-bottom: var(--sp-2);
+}
+
+/* فرمول نمایشی */
+.lesson__formula {
+  margin: var(--sp-4) 0;
+  padding: var(--sp-4);
+  border: var(--bw-1) solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  text-align: center;
+}
+.lesson__formula .lesson__formula-body {
+  font-size: var(--fs-lg);
+  background: none;
+  padding: 0;
+  display: block;
+  font-weight: var(--fw-semibold);
+}
+.lesson__formula-caption {
+  margin-top: var(--sp-2);
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  line-height: var(--lh-text);
+}
+
+/* یادداشت */
+.lesson__note {
+  border-radius: var(--r-md);
+  padding: var(--sp-4);
+  margin: var(--sp-4) 0;
+  border-inline-start: var(--bw-accent) solid var(--info);
+  background: var(--info-bg);
+}
+.lesson__note--warn {
+  border-inline-start-color: var(--warn);
+  background: var(--warn-bg);
+}
+.lesson__note--tip {
+  border-inline-start-color: var(--ok);
+  background: var(--ok-bg);
+}
+.lesson__note-title {
+  margin: 0 0 var(--sp-1);
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-sm);
+}
+.lesson__note--info .lesson__note-title {
+  color: var(--info-fg);
+}
+.lesson__note--warn .lesson__note-title {
+  color: var(--warn-fg);
+}
+.lesson__note--tip .lesson__note-title {
+  color: var(--ok-fg);
+}
+.lesson__note-text {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: var(--lh-text);
+}
+
+/* ═══════════════════════ نمونهٔ حل‌شده ═══════════════════════ */
+.wexample {
+  border: var(--bw-1) solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  overflow: hidden;
+}
+.wexample__head {
+  padding: var(--sp-4) var(--sp-5);
+  border-bottom: var(--bw-1) solid var(--border);
+  background: var(--surface-sunken);
+}
+.wexample__title {
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-base);
+}
+.wexample__problem {
+  margin: 0;
+  padding: var(--sp-4) var(--sp-5);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-text);
+  border-bottom: var(--bw-1) dashed var(--border);
+}
+.wexample__steps {
+  list-style: none;
+  margin: 0;
+  padding: var(--sp-4) var(--sp-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.wexample__step {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: flex-start;
+  margin: 0;
+}
+.wexample__step-n {
+  display: grid;
+  place-items: center;
+  width: var(--box-check);
+  height: var(--box-check);
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--brand-600);
+  color: var(--n-0);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  margin-top: var(--sp-1);
+}
+.wexample__step-text {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: var(--lh-text);
+}
+.wexample__why {
+  margin: var(--sp-1) 0 0;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  line-height: var(--lh-text);
+}
+.wexample__why-tag,
+.mistake__why-tag {
+  display: inline-block;
+  padding: 0 var(--sp-1);
+  border-radius: var(--r-sm);
+  background: var(--info-bg);
+  color: var(--info-fg);
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-xs);
+}
+.wexample__answer {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: baseline;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: var(--sp-3) var(--sp-5);
+  background: var(--ok-bg);
+  border-top: var(--bw-1) solid var(--ok-bd);
+  font-size: var(--fs-sm);
+}
+.wexample__answer-tag {
+  font-weight: var(--fw-bold);
+  color: var(--ok-fg);
+  font-size: var(--fs-xs);
+  padding: 0 var(--sp-1);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+}
+
+/* ═══════════════════════ خطاهای رایج ═══════════════════════ */
+.mistakes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.mistake {
+  border: var(--bw-1) solid var(--border);
+  border-radius: var(--r-md);
+  padding: var(--sp-4);
+  background: var(--surface);
+}
+.mistake__rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.mistake__row {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: baseline;
+  margin: 0;
+  padding: var(--sp-2);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-sm);
+}
+.mistake__row--wrong {
+  background: var(--danger-bg);
+}
+.mistake__row--right {
+  background: var(--ok-bg);
+}
+.mistake__tag {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.mistake__row--wrong .mistake__tag {
+  color: var(--danger-fg);
+}
+.mistake__row--right .mistake__tag {
+  color: var(--ok-fg);
+}
+.mistake__why {
+  margin: var(--sp-3) 0 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  line-height: var(--lh-text);
+}
+
+/* ═══════════════════════ نمودار ون ═══════════════════════ */
+.venn {
+  margin: var(--sp-4) 0;
+  padding: var(--sp-4);
+  border: var(--bw-1) solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  text-align: center;
+}
+.venn svg {
+  max-width: 320px;
+  width: 100%;
+  height: auto;
+}
+.venn__label {
+  font-size: var(--fs-base);
+  font-weight: var(--fw-bold);
+  fill: var(--text);
+  font-family: var(--font-mono);
+  direction: ltr;
+}
+.venn__item {
+  font-size: var(--fs-base);
+  fill: var(--text);
+  font-family: var(--font);
+}
+.venn__caption {
+  margin-top: var(--sp-2);
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+/* ═══════════════════════ خودآزمایی ═══════════════════════ */
+.selfcheck {
+  border: var(--bw-2) solid var(--brand-bd);
+  border-radius: var(--r-xl);
+  padding: var(--sp-5);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  margin-top: var(--sp-8);
+}
+.selfcheck__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-5);
+  padding-bottom: var(--sp-4);
+  border-bottom: var(--bw-1) solid var(--border);
+}
+.selfcheck__title {
+  margin: 0 0 var(--sp-1);
+  font-size: var(--fs-lg);
+}
+.selfcheck__hint {
+  margin: 0;
+}
+.selfcheck__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+}
+.selfcheck__item {
+  margin: 0;
+}
+.selfcheck__q {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: flex-start;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  margin-bottom: var(--sp-3);
+  line-height: var(--lh-text);
+}
+.selfcheck__n {
+  display: grid;
+  place-items: center;
+  width: var(--box-check);
+  height: var(--box-check);
+  flex-shrink: 0;
+  border-radius: var(--r-sm);
+  background: var(--surface-sunken);
+  font-size: var(--fs-xs);
+  margin-top: var(--sp-1);
+}
+.selfcheck__choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--grid-min-md), 1fr));
+  gap: var(--sp-2);
+}
+.schoice {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border: var(--bw-2) solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  text-align: start;
+  font-size: var(--fs-sm);
+  font-family: inherit;
+  min-height: var(--ctl-lg);
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease);
+}
+.schoice:hover:not(:disabled) {
+  border-color: var(--brand-200);
+  background: var(--brand-50);
+}
+.schoice:disabled {
+  cursor: default;
+}
+.schoice__key {
+  display: grid;
+  place-items: center;
+  width: var(--box-check);
+  height: var(--box-check);
+  border-radius: 50%;
+  background: var(--surface-sunken);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  flex-shrink: 0;
+}
+.schoice__text {
+  flex: 1;
+  min-width: 0;
+}
+.schoice__mark {
+  font-weight: var(--fw-bold);
+}
+.schoice--picked {
+  border-color: var(--brand-600);
+  background: var(--brand-50);
+}
+.schoice--correct {
+  border-color: var(--ok);
+  background: var(--ok-bg);
+}
+.schoice--wrong {
+  border-color: var(--danger);
+  background: var(--danger-bg);
+}
+.selfcheck__explain {
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-sm);
+  line-height: var(--lh-text);
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+}
+.selfcheck__explain--ok {
+  background: var(--ok-bg);
+  color: var(--ok-fg);
+}
+.selfcheck__explain--bad {
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+}
+.selfcheck__summary {
+  margin: var(--sp-5) 0 0;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+}
+.selfcheck__summary--ok {
+  background: var(--ok-bg);
+  color: var(--ok-fg);
+}
+.selfcheck__summary--warn {
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+}
+.selfcheck__summary--danger {
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+}
+.selfcheck__foot {
+  margin-top: var(--sp-3);
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* ═══════════════════════ ناوبری مبحث ═══════════════════════ */
+.topic-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+}
+.topic-nav__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-4);
+  border: var(--bw-1) solid var(--border);
+  border-radius: var(--r-md);
+  color: var(--text);
+  text-decoration: none;
+  background: var(--surface);
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease);
+}
+.topic-nav__item:hover {
+  text-decoration: none;
+  border-color: var(--brand-200);
+  background: var(--brand-50);
+}
+.topic-nav__item--next {
+  text-align: end;
+}
+
+/* ═══════════════════════ واکنش‌گرا ═══════════════════════ */
+@media (max-width: 620px) {
+  .topic__title {
+    font-size: var(--fs-xl);
+  }
+  .lesson__p,
+  .lesson__list {
+    font-size: var(--fs-sm);
+  }
+  .topic-link {
+    grid-template-columns: auto 1fr auto;
+  }
+  .topic-link__meta {
+    display: none;
+  }
+  .topic-nav {
+    grid-template-columns: 1fr;
+  }
+  .wexample__head,
+  .wexample__problem,
+  .wexample__steps,
+  .wexample__answer {
+    padding-inline: var(--sp-4);
+  }
+  .selfcheck {
+    padding: var(--sp-4);
+  }
+  .selfcheck__choices {
+    grid-template-columns: 1fr;
+  }
+}

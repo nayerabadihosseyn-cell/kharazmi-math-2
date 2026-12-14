@@ -13,7 +13,9 @@ export function Home() {
         <div className="hero__content">
           <div className="row">
             <Badge tone="brand">فاز ۱ · در حال ساخت</Badge>
-            <Badge>سیستم طراحی آماده است</Badge>
+            <Badge tone="ok" icon="✓">
+              درس‌نامهٔ فصل ۱ آماده است
+            </Badge>
           </div>
           <h1 className="hero__title">
             بشناس کجا را <span className="hero__accent">نمی‌فهمی</span>
@@ -27,7 +29,7 @@ export function Home() {
               دیدن سیستم طراحی
             </ButtonLink>
             <ButtonLink to="/learn" variant="outline" size="lg">
-              آموزش (به‌زودی)
+              شروع درس‌نامهٔ فصل ۱
             </ButtonLink>
           </div>
         </div>
@@ -56,7 +58,7 @@ export function Home() {
         <div className="grid grid-4">
           <StatCard icon="🎨" value={<Num value={16} />} label="کامپوننت پایه" hint="با همهٔ حالت‌ها" />
           <StatCard icon="📐" value={<Num value={9} />} label="توکن طراحی" hint="رنگ، فاصله، نوع" tone="ok" />
-          <StatCard icon="📄" value={<Num value={7} />} label="صفحهٔ پوسته" hint="بدون پیوند شکسته" tone="warn" />
+          <StatCard icon="📚" value={<Num value={3} />} label="مبحث درس‌نامه" hint="با خودآزمایی" tone="warn" />
           <StatCard icon="🌙" value="۲" label="پوسته" hint="روشن و تیره" />
         </div>
       </section>
@@ -79,7 +81,11 @@ export function Home() {
       <Card title="قدم بعدی پروژه">
         <ol style={{ margin: 0 }}>
           <li>
-            <strong>T-102</strong> — درس‌نامهٔ فصل ۱ و ۲ (۷ مبحث)
+            <strong>T-102</strong> — درس‌نامهٔ فصل ۱{' '}
+            <Badge tone="ok" icon="✓">
+              انجام شد
+            </Badge>{' '}
+            (۳ مبحث) · فصل ۲ و مبحث چهارم در ادامه
           </li>
           <li>
             <strong>T-103</strong> — ۳۰ سؤال با برچسب خطا و پنل پیشرفت
