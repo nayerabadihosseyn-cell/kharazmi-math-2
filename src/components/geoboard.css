@@ -1,0 +1,187 @@
+/* ═══════════════════════ بوم هندسهٔ پویا ═══════════════════════ */
+.geo {
+  display: grid;
+  gap: var(--sp-2);
+}
+.geo__svg {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 620 / 440;
+  background: var(--surface);
+  border: var(--bw-1) solid var(--border);
+  border-radius: var(--r-md);
+  touch-action: none;
+  cursor: default;
+  display: block;
+}
+.geo__svg--point,
+.geo__svg--segment,
+.geo__svg--circle,
+.geo__svg--angle,
+.geo__svg--label,
+.geo__svg--delete {
+  cursor: crosshair;
+}
+.geo__svg--pan {
+  cursor: grab;
+}
+.geo__svg:focus-visible {
+  outline: var(--bw-2) solid var(--brand-500);
+  outline-offset: 2px;
+}
+
+.geo-grid {
+  stroke: var(--border);
+  stroke-width: 0.5;
+  opacity: 0.5;
+}
+.geo-dot {
+  fill: var(--text-muted);
+  opacity: 0.28;
+}
+
+.geo-line {
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  fill: none;
+}
+.geo-line--thin {
+  stroke-width: 1.5;
+  opacity: 0.8;
+}
+.geo-poly {
+  fill: var(--brand-50);
+  fill-opacity: 0.55;
+  stroke-width: 2;
+}
+.geo-circle {
+  fill: none;
+}
+.geo-angle {
+  fill: none;
+  stroke: var(--accent-500);
+  stroke-width: 2;
+}
+.geo-angle--right {
+  stroke: var(--accent-500);
+}
+.geo-tick line {
+  stroke-width: 2;
+}
+.geo-arrow {
+  fill: var(--brand-600);
+}
+
+.geo-point {
+  fill: var(--surface);
+  stroke: var(--brand-600);
+  stroke-width: 2.5;
+  transition: r var(--dur-fast) var(--ease);
+}
+.geo-point--free {
+  fill: var(--brand-600);
+  cursor: grab;
+}
+.geo-point--free:active {
+  cursor: grabbing;
+}
+.geo-point--hot {
+  r: 10;
+  stroke: var(--accent-500);
+  stroke-width: 3;
+}
+.geo-label {
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: var(--fw-bold);
+  fill: var(--text);
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4px;
+  pointer-events: none;
+  user-select: none;
+}
+.geo-objlabel {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  fill: var(--text-muted);
+  pointer-events: none;
+}
+.geo-measure {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  fill: var(--accent-500);
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4px;
+  pointer-events: none;
+  user-select: none;
+}
+.geo-broken {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  fill: var(--danger-fg);
+}
+
+.geo__hint {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: baseline;
+  flex-wrap: wrap;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  background: var(--info-bg);
+  border: var(--bw-1) solid var(--info-bd);
+  border-radius: var(--r-sm);
+  padding: var(--sp-2);
+}
+.geo__hint-tool {
+  font-weight: var(--fw-bold);
+  color: var(--info-fg);
+}
+.geo__footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+.geo__zoom {
+  display: flex;
+  gap: var(--sp-1);
+}
+.geo__scale {
+  margin: 0;
+}
+.geo__a11y {
+  border-top: var(--bw-1) dashed var(--border);
+  padding-top: var(--sp-2);
+}
+.geo__a11y-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+.geo__nudge {
+  min-width: var(--ctl-sm);
+  height: var(--ctl-sm);
+  border: var(--bw-1) solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  font: inherit;
+  font-family: var(--font-mono);
+  cursor: pointer;
+}
+.geo__nudge:focus-visible {
+  outline: var(--bw-2) solid var(--brand-500);
+}
+.geo__broken {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--danger-fg);
+}
+.geo__pending {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--brand-700);
+}

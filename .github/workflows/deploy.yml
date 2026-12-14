@@ -47,6 +47,8 @@ jobs:
         run: npm run mathcheck
       - name: بازبینی شکل‌های هندسی
         run: npm run figcheck
+      - name: بازبینی هستهٔ هندسهٔ پویا (وابستگی، تقارن، تالس، تباهیدگی)
+        run: npm run geocheck
       - name: بازبینی رجیستری ۴۵ ماژول (پیوند، وضعیت، کلید محرمانه)
         run: npm run modcheck
       - run: npm run build

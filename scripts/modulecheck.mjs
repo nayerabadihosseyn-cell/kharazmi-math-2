@@ -34,7 +34,9 @@ const dupes = ideas.filter((n, i) => ideas.indexOf(n) !== i)
 if (ideas.length === 45 && !missing.length && !dupes.length) {
   ok('هر ۴۵ شماره دقیقاً یک بار ثبت شده است')
 } else {
-  bad(`شماره‌ها ناقص یا تکراری: تعداد=${ideas.length} جاافتاده=${missing.join(',') || '—'} تکراری=${dupes.join(',') || '—'}`)
+  bad(
+    `شماره‌ها ناقص یا تکراری: تعداد=${ideas.length} جاافتاده=${missing.join(',') || '—'} تکراری=${dupes.join(',') || '—'}`,
+  )
 }
 
 /* ── ۲) وضعیت و نقش ────────────────────────────────────────── */
