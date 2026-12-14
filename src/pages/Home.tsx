@@ -1,4 +1,6 @@
 import { Badge, Card, MasteryBar, ProgressRing, StatCard } from '../components/Surfaces'
+import { topicStats, overallStats, useProgress } from '../lib/progress'
+import { questions } from '../data/questions'
 import { ButtonLink } from '../components/Button'
 import { Num } from '../components/Num'
 
@@ -7,6 +9,9 @@ import { Num } from '../components/Num'
  * فعلاً فقط پوسته و پیام وضعیت را نشان می‌دهد.
  */
 export function Home() {
+  const { attempts } = useProgress()
+  const stats = topicStats(attempts)
+  const overall = overallStats(attempts)
   return (
     <div className="stack-lg">
       <section className="hero">
@@ -14,7 +19,7 @@ export function Home() {
           <div className="row">
             <Badge tone="brand">فاز ۱ · در حال ساخت</Badge>
             <Badge tone="ok" icon="✓">
-              درس‌نامهٔ فصل ۱ آماده است
+              درس‌نامه و تمرین آماده‌اند
             </Badge>
           </div>
           <h1 className="hero__title">
@@ -22,14 +27,14 @@ export function Home() {
           </h1>
           <p className="hero__sub">
             ریاضی‌یار نهم به‌جای دادن نمره، نوع خطای هر پاسخ را تشخیص می‌دهد و می‌گوید قدم بعدی کدام مبحث است. الان
-            می‌توانی درس‌نامهٔ فصل ۱ را بخوانی و خودآزمایی هر مبحث را بزنی؛ سؤال و آزمون در تسک‌های بعدی می‌آیند.
+            درس‌نامه و ۳۰ سؤال تمرین با تحلیل خطا کار می‌کنند؛ آزمون زمان‌دار در تسک بعدی می‌آید.
           </p>
           <div className="row">
             <ButtonLink to="/design" variant="primary" size="lg">
               دیدن سیستم طراحی
             </ButtonLink>
-            <ButtonLink to="/learn" variant="outline" size="lg">
-              شروع درس‌نامهٔ فصل ۱
+            <ButtonLink to="/practice" variant="outline" size="lg">
+              شروع تمرین
             </ButtonLink>
           </div>
         </div>
@@ -59,21 +64,60 @@ export function Home() {
           <StatCard icon="🎨" value={<Num value={16} />} label="کامپوننت پایه" hint="با همهٔ حالت‌ها" />
           <StatCard icon="📐" value={<Num value={9} />} label="توکن طراحی" hint="رنگ، فاصله، نوع" tone="ok" />
           <StatCard icon="📚" value={<Num value={3} />} label="مبحث درس‌نامه" hint="با خودآزمایی" tone="warn" />
+          <StatCard
+            icon="✎"
+            value={<Num value={questions.length} />}
+            label="سؤال تمرین"
+            hint="با برچسب خطا"
+            tone="ok"
+          />
           <StatCard icon="🌙" value="۲" label="پوسته" hint="روشن و تیره" />
         </div>
       </section>
 
       <div className="grid grid-2">
-        <Card title="نمونهٔ سنجش تسلط" subtitle="این کامپوننت در T-103 به دادهٔ واقعی وصل می‌شود">
+        <Card
+          title="تسلط به تفکیک مبحث"
+          subtitle={attempts.length ? 'بر اساس پاسخ‌های ثبت‌شدهٔ تو' : 'هنوز پاسخی ثبت نشده — عدد ساختگی نشان نمی‌دهیم'}
+        >
           <div className="stack">
-            <MasteryBar topic="معرفی مجموعه" value={86} />
-            <MasteryBar topic="زیرمجموعه و اجتماع" value={58} />
-            <MasteryBar topic="اصل شمول" value={21} />
+            {stats.map((s) =>
+              s.mastery === null ? (
+                <div key={s.topic} className="mastery">
+                  <div className="mastery__head">
+                    <span className="mastery__topic">{s.label}</span>
+                    <span className="mastery__value">—</span>
+                  </div>
+                  <div className="progress">
+                    <span className="progress__fill" style={{ width: '0%' }} />
+                  </div>
+                </div>
+              ) : (
+                <MasteryBar key={s.topic} topic={s.label} value={s.mastery} />
+              ),
+            )}
           </div>
         </Card>
-        <Card title="پیشرفت کل" subtitle="نمونه">
+        <Card title="پیشرفت کل">
           <div className="row" style={{ justifyContent: 'center', padding: 'var(--sp-4)' }}>
-            <ProgressRing value={64} label="تسلط کلی" size={140} />
+            <ProgressRing value={overall.mastery ?? 0} label="تسلط کلی" size={140} />
+          </div>
+          <p className="text-sm text-muted" style={{ margin: 0, textAlign: 'center' }}>
+            {overall.mastery === null ? (
+              'برای دیدن عدد، اول چند سؤال تمرین کن.'
+            ) : (
+              <>
+                <Num value={overall.correct} /> درست از <Num value={overall.answered} /> پاسخ
+              </>
+            )}
+          </p>
+          <div className="row" style={{ justifyContent: 'center', marginTop: 'var(--sp-3)' }}>
+            <ButtonLink to="/practice" variant="primary" size="sm">
+              تمرین
+            </ButtonLink>
+            <ButtonLink to="/progress" variant="outline" size="sm">
+              پنل پیشرفت
+            </ButtonLink>
           </div>
         </Card>
       </div>
@@ -88,7 +132,10 @@ export function Home() {
             (۳ مبحث) · فصل ۲ و مبحث چهارم در ادامه
           </li>
           <li>
-            <strong>T-103</strong> — ۳۰ سؤال با برچسب خطا و پنل پیشرفت
+            <strong>T-103</strong> — ۳۰ سؤال با برچسب خطا و پنل پیشرفت{' '}
+            <Badge tone="ok" icon="✓">
+              انجام شد
+            </Badge>
           </li>
           <li>
             <strong>T-104</strong> — موتور آزمون و صفحهٔ تحلیل

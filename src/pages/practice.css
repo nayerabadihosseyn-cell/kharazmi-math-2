@@ -1,0 +1,274 @@
+/* ═══════════════════════ فیلتر مبحث ═══════════════════════ */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.chip {
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--bw-1) solid var(--border);
+  border-radius: var(--r-full);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  cursor: pointer;
+  min-height: var(--ctl-sm);
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+.chip:hover {
+  border-color: var(--brand-200);
+  color: var(--text);
+}
+.chip--active {
+  background: var(--brand-600);
+  border-color: var(--brand-600);
+  color: var(--n-0);
+}
+.chip--active:hover {
+  color: var(--n-0);
+}
+
+/* ═══════════════════════ کارت تمرین ═══════════════════════ */
+.practice__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-3);
+}
+.practice__prompt {
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-text);
+  margin: var(--sp-4) 0;
+}
+.practice__choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-4);
+}
+.pchoice {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: var(--ctl-lg);
+  padding: var(--sp-3);
+  border: var(--bw-2) solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--fs-sm);
+  text-align: start;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease);
+}
+.pchoice:hover:not(:disabled) {
+  border-color: var(--brand-200);
+  background: var(--brand-50);
+}
+.pchoice:disabled {
+  cursor: default;
+}
+.pchoice__key {
+  display: grid;
+  place-items: center;
+  width: var(--box-check);
+  height: var(--box-check);
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--surface-sunken);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+}
+.pchoice__text {
+  flex: 1;
+  min-width: 0;
+}
+.pchoice__mark {
+  font-weight: var(--fw-bold);
+}
+.pchoice--picked {
+  border-color: var(--brand-600);
+  background: var(--brand-50);
+}
+.pchoice--correct {
+  border-color: var(--ok);
+  background: var(--ok-bg);
+}
+.pchoice--wrong {
+  border-color: var(--danger);
+  background: var(--danger-bg);
+}
+
+/* ═══════════════════════ جعبهٔ پاسخ ═══════════════════════ */
+.answer-box {
+  border-radius: var(--r-md);
+  padding: var(--sp-4);
+  border-inline-start: var(--bw-accent) solid var(--info);
+  background: var(--surface-sunken);
+}
+.answer-box--ok {
+  border-inline-start-color: var(--ok);
+  background: var(--ok-bg);
+}
+.answer-box--bad {
+  border-inline-start-color: var(--danger);
+  background: var(--danger-bg);
+}
+.answer-box__title {
+  margin: 0 0 var(--sp-2);
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-sm);
+}
+.answer-box__note,
+.answer-box__hint,
+.answer-box__solution {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-text);
+}
+.answer-box__hint {
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+}
+.answer-box__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  margin-top: var(--sp-3);
+  padding-top: var(--sp-3);
+  border-top: var(--bw-1) solid var(--border);
+}
+.answer-box__learn {
+  font-size: var(--fs-sm);
+}
+.answer-box__end {
+  margin: var(--sp-2) 0 0;
+}
+
+.practice__foot {
+  justify-content: space-between;
+}
+
+/* ═══════════════════════ پنل پیشرفت ═══════════════════════ */
+.progress-topic {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+.progress-topic__meta {
+  margin: 0;
+}
+.next-step {
+  display: flex;
+  gap: var(--sp-4);
+  align-items: center;
+  flex-wrap: wrap;
+}
+.next-step__text {
+  flex: 1;
+  min-width: 160px;
+}
+.next-step__title {
+  margin: 0 0 var(--sp-1);
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-base);
+}
+.error-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.error-item {
+  padding: var(--sp-3);
+  border: var(--bw-1) solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.error-item__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-1);
+}
+.error-item__label {
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-sm);
+}
+.error-item__hint {
+  margin: 0 0 var(--sp-1);
+}
+.error-item__link {
+  font-size: var(--fs-xs);
+}
+.attempt-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.attempt-item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  padding: var(--sp-2);
+  border-bottom: var(--bw-1) dashed var(--border);
+  font-size: var(--fs-sm);
+}
+.attempt-item:last-child {
+  border-bottom: none;
+}
+.attempt-item__mark {
+  font-weight: var(--fw-bold);
+  flex-shrink: 0;
+}
+.attempt-item__mark--ok {
+  color: var(--ok);
+}
+.attempt-item__mark--bad {
+  color: var(--danger);
+}
+.attempt-item__q {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.attempt-item__meta {
+  flex-shrink: 0;
+}
+
+@media (max-width: 620px) {
+  .practice__meta {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .attempt-item__meta {
+    display: none;
+  }
+  .next-step {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

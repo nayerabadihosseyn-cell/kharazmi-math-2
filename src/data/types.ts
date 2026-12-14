@@ -67,3 +67,91 @@ export type Chapter = {
   statusNote: string
   topics: Topic[]
 }
+
+/* ───────────────────── بانک سؤال و تحلیل خطا — T-103 ───────────────────── */
+
+/** چهار مبحثِ فصل ۱ که سؤال‌ها به آن‌ها برچسب می‌خورند. */
+export type TopicId = 'sets-intro' | 'sets-ops' | 'inclusion-exclusion' | 'applied'
+
+/**
+ * خطاهای شناخته‌شده — دقیقاً همان خطاهایی که در درس‌نامهٔ هر مبحث
+ * زیر عنوان «خطاهای رایج» آمده‌اند.
+ */
+export type ErrorTag =
+  | 'confuse-empty-with-zero'
+  | 'member-vs-subset'
+  | 'duplicate-in-union'
+  | 'subtraction-order'
+  | 'no-subtraction-in-inclusion'
+  | 'count-from-wrong-total'
+  | 'universe-not-specified'
+  | 'list-vs-condition'
+  | 'no-error-just-guess'
+
+export const ERROR_TAGS: Record<ErrorTag, { label: string; hint: string; topic: TopicId }> = {
+  'confuse-empty-with-zero': {
+    label: 'اشتباه «تهی» با «صفر»',
+    hint: 'مجموعهٔ {0} یک عضو دارد؛ تهی هیچ عضو ندارد.',
+    topic: 'sets-intro',
+  },
+  'member-vs-subset': {
+    label: 'اشتباه عضویت با زیرمجموعه',
+    hint: '3 ∈ A بین عضو و مجموعه است؛ {3} ⊆ A بین دو مجموعه.',
+    topic: 'sets-ops',
+  },
+  'duplicate-in-union': {
+    label: 'تکرار عضو در اجتماع',
+    hint: 'در یک مجموعه هر عضو یک بار نوشته می‌شود.',
+    topic: 'sets-ops',
+  },
+  'subtraction-order': {
+    label: 'جابه‌جا کردن دو طرف تفاضل',
+    hint: 'A − B با B − A یکی نیست.',
+    topic: 'sets-ops',
+  },
+  'no-subtraction-in-inclusion': {
+    label: 'جا انداختن تفریق اشتراک',
+    hint: '|A ∪ B| = |A| + |B| − |A ∩ B|؛ اشتراک را کم کن.',
+    topic: 'inclusion-exclusion',
+  },
+  'count-from-wrong-total': {
+    label: 'کم‌کردن از تعداد اشتباه',
+    hint: 'کسانی که هیچ‌کدام را ندارند از «کل جمعیت» کم می‌شوند، نه از یک گروه.',
+    topic: 'inclusion-exclusion',
+  },
+  'universe-not-specified': {
+    label: 'مشخص نکردن مجموعهٔ مرجع',
+    hint: 'بدون گفتن «x از کدام مجموعه است»، مجموعه تعریف‌نشده می‌ماند.',
+    topic: 'sets-intro',
+  },
+  'list-vs-condition': {
+    label: 'اشتباه روش فهرست و روش شرط',
+    hint: 'روش فهرست اعضا را می‌نویسد؛ روش شرط قاعده را.',
+    topic: 'sets-intro',
+  },
+  'no-error-just-guess': {
+    label: 'حدس بدون مبنا',
+    hint: 'این پاسخ به یک خطای مشخص وصل نیست؛ یعنی مبحث را باید دوباره بخوانی.',
+    topic: 'applied',
+  },
+}
+
+export type Question = {
+  id: string
+  topic: TopicId
+  /** متن صورت سؤال؛ بخش‌های بین $…$ فرمول‌اند */
+  prompt: string
+  choices: string[]
+  correct: number
+  solution: string
+  /** برای هر گزینهٔ نادرست: برچسب خطا و توضیح اختصاصی */
+  wrongNotes: { tag: ErrorTag; note: string }[]
+  difficulty: 'آسان' | 'متوسط' | 'سخت'
+}
+
+export const TOPIC_LABEL: Record<TopicId, string> = {
+  'sets-intro': 'معرفی مجموعه',
+  'sets-ops': 'زیرمجموعه، اجتماع، اشتراک، تفاضل',
+  'inclusion-exclusion': 'اصل شمول و عدم شمول',
+  applied: 'کاربرد در مسئلهٔ کلامی',
+}
