@@ -1,0 +1,577 @@
+/* ═══════════════════════ بوم ═══════════════════════
+   رنگ‌ها با توکن تعریف می‌شوند تا گیت «رنگ خام در JSX» سالم بماند و
+   پوستهٔ تیره هم درست کار کند. */
+:root {
+  --ggb-blue: #1565c0;
+  --ggb-teal: #00838f;
+  --ggb-gray: #616161;
+  --ggb-red: #c62828;
+  --ggb-green: #2e7d32;
+  --ggb-purple: #6a1b9a;
+  --ggb-orange: #ef6c00;
+  --ggb-grid: #e3e8ef;
+  --ggb-axis: #546e7a;
+  --ggb-sel: #ffb300;
+}
+[data-theme='dark'] {
+  --ggb-blue: #64b5f6;
+  --ggb-teal: #4dd0e1;
+  --ggb-gray: #bdbdbd;
+  --ggb-red: #ef9a9a;
+  --ggb-green: #a5d6a7;
+  --ggb-purple: #ce93d8;
+  --ggb-orange: #ffb74d;
+  --ggb-grid: #2a3441;
+  --ggb-axis: #90a4ae;
+  --ggb-sel: #ffd54f;
+}
+
+.ggb {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: var(--sp-2);
+  align-items: start;
+}
+@media (max-width: 560px) {
+  .ggb {
+    grid-template-columns: 1fr;
+  }
+  .ggb__tools {
+    flex-direction: row !important;
+    overflow-x: auto;
+  }
+}
+.ggb__tools {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  background: var(--surface-sunken);
+  border: var(--bw-1) solid var(--border);
+  border-radius: var(--r-md);
+}
+.ggb__tool {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.ggb__tool:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+.ggb__tool--on {
+  background: var(--ggb-blue);
+  color: #fff;
+  border-color: var(--ggb-blue);
+}
+[data-theme='dark'] .ggb__tool--on {
+  color: #0b1220;
+}
+.ggb__tool:focus-visible {
+  outline: 2px solid var(--ggb-sel);
+  outline-offset: 1px;
+}
+.ggb__stage {
+  position: relative;
+  display: grid;
+}
+.ggb__svg {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 880 / 640;
+  display: block;
+  background: var(--surface);
+  border: var(--bw-1) solid var(--border);
+  border-radius: var(--r-md);
+  touch-action: none;
+  cursor: crosshair;
+  user-select: none;
+}
+.ggb__svg--pan {
+  cursor: grab;
+}
+.ggb__svg:focus-visible {
+  outline: 2px solid var(--ggb-sel);
+  outline-offset: 2px;
+}
+
+.ggb-grid {
+  stroke: var(--ggb-grid);
+  stroke-width: 1;
+}
+.ggb-tick {
+  stroke: var(--ggb-axis);
+  stroke-width: 1;
+}
+.ggb-ticklabel {
+  font-family: var(--font-ui);
+  font-size: 10px;
+  fill: var(--ggb-axis);
+  user-select: none;
+}
+.ggb-axes line {
+  stroke: var(--ggb-axis);
+  stroke-width: 1.4;
+}
+.ggb-axisname {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-style: italic;
+  fill: var(--ggb-axis);
+}
+
+.ggb-stroke {
+  fill: none;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ggb-obj--sel .ggb-stroke {
+  stroke-width: 3.6;
+  filter: drop-shadow(0 0 3px var(--ggb-sel));
+}
+.ggb-arrowfill {
+  fill: var(--ggb-blue);
+}
+.ggb-arrowfill--teal {
+  fill: var(--ggb-teal);
+}
+.ggb-arrowfill--gray {
+  fill: var(--ggb-gray);
+}
+.ggb-arrowfill--orange {
+  fill: var(--ggb-orange);
+}
+.ggb-arrowfill--purple {
+  fill: var(--ggb-purple);
+}
+
+.ggb-dot {
+  fill: var(--surface);
+  stroke-width: 2.4;
+}
+.ggb-dot--free {
+  fill: var(--ggb-blue);
+  cursor: grab;
+}
+.ggb-dot--free:active {
+  cursor: grabbing;
+}
+.ggb-dot--sel {
+  stroke: var(--ggb-sel) !important;
+  stroke-width: 3;
+}
+.ggb-halo {
+  fill: none;
+  stroke: var(--ggb-sel);
+  stroke-width: 2;
+  opacity: 0.9;
+}
+.ggb-label {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: var(--fw-bold);
+  fill: var(--text);
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3.5px;
+  pointer-events: none;
+  user-select: none;
+}
+.ggb-objlabel {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-style: italic;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3px;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0.9;
+}
+.ggb-text {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  fill: var(--text);
+}
+.ggb-measure-text {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: var(--fw-bold);
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3px;
+}
+.ggb-measure-tick {
+  stroke-width: 1.6;
+}
+.ggb-angle {
+  fill: none;
+  stroke-width: 1.6;
+  opacity: 0.85;
+}
+.ggb-snap circle {
+  fill: none;
+  stroke: var(--ggb-sel);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 2;
+}
+.ggb-snap-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  fill: var(--ggb-axis);
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3px;
+}
+
+.ggb__hint {
+  position: absolute;
+  inset-inline: 8px;
+  bottom: 8px;
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border: var(--bw-1) solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 3px var(--sp-2);
+  pointer-events: none;
+}
+.ggb__hint-tool {
+  font-weight: var(--fw-bold);
+  color: var(--text);
+}
+.ggb__hint-picks {
+  color: var(--ggb-blue);
+  font-weight: var(--fw-bold);
+}
+.ggb__zoom {
+  position: absolute;
+  inset-inline-end: 8px;
+  top: 8px;
+  display: grid;
+  gap: 2px;
+}
+.ggb__zoom button {
+  width: 26px;
+  height: 26px;
+  border: var(--bw-1) solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+}
+.ggb__zoom button:hover {
+  background: var(--surface-sunken);
+}
+
+/* ═══════════════════════ چیدمان کارگاه ═══════════════════════ */
+.ggb-wrap {
+  display: grid;
+  gap: var(--sp-3);
+  grid-template-columns: 1fr;
+  align-items: start;
+}
+@media (min-width: 1120px) {
+  .ggb-wrap {
+    grid-template-columns: minmax(0, 1fr) 21rem;
+  }
+}
+.ggb-main {
+  display: grid;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.ggb__toggles {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  font-size: var(--fs-sm);
+}
+.ggb__toggles label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  cursor: pointer;
+}
+.ggb__toggles .btn {
+  margin-inline-start: auto;
+}
+.ggb-side {
+  display: grid;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.ggb-panel {
+  border: var(--bw-1) solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  padding: var(--sp-2);
+}
+.ggb-panel--sel {
+  border-color: var(--ggb-sel);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ggb-sel) 22%, transparent);
+}
+.ggb-panel__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-1);
+}
+.ggb-panel__head h2 {
+  font-size: var(--fs-sm);
+  margin: 0;
+  font-weight: var(--fw-bold);
+}
+.ggb-panel__empty {
+  margin: var(--sp-1) 0;
+  line-height: 1.7;
+}
+.ggb-panel__def {
+  margin: 0 0 var(--sp-1);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  direction: ltr;
+  text-align: left;
+  color: var(--text-muted);
+  word-break: break-word;
+}
+.ggb-panel__coord {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-sm);
+}
+
+/* فهرست اشیا، مثل «پنال جبر» */
+.ggb-algebra {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 19rem;
+  overflow-y: auto;
+}
+.ggb-row {
+  display: grid;
+  grid-template-columns: 1.1rem auto 1fr;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  padding: 3px var(--sp-1);
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: none;
+  font: inherit;
+  font-size: var(--fs-sm);
+  color: var(--text);
+  text-align: start;
+  cursor: pointer;
+}
+.ggb-row:hover {
+  background: var(--surface-sunken);
+}
+.ggb-row--sel {
+  background: color-mix(in srgb, var(--ggb-sel) 16%, transparent);
+  border-color: var(--ggb-sel);
+}
+.ggb-row--err {
+  color: var(--danger-fg);
+}
+.ggb-row__icon {
+  color: var(--ggb-blue);
+  font-size: 11px;
+  text-align: center;
+}
+.ggb-row__name {
+  font-family: var(--font-mono);
+  font-weight: var(--fw-bold);
+}
+.ggb-row__def {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  direction: ltr;
+  text-align: end;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* اسلایدر */
+.ggb-slider {
+  display: grid;
+  gap: 2px;
+  margin-bottom: var(--sp-2);
+  font-size: var(--fs-sm);
+}
+.ggb-slider input[type='range'] {
+  width: 100%;
+  accent-color: var(--ggb-blue);
+}
+.ggb-slider strong {
+  color: var(--ggb-blue);
+  font-variant-numeric: tabular-nums;
+}
+
+/* رنگ و خط */
+.ggb-swatches {
+  display: flex;
+  gap: var(--sp-1);
+  align-items: center;
+  flex-wrap: wrap;
+}
+.ggb-swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  padding: 0;
+}
+.ggb-swatch--brand {
+  background: var(--ggb-blue);
+}
+.ggb-swatch--danger {
+  background: var(--ggb-red);
+}
+.ggb-swatch--ok {
+  background: var(--ggb-green);
+}
+.ggb-swatch--purple {
+  background: var(--ggb-purple);
+}
+.ggb-swatch--orange {
+  background: var(--ggb-orange);
+}
+.ggb-swatch--muted {
+  background: var(--ggb-gray);
+}
+
+/* ورودی دستور */
+.ggb-input {
+  font-family: var(--font-mono);
+  margin-bottom: var(--sp-1);
+}
+.ggb-run {
+  border: var(--bw-1) solid var(--ggb-blue);
+  background: var(--ggb-blue);
+  color: #fff;
+  border-radius: var(--r-sm);
+  padding: 3px var(--sp-3);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+[data-theme='dark'] .ggb-run {
+  color: #0b1220;
+}
+.ggb-mini {
+  border: var(--bw-1) solid var(--border);
+  background: var(--surface-sunken);
+  color: var(--text);
+  border-radius: var(--r-sm);
+  padding: 2px var(--sp-2);
+  font: inherit;
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+.ggb-mini:hover {
+  border-color: var(--ggb-blue);
+  color: var(--ggb-blue);
+}
+.ggb-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+.ggb-log {
+  list-style: none;
+  margin: var(--sp-2) 0 0;
+  padding: 0;
+  font-size: var(--fs-xs);
+  display: grid;
+  gap: 2px;
+  max-height: 7rem;
+  overflow-y: auto;
+}
+.ggb-log__ok {
+  color: var(--ok-fg);
+}
+.ggb-log__err {
+  color: var(--danger-fg);
+}
+.ggb-details {
+  margin-top: var(--sp-2);
+  font-size: var(--fs-xs);
+}
+.ggb-cmdlist {
+  list-style: none;
+  padding: 0;
+  margin: var(--sp-1) 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.ggb-cmd {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  border: var(--bw-1) dashed var(--border);
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text-muted);
+  padding: 1px 4px;
+  cursor: pointer;
+}
+.ggb-cmd:hover {
+  color: var(--ggb-blue);
+  border-color: var(--ggb-blue);
+}
+.ggb-file {
+  display: grid;
+  gap: 2px;
+  margin-top: var(--sp-2);
+  font-size: var(--fs-xs);
+}
+.ggb-files {
+  list-style: none;
+  padding: 0;
+  margin: var(--sp-2) 0 0;
+  max-height: 9rem;
+  overflow-y: auto;
+}
+.ggb-status {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  border-inline-start: 3px solid var(--ggb-blue);
+  padding-inline-start: var(--sp-2);
+}
+.ggb-status__err {
+  color: var(--danger-fg);
+}
+.ggb__reset {
+  font-size: 12px;
+}
+
+/* نقطه: حلقهٔ سفید دور نقطه، مثل بوم‌های هندسه */
+.ggb-dot {
+  stroke-linejoin: round;
+}
+.ggb-point:hover .ggb-dot {
+  r: 6.5;
+}
+.ggb-label {
+  font-size: 13.5px;
+}

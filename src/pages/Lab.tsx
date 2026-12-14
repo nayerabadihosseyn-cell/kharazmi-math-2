@@ -1,44 +1,37 @@
 import { useMemo, useState } from 'react'
 import { Badge, Breadcrumb, Card, Tabs } from '../components/Surfaces'
 import { Button, ButtonLink } from '../components/Button'
-import { GeoWorkspace } from '../components/GeoWorkspace'
+import { GgbCanvas } from '../components/GgbCanvas'
 import { TextInput } from '../components/Field'
 import { RichText } from '../components/RichText'
 import { toFaDigits } from '../components/Num'
-import { SCRIPT_PRESETS, runScript } from '../lib/geo/commands'
-import { emptyScene, evaluateScene } from '../lib/geo/scene'
-import type { Scene } from '../lib/geo/scene'
+import { SCRIPT_PRESETS, runCommand, runScript } from '../lib/geo/commands'
+import { evaluateScene, emptyScene, moveSlider } from '../lib/geo/scene'
+import type { Entity, Scene } from '../lib/geo/scene'
+import type { ToolId, ToolState } from '../lib/geo/tools'
 import { useStored, STORAGE } from '../lib/storage'
 import { STATUS_LABEL } from '../data/modules'
 import './lab.css'
 
 /**
- * ─────────────────── آزمایشگاه ریاضی ───────────────────
- * کارگاه هندسه با زبان دستور (نقطه، خط، دایره، مخروطی، تابع، تبدیل،
- * اسلایدر، اندازه‌گیری)، ذخیره و بازکردن فایل شکل، به‌همراه کاوش
- * مجموعه‌ها و رادیکال.
+ * ─────────────────── آزمایشگاه ───────────────────
+ * یک کارگاه هندسه در سه بخش: نوار ابزار کنار بوم، پنل اشیا در سمت
+ * چپ (مثل پنال جبر)، و ورودی دستور در پایین.
  *
- * نکتهٔ صادقانه: این کارگاه برای کلاس نهم ساخته شده و عمداً «کل
- * جئوجبرا» نیست: حل‌گر معادله، جدول داده، سه‌بعدی و اسکریپت‌نویسی
- * ندارد. محدودیت‌ها در همین صفحه نوشته شده‌اند.
- * ────────────────────────────────────────────────────
+ * همهٔ ساخت‌ها یا با کلیک روی بوم انجام می‌شوند (tools.ts) یا با
+ * دستور (commands.ts)؛ هر دو یک مدل مشترک (scene.ts) را تغییر می‌دهند.
+ * ────────────────────────────────────────────────
  */
 
 type Tab = 'board' | 'sets' | 'radicals'
 
-const STORAGE_FILES = `${STORAGE.lab}:files`
-
-type SavedFile = { name: string; at: string; scene: Scene }
-
 export function Lab() {
   const [tab, setTab] = useState<Tab>('board')
-
   const tabs: { id: Tab; label: string }[] = [
     { id: 'board', label: 'کارگاه هندسه' },
     { id: 'sets', label: 'کاوش مجموعه‌ها' },
     { id: 'radicals', label: 'رادیکال و اعشار' },
   ]
-
   return (
     <div className="stack-lg">
       <Breadcrumb items={[{ label: 'خانه', to: '/' }, { label: 'آزمایشگاه' }]} />
@@ -46,8 +39,8 @@ export function Lab() {
         <div>
           <h1>آزمایشگاه هندسه</h1>
           <p>
-            نقطه بگذار، خط و دایره بساز، وسط و تقاطع و تصویر بگیر، اسلایدر بگذار، تابع رسم کن و اندازه‌ها را زنده ببین.
-            همهٔ اجزا به هم وابسته‌اند: رأس را بکش، بقیه خودشان به‌روز می‌شوند.
+            با ابزارها رسم کن یا دستور بنویس. هر چیزی که بسازی وابسته می‌ماند: رأس را بکش، وسط و تقاطع و تصویر و
+            اندازه‌ها خودشان به‌روز می‌شوند.
           </p>
         </div>
         <Badge tone={STATUS_LABEL.live.tone} icon={STATUS_LABEL.live.icon}>
@@ -65,32 +58,53 @@ export function Lab() {
 
 /* ═══════════════════════ کارگاه ═══════════════════════ */
 
+const STORAGE_FILES = `${STORAGE.lab}:files`
+type SavedFile = { name: string; at: string; scene: Scene }
+
 function Board() {
-  const [scene, setScene] = useState<Scene>(() => emptyScene())
+  /* بوم با یک شکل نمونه باز می‌شود تا اول کار خالی نباشد */
+  const [scene, setScene] = useState<Scene>(() => runScript(SCRIPT_PRESETS[0].script, emptyScene()).scene)
+  const [tool, setTool] = useState<ToolId>('move')
+  const [state, setState] = useState<ToolState>({ tool: 'move', picks: [] })
+  const [selected, setSelected] = useState<string | null>(null)
+  const [msg, setMsg] = useState('')
+  const [grid, setGrid] = useState(true)
+  const [axes, setAxes] = useState(true)
+  const [labels, setLabels] = useState(true)
+  const [cmd, setCmd] = useState('')
+  const [log, setLog] = useState<{ ok: boolean; text: string }[]>([])
   const [files, setFiles] = useStored<SavedFile[]>(STORAGE_FILES, [])
-  const [name, setName] = useState('')
-  const [openName, setOpenName] = useState<string | null>(null)
+  const [fileName, setFileName] = useState('')
+
   const ev = useMemo(() => evaluateScene(scene), [scene])
+  const sel = selected ? scene.entities.find((e) => e.id === selected) : null
+  const errors = Object.keys(ev.errors)
+
+  function exec(text?: string) {
+    const line = (text ?? cmd).trim()
+    if (!line) return
+    const r = runCommand(line, scene)
+    setScene(r.scene)
+    setLog((prev) => [{ ok: r.ok, text: r.message || line }, ...prev].slice(0, 8))
+    setCmd('')
+  }
 
   function loadPreset(script: string) {
     const r = runScript(script, emptyScene())
     setScene(r.scene)
+    setSelected(null)
+    setMsg('شکل آماده بارگذاری شد')
   }
 
   function save() {
-    const label = name.trim() || `شکل ${files.length + 1}`
-    const at = new Date().toISOString()
-    setFiles((prev) => [{ name: label, at, scene }, ...prev].slice(0, 12))
-    setName('')
-  }
-
-  function loadFile(f: SavedFile) {
-    setScene(f.scene)
-    setOpenName(f.name)
+    const name = fileName.trim() || `شکل ${files.length + 1}`
+    setFiles((prev) => [{ name, at: new Date().toISOString(), scene }, ...prev].slice(0, 20))
+    setFileName('')
+    setMsg(`«${name}» ذخیره شد`)
   }
 
   function exportJson() {
-    const blob = new Blob([JSON.stringify({ name: openName ?? 'شکل', scene }, null, 2)], { type: 'application/json' })
+    const blob = new Blob([JSON.stringify({ scene }, null, 2)], { type: 'application/json' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
     a.download = `shape-${Date.now()}.json`
@@ -105,127 +119,353 @@ function Board() {
         const data = JSON.parse(String(reader.result)) as { scene?: Scene }
         if (data.scene?.entities) {
           setScene(data.scene)
-          setOpenName('فایل وارد‌شده')
+          setMsg('فایل وارد شد')
+        } else {
+          setMsg('این فایل شکل معتبری ندارد')
         }
       } catch {
-        /* فایل نامعتبر: بی‌صدا رد می‌شود تا شکل فعلی از بین نرود */
+        setMsg('فایل خوانده نشد')
       }
     }
     reader.readAsText(file)
   }
 
-  const errors = Object.keys(ev.errors)
-
   return (
     <div className="stack">
-      <GeoWorkspace scene={scene} onChange={setScene} span={14} />
-
-      <div className="lab-grid">
-        <Card title="شکل‌های آماده" subtitle="هر کدام با دستور ساخته می‌شود، پس قابل ویرایش است">
-          <div className="row">
-            {SCRIPT_PRESETS.map((p) => (
-              <button
-                key={p.title}
-                type="button"
-                className="chip"
-                onClick={() => loadPreset(p.script)}
-                title={p.script}
-              >
-                {p.title}
-              </button>
-            ))}
+      <div className="ggb-wrap">
+        <div className="ggb-main">
+          <GgbCanvas
+            scene={scene}
+            ev={ev}
+            onChange={setScene}
+            tool={tool}
+            onTool={setTool}
+            state={state}
+            onState={setState}
+            selected={selected}
+            onSelect={setSelected}
+            grid={grid}
+            axes={axes}
+            labels={labels}
+            onMessage={setMsg}
+          />
+          <div className="ggb__toggles">
+            <label>
+              <input type="checkbox" checked={grid} onChange={(e) => setGrid(e.target.checked)} /> شبکه
+            </label>
+            <label>
+              <input type="checkbox" checked={axes} onChange={(e) => setAxes(e.target.checked)} /> محور
+            </label>
+            <label>
+              <input type="checkbox" checked={labels} onChange={(e) => setLabels(e.target.checked)} /> برچسب
+            </label>
+            <span className="text-xs text-muted">
+              {toFaDigits(Object.keys(ev.points).length)} نقطه · {toFaDigits(ev.objects.length)} شیء
+              {errors.length > 0 && ` · ${toFaDigits(errors.length)} خطا`}
+            </span>
             <Button variant="ghost" size="sm" onClick={() => setScene(emptyScene())}>
               بوم خالی
             </Button>
           </div>
-          {openName && <p className="text-xs text-muted">باز: {openName}</p>}
-        </Card>
+        </div>
 
-        <Card title="فایل شکل" subtitle="روی همین دستگاه ذخیره می‌شود؛ فایل JSON هم می‌گیری">
-          <div className="row">
-            <TextInput
-              label="نام فایل"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="مثلاً: نیمسازها"
-            />
-            <Button variant="primary" size="sm" onClick={save}>
-              ذخیره
-            </Button>
-            <Button variant="outline" size="sm" onClick={exportJson}>
-              بارگیری JSON
-            </Button>
+        <aside className="ggb-side">
+          <div className="ggb-panel">
+            <div className="ggb-panel__head">
+              <h2>اشیای هندسی</h2>
+              <span className="text-xs text-muted">{toFaDigits(scene.entities.length)}</span>
+            </div>
+            {scene.entities.length === 0 ? (
+              <p className="text-xs text-muted ggb-panel__empty">
+                هنوز چیزی نساخته‌ای. یک ابزار بردار و روی بوم کلیک کن، یا دستور بنویس.
+              </p>
+            ) : (
+              <ul className="ggb-algebra">
+                {scene.entities.map((e) => (
+                  <li key={e.id}>
+                    <button
+                      type="button"
+                      className={`ggb-row${selected === e.id ? ' ggb-row--sel' : ''}${ev.errors[e.id] ? ' ggb-row--err' : ''}`}
+                      onClick={() => {
+                        setSelected(e.id)
+                        setTool('move')
+                        setState({ tool: 'move', picks: [] })
+                      }}
+                      title={e.definition}
+                    >
+                      <span className="ggb-row__icon" aria-hidden="true">
+                        {iconFor(e)}
+                      </span>
+                      <span className="ggb-row__name">{e.label}</span>
+                      <span className="ggb-row__def">{valueFor(e, ev)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
-          <label className="lab-range" style={{ marginTop: 'var(--sp-2)' }}>
-            <span>بازکردن فایل JSON</span>
-            <input
-              type="file"
-              accept="application/json"
-              className="input"
-              onChange={(e) => {
-                const f = e.target.files?.[0]
-                if (f) importJson(f)
-              }}
-            />
-          </label>
-          {files.length === 0 ? (
-            <p className="text-xs text-muted">هنوز شکلی ذخیره نکرده‌ای.</p>
-          ) : (
-            <ul className="gw-list" style={{ maxHeight: '10rem' }}>
-              {files.map((f) => (
-                <li key={`${f.name}-${f.at}`}>
-                  <button type="button" className="gw-item" onClick={() => loadFile(f)}>
-                    <span className="gw-item__dot" aria-hidden="true">
-                      ◻
-                    </span>
-                    <span className="gw-item__label">{f.name}</span>
-                    <span className="gw-item__def">{new Date(f.at).toLocaleDateString('fa-IR')}</span>
-                  </button>
-                </li>
+
+          {Object.keys(scene.sliders).length > 0 && (
+            <div className="ggb-panel">
+              <div className="ggb-panel__head">
+                <h2>اسلایدرها</h2>
+              </div>
+              {Object.entries(scene.sliders).map(([name, s]) => (
+                <div key={name} className="ggb-slider">
+                  <label htmlFor={`sl-${name}`}>
+                    <span className="math">{name}</span> ={' '}
+                    <strong>{s.value.toLocaleString('fa-IR', { maximumFractionDigits: 2 })}</strong>
+                  </label>
+                  <input
+                    id={`sl-${name}`}
+                    type="range"
+                    min={s.min}
+                    max={s.max}
+                    step={s.step}
+                    value={s.value}
+                    onChange={(e) => setScene(moveSlider(scene, name, Number(e.target.value)))}
+                  />
+                </div>
               ))}
-            </ul>
+            </div>
           )}
-        </Card>
+
+          {sel && (
+            <div className="ggb-panel ggb-panel--sel">
+              <div className="ggb-panel__head">
+                <h2>{sel.label}</h2>
+                <button
+                  type="button"
+                  className="ggb-mini"
+                  onClick={() => {
+                    setScene({ ...scene, entities: scene.entities.filter((e) => e.id !== sel.id) })
+                    setSelected(null)
+                  }}
+                >
+                  حذف
+                </button>
+              </div>
+              <p className="ggb-panel__def">{sel.definition ?? '—'}</p>
+              {ev.points[sel.id] && (
+                <p className="ggb-panel__coord math">
+                  ({fmt(ev.points[sel.id].at.x)}، {fmt(ev.points[sel.id].at.y)})
+                </p>
+              )}
+              <div className="ggb-swatches" role="group" aria-label="رنگ">
+                {(['brand', 'danger', 'ok', 'purple', 'orange', 'muted'] as const).map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    className={`ggb-swatch ggb-swatch--${c}`}
+                    aria-label={`رنگ ${c}`}
+                    onClick={() =>
+                      setScene({
+                        ...scene,
+                        entities: scene.entities.map((e) =>
+                          e.id === sel.id ? { ...e, style: { ...e.style, color: c } } : e,
+                        ),
+                      })
+                    }
+                  />
+                ))}
+                <button
+                  type="button"
+                  className="ggb-mini"
+                  onClick={() =>
+                    setScene({
+                      ...scene,
+                      entities: scene.entities.map((e) =>
+                        e.id === sel.id ? { ...e, style: { ...e.style, dashed: !e.style?.dashed } } : e,
+                      ),
+                    })
+                  }
+                >
+                  خط‌چین
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="ggb-panel">
+            <div className="ggb-panel__head">
+              <h2>ورودی دستور</h2>
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                exec()
+              }}
+            >
+              <input
+                className="input ggb-input"
+                dir="ltr"
+                value={cmd}
+                onChange={(e) => setCmd(e.target.value)}
+                placeholder="A = (1, 2)"
+                aria-label="ورودی دستور"
+              />
+              <div className="row">
+                <button type="submit" className="ggb-run">
+                  اجرا
+                </button>
+                <button type="button" className="ggb-mini" onClick={() => setCmd('c = Circle(A, 3)')}>
+                  نمونه
+                </button>
+              </div>
+            </form>
+            {log.length > 0 && (
+              <ul className="ggb-log" aria-live="polite">
+                {log.map((l, i) => (
+                  <li key={i} className={l.ok ? 'ggb-log__ok' : 'ggb-log__err'}>
+                    {l.ok ? '✓' : '✗'} {l.text}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <details className="ggb-details">
+              <summary>فهرست دستورها</summary>
+              <ul className="ggb-cmdlist">
+                {COMMAND_SHORTCUTS.map((c) => (
+                  <li key={c}>
+                    <button type="button" className="ggb-cmd" dir="ltr" onClick={() => setCmd(c)}>
+                      {c}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </div>
+
+          <div className="ggb-panel">
+            <div className="ggb-panel__head">
+              <h2>شکل‌های آماده</h2>
+            </div>
+            <div className="ggb-chips">
+              {SCRIPT_PRESETS.map((p) => (
+                <button key={p.title} type="button" className="ggb-mini" onClick={() => loadPreset(p.script)}>
+                  {p.title}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="ggb-panel">
+            <div className="ggb-panel__head">
+              <h2>فایل</h2>
+            </div>
+            <div className="row">
+              <TextInput
+                label="نام"
+                value={fileName}
+                onChange={(e) => setFileName(e.target.value)}
+                placeholder="نیمسازها"
+              />
+              <button type="button" className="ggb-mini" onClick={save}>
+                ذخیره
+              </button>
+              <button type="button" className="ggb-mini" onClick={exportJson}>
+                JSON
+              </button>
+            </div>
+            <label className="ggb-file">
+              <span>بازکردن JSON</span>
+              <input
+                type="file"
+                accept="application/json"
+                className="input"
+                onChange={(e) => {
+                  const f = e.target.files?.[0]
+                  if (f) importJson(f)
+                }}
+              />
+            </label>
+            {files.length > 0 && (
+              <ul className="ggb-files">
+                {files.map((f) => (
+                  <li key={`${f.name}-${f.at}`}>
+                    <button
+                      type="button"
+                      className="ggb-row"
+                      onClick={() => {
+                        setScene(f.scene)
+                        setMsg(`«${f.name}» باز شد`)
+                      }}
+                    >
+                      <span className="ggb-row__icon" aria-hidden="true">
+                        ◻
+                      </span>
+                      <span className="ggb-row__name">{f.name}</span>
+                      <span className="ggb-row__def">{new Date(f.at).toLocaleDateString('fa-IR')}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </aside>
       </div>
 
-      <Card
-        title="وضعیت شکل"
-        actions={
-          <Badge tone={errors.length ? 'warn' : 'ok'}>
-            {errors.length ? `${toFaDigits(errors.length)} خطا` : 'سالم'}
-          </Badge>
-        }
-      >
-        {errors.length === 0 ? (
-          <p className="text-sm">
-            همهٔ اجزا ساخته شدند: {toFaDigits(Object.keys(ev.points).length)} نقطه و {toFaDigits(ev.objects.length)} شیء.
-          </p>
-        ) : (
-          <ul className="rules-list">
-            {errors.map((id) => {
-              const ent = scene.entities.find((e) => e.id === id)
-              return (
-                <li key={id}>
-                  <strong className="math">{ent?.label ?? id}</strong> — {ev.errors[id]}
-                  {ent?.definition && <span className="text-xs text-muted"> ({ent.definition})</span>}
-                </li>
-              )
-            })}
-          </ul>
+      <div className="ggb-status" aria-live="polite">
+        {msg || 'آماده'}
+        {errors.length > 0 && (
+          <span className="ggb-status__err">
+            · اجزای ساخته‌نشده: {errors.map((id) => scene.entities.find((e) => e.id === id)?.label ?? id).join('، ')}
+          </span>
         )}
-        <details className="gw-lib" style={{ maxHeight: 'none' }}>
-          <summary className="text-sm">این کارگاه چه کاری نمی‌کند؟ (محدودیت صریح)</summary>
-          <ul className="rules-list">
-            <li>حل‌گر معادله و بهینه‌سازی ندارد؛ هدف، هندسهٔ کلاس نهم است.</li>
-            <li>سه‌بعدی، جدول داده و رگرسیون ندارد.</li>
-            <li>اسکریپت کاربر اجرا نمی‌شود؛ فقط دستورهای همین فهرست.</li>
-            <li>زبان دستور، قرارداد همین کارگاه است و صددرصد با جئوجبرا یکسان نیست.</li>
-            <li>هیچ داده‌ای به سرور نمی‌رود؛ ذخیره روی همین دستگاه و فایل JSON است.</li>
-          </ul>
-        </details>
+      </div>
+
+      <Card title="این کارگاه چه کاری نمی‌کند؟" subtitle="محدودیت صریح، همان‌قدر که در بقیهٔ سایت هست">
+        <ul className="rules-list">
+          <li>حل‌گر معادله، جدول داده، رگرسیون و سه‌بعدی ندارد؛ هدف هندسهٔ کلاس نهم است.</li>
+          <li>اسکریپت کاربر اجرا نمی‌شود؛ فقط ابزارها و دستورهای فهرست‌شده.</li>
+          <li>رسم آزاد با قلم و «حدس شیء» ندارد؛ نقطه روی شبکه و نقطه‌های موجود می‌چسبد.</li>
+          <li>هیچ داده‌ای به سرور نمی‌رود؛ ذخیره روی همین دستگاه و فایل JSON است.</li>
+        </ul>
       </Card>
     </div>
   )
+}
+
+const COMMAND_SHORTCUTS = [
+  'A = (1, 2)',
+  's = Segment(A, B)',
+  'c = Circle(A, 3)',
+  'M = Midpoint(A, B)',
+  'X = Intersect(l, c)',
+  'O = Circumcenter(A, B, C)',
+  'k = Slider(-3, 3, 1)',
+  'f(x) = sin(x)',
+  'A′ = Reflect(A, l)',
+  'A′ = Rotate(A, 90°, O)',
+  'e = Ellipse(O, 4, 2)',
+  'Delete(A)',
+]
+
+function iconFor(e: Entity): string {
+  if (e.point) return e.point.kind === 'free' ? '●' : '◉'
+  const k = e.object?.kind
+  if (k === 'segment') return '━'
+  if (k === 'line' || k === 'perpendicular' || k === 'parallel') return '╱'
+  if (k === 'ray' || k === 'vector') return '→'
+  if (k === 'circle') return '◯'
+  if (k === 'polygon') return '△'
+  if (k === 'function') return '∿'
+  if (k === 'measure') return '↔'
+  return '◇'
+}
+
+function valueFor(e: Entity, ev: ReturnType<typeof evaluateScene>): string {
+  if (ev.errors[e.id]) return 'ساخته نشد'
+  if (ev.points[e.id]) return `(${fmt(ev.points[e.id].at.x)}, ${fmt(ev.points[e.id].at.y)})`
+  const o = ev.objects.find((x) => x.id === e.id)
+  if (!o) return e.definition ?? ''
+  if (o.value) return o.value
+  if (typeof o.raw === 'number' && Number.isFinite(o.raw)) return fmt(o.raw)
+  return e.definition ?? ''
+}
+
+function fmt(n: number): string {
+  return (Math.round(n * 100) / 100).toLocaleString('fa-IR', { maximumFractionDigits: 2 })
 }
 
 /* ═══════════════════════ مجموعه‌ها ═══════════════════════ */
@@ -299,7 +539,6 @@ function SetLab() {
           ))}
         </div>
       </Card>
-
       <Card title="نتیجه" subtitle="هر تغییر فوراً در نتیجه دیده می‌شود">
         <p className="lab-result">
           <span className="math">
@@ -314,7 +553,6 @@ function SetLab() {
             |{label[mode]}| = {toFaDigits(result.length)}
           </span>
         </p>
-        <p className="text-xs text-muted">رابطهٔ همیشگی: اندازهٔ اجتماع = اندازهٔ A + اندازهٔ B − اندازهٔ اشتراک.</p>
       </Card>
     </div>
   )
@@ -370,14 +608,7 @@ function RadicalLab() {
             {simplified.inside === 1 ? `${simplified.outside}` : `${simplified.outside}√${simplified.inside}`}
           </span>
         </p>
-        <p className="text-sm text-muted">
-          بررسی:{' '}
-          <span className="math">
-            ({simplified.outside})² × {simplified.inside} = {simplified.outside ** 2 * simplified.inside}
-          </span>
-        </p>
       </Card>
-
       <Card title="اعشار متناوب" subtitle="کسری با مخرج ۱۳">
         <label className="lab-range">
           <span>

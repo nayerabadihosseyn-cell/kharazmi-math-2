@@ -93,6 +93,10 @@ export type PointSpec =
 
 export type ObjSpec =
   | { kind: 'segment' | 'line' | 'ray' | 'vector'; a: Id; b: Id }
+  /** خط عمود از یک نقطه بر یک خط */
+  | { kind: 'perpendicular'; through: Id; line: Id }
+  /** خط موازی با یک خط از یک نقطه */
+  | { kind: 'parallel'; through: Id; line: Id }
   | { kind: 'polygon'; pts: Id[] }
   | { kind: 'circle'; center: Id; through?: Id; radius?: NumRef }
   | { kind: 'ellipse'; center: Id; rx: NumRef; ry: NumRef }
@@ -228,6 +232,20 @@ export function evaluateScene(scene: Scene): Evaluated {
         else path = [[add(A, mul(norm(sub(A, B)), 4000)), add(B, mul(norm(sub(B, A)), 4000))]]
         objectPaths[ent.id] = path
         /* برای خط/پاره‌خط: خط نامتناهی برای تقاطع */
+        objValue.set(ent.id, { ...baseObj(ent, spec), path })
+        return true
+      }
+      case 'perpendicular':
+      case 'parallel': {
+        if (!need([spec.through])) return false
+        const P0 = P(spec.through)!
+        const linePath = pathOf(spec.line)
+        if (!linePath || !linePath[0] || linePath[0].length < 2) return false
+        const [la, lb] = linePath[0]
+        const dir = norm(sub(lb, la))
+        const u = spec.kind === 'perpendicular' ? { x: -dir.y, y: dir.x } : dir
+        const path = [[add(P0, mul(u, -4000)), add(P0, mul(u, 4000))]]
+        objectPaths[ent.id] = path
         objValue.set(ent.id, { ...baseObj(ent, spec), path })
         return true
       }
