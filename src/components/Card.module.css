@@ -1,0 +1,38 @@
+.card {
+  display: block;
+  width: 100%;
+  text-align: start;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-24);
+  box-shadow: var(--shadow-1);
+  font: inherit;
+  line-height: var(--leading-body);
+  transition:
+    background-color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease),
+    box-shadow var(--dur-1) var(--ease);
+}
+
+.clickable {
+  cursor: pointer;
+}
+
+.clickable:hover {
+  background: var(--hover-surface);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-2);
+}
+
+.clickable:active {
+  box-shadow: var(--shadow-1);
+}
+
+.selected,
+.card[data-selected='true'] {
+  border-color: var(--brand-ink);
+  background: var(--brand-soft);
+  box-shadow: var(--shadow-2);
+}

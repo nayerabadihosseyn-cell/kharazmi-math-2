@@ -1,0 +1,112 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  flex-wrap: wrap;
+}
+
+.counter {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.fieldset {
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+
+.question {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-heading);
+  color: var(--text);
+  padding: 0;
+  margin-block-end: var(--space-12);
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  color: var(--text);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease);
+}
+
+.option:hover {
+  background: var(--hover-surface);
+  border-color: var(--border-strong);
+}
+
+.native {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.dot {
+  flex: none;
+  width: var(--box-size);
+  height: var(--box-size);
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    border-color var(--dur-1) var(--ease),
+    background-color var(--dur-1) var(--ease);
+}
+
+.option:has(.native:checked) {
+  border-color: var(--brand-ink);
+  background: var(--brand-soft);
+}
+
+.option:has(.native:checked) .dot {
+  position: relative;
+  border-color: var(--brand-fill);
+  background: var(--surface);
+}
+
+.option:has(.native:checked) .dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: var(--radius-full);
+  background: var(--brand-fill);
+}
+
+.option:has(.native:focus-visible) {
+  outline: var(--focus-width) solid var(--brand-ink);
+  outline-offset: var(--focus-offset);
+}
+
+.note {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}

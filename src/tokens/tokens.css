@@ -1,0 +1,170 @@
+/*
+ * توکن‌های طراحی — تنها منبع مقادیر بصری پروژه.
+ * هیچ کامپوننتی رنگ، فاصله، شعاع، سایه یا حرکت دلبخواه ندارد.
+ * قاعدهٔ رنگ: فقط رنگ‌های قفل‌شدهٔ همین فایل، یا همان رنگ‌ها با شفافیت (alpha).
+ */
+
+:root {
+  color-scheme: light;
+
+  /* ——— رنگ برند ——— */
+  --brand-50: #eef2ff;
+  --brand-100: #e0e7ff;
+  --brand-200: #c7d2fe;
+  --brand-600: #4f46e5;
+  --brand-700: #4338ca;
+
+  /* ——— مکمل (فقط تأکید مثبت و پیشرفت) ——— */
+  --accent-500: #14b8a6;
+  --accent-600: #0d9488;
+
+  /* ——— کارکردی ——— */
+  --ok: #16a34a;
+  --warn: #d97706;
+  --danger: #e11d48;
+  --info: #0284c7;
+
+  /* ——— خنثی (۷ سطح) ——— */
+  --neutral-0: #ffffff;
+  --neutral-50: #f8fafc;
+  --neutral-100: #f1f5f9;
+  --neutral-200: #e2e8f0;
+  --neutral-400: #94a3b8;
+  --neutral-600: #475569;
+  --neutral-900: #0f172a;
+
+  /* ——— نقش‌ها (روشن) ——— */
+  --bg: var(--neutral-50);
+  --surface: var(--neutral-0);
+  --text: var(--neutral-900);
+  --text-muted: var(--neutral-600);
+  --border: var(--neutral-200);
+  --border-strong: var(--neutral-400);
+
+  /* ——— نقش‌های برند ——— */
+  --brand-fill: var(--brand-600);
+  --brand-hover: var(--brand-700);
+  /* لبهٔ دکمهٔ اصلی: در روشن مرز همان پرکننده کافی است (۶:۱) */
+  --brand-edge: transparent;
+  --brand-ink: var(--brand-700);
+  --brand-soft: var(--brand-50);
+  --on-brand: var(--neutral-0);
+  --accent-fill: var(--accent-500);
+  --required-ink: var(--danger);
+  --elevated: var(--surface);
+  --tooltip-bg: var(--neutral-900);
+  --tooltip-ink: var(--neutral-0);
+
+  /* ——— حالت‌های تعاملی ——— */
+  --hover-surface: var(--neutral-100);
+  --active-surface: var(--neutral-200);
+  --hover-ghost: var(--brand-50);
+  --hover-ghost-danger: rgba(225, 29, 72, 0.08);
+
+  /* ——— تایپوگرافی (مقیاس ۱٫۲۵) ——— */
+  --font-sans: 'Vazirmatn Variable', 'Vazirmatn', Tahoma, sans-serif;
+  --text-xs: 13px;
+  --text-sm: 15px;
+  --text-base: 17px;
+  --text-lg: 21px;
+  --text-xl: 26px;
+  --text-2xl: 32px;
+  --text-3xl: 40px;
+  --leading-body: 1.9;
+  --leading-heading: 1.4;
+  --weight-regular: 400;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* ——— فاصله (فقط مضرب ۴) ——— */
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-40: 40px;
+  --space-64: 64px;
+
+  /* ——— شعاع ——— */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-full: 999px;
+
+  /* ——— سایه (سه سطح) ——— */
+  --shadow-1: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-2: 0 4px 12px rgba(15, 23, 42, 0.08);
+  --shadow-3: 0 12px 40px rgba(15, 23, 42, 0.12);
+
+  /* ——— حرکت ——— */
+  --dur-1: 150ms;
+  --dur-2: 220ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* ——— لایه‌ها ——— */
+  --z-skip: 600;
+  --z-header: 100;
+  --z-drawer: 200;
+  --z-modal: 300;
+  --z-toast: 400;
+  --z-tooltip: 500;
+
+  /* ——— چیدمان و کنترل‌ها ——— */
+  --header-h: 68px;
+  --content-max: 1120px;
+  --control-h-sm: 32px;
+  --control-h-md: 40px;
+  --control-h-lg: 48px;
+  --box-size: 20px;
+  --focus-width: 2px;
+  --focus-offset: 2px;
+  --icon-sm: 16px;
+  --icon-md: 20px;
+  --icon-lg: 24px;
+  --icon-xl: 32px;
+  --ring-size: 72px;
+
+  /* ——— پس‌زمینه‌های ویژه ——— */
+  --skeleton-bg: var(--neutral-200);
+  --skeleton-shine: rgba(255, 255, 255, 0.65);
+  --backdrop: rgba(15, 23, 42, 0.55);
+}
+
+/* ——— حالت تیره: بازچینی همان نقش‌ها با همان ۷ رنگ خنثی ——— */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: var(--neutral-900);
+  --surface: rgba(255, 255, 255, 0.04);
+  --text: var(--neutral-50);
+  --text-muted: var(--neutral-400);
+  --border: var(--neutral-600);
+  --border-strong: var(--neutral-400);
+
+  --brand-ink: var(--brand-200);
+  --brand-soft: rgba(199, 210, 254, 0.1);
+  /* در تیره، پرکنندهٔ برند روی زمینهٔ تیره مرز ۳:۱ نمی‌دهد؛ لبهٔ روشن اضافه می‌شود */
+  --brand-edge: var(--brand-200);
+  --required-ink: var(--neutral-50);
+  --elevated: var(--neutral-900);
+  --tooltip-bg: var(--neutral-100);
+  --tooltip-ink: var(--neutral-900);
+
+  --hover-surface: rgba(255, 255, 255, 0.06);
+  --active-surface: rgba(255, 255, 255, 0.1);
+  --hover-ghost: rgba(199, 210, 254, 0.1);
+  --hover-ghost-danger: rgba(225, 29, 72, 0.14);
+
+  --skeleton-bg: rgba(255, 255, 255, 0.08);
+  --skeleton-shine: rgba(255, 255, 255, 0.14);
+  --backdrop: rgba(15, 23, 42, 0.7);
+}
+
+@media (max-width: 900px) {
+  :root {
+    --header-h: 60px;
+  }
+}

@@ -1,0 +1,134 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-heading);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease),
+    box-shadow var(--dur-1) var(--ease),
+    transform var(--dur-1) var(--ease);
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+/* ——— اندازه‌ها ——— */
+.sm {
+  min-height: var(--control-h-sm);
+  padding: var(--space-4) var(--space-12);
+  font-size: var(--text-sm);
+  border-radius: var(--radius-sm);
+}
+
+.md {
+  min-height: var(--control-h-md);
+  padding: var(--space-8) var(--space-16);
+  font-size: var(--text-sm);
+}
+
+.lg {
+  min-height: var(--control-h-lg);
+  padding: var(--space-8) var(--space-24);
+  font-size: var(--text-base);
+}
+
+.block {
+  display: flex;
+  width: 100%;
+}
+
+/* ——— واریانت‌ها ——— */
+.primary {
+  background: var(--brand-fill);
+  color: var(--on-brand);
+  border-color: var(--brand-edge);
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--brand-hover);
+}
+
+.outline {
+  background: var(--surface);
+  color: var(--brand-ink);
+  border-color: var(--brand-ink);
+}
+
+.outline:hover:not(:disabled) {
+  background: var(--hover-ghost);
+}
+
+.ghost {
+  background: transparent;
+  color: var(--brand-ink);
+}
+
+.ghost:hover:not(:disabled) {
+  background: var(--hover-ghost);
+}
+
+.danger {
+  background: var(--danger);
+  color: var(--on-brand);
+}
+
+.danger:hover:not(:disabled) {
+  box-shadow: var(--shadow-2);
+}
+
+.primary:active:not(:disabled),
+.outline:active:not(:disabled),
+.ghost:active:not(:disabled),
+.danger:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* ——— غیرفعال ——— */
+.button:disabled {
+  cursor: not-allowed;
+}
+
+.primary:disabled,
+.danger:disabled {
+  background: var(--neutral-200);
+  color: var(--neutral-600);
+}
+
+.outline:disabled {
+  background: transparent;
+  color: var(--neutral-400);
+  border-color: var(--border);
+}
+
+.ghost:disabled {
+  background: transparent;
+  color: var(--neutral-400);
+}
+
+/* ——— بارگذاری ——— */
+.spinner {
+  flex: none;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: var(--radius-full);
+  animation: spin 700ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

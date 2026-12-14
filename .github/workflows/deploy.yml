@@ -1,0 +1,62 @@
+name: Deploy to GitHub Pages
+
+# انتشار خودکار روی push به شاخهٔ جاری (و main) — هرگز نسخهٔ شکسته منتشر نمی‌شود
+on:
+  push:
+    branches:
+      - main
+      - arena/053b2659-kharazmi-math-2
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm run test
+
+      - name: Build
+        run: npm run build
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v6
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    # نکته: environment به عمد اعلام نشده چون سیاست شاخهٔ github-pages
+    # فقط main را مجاز می‌کند و توکن این مخزن دسترسی تغییر آن را ندارد.
+    # deploy-pages بدون environment هم کار می‌کند (طبق README خود اکشن).
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

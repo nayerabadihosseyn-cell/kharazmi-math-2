@@ -1,0 +1,38 @@
+.root {
+  font-size: var(--text-sm);
+}
+
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.separator {
+  color: var(--text-muted);
+  flex: none;
+}
+
+.link {
+  color: var(--brand-ink);
+  text-decoration: none;
+  padding: var(--space-4);
+  border-radius: var(--radius-sm);
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.current {
+  color: var(--text-muted);
+  font-weight: var(--weight-semibold);
+  padding: var(--space-4);
+}
