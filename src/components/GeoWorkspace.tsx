@@ -26,7 +26,7 @@ const COLORS: Record<Color, string> = {
   muted: 'var(--text-muted)',
   danger: 'var(--danger-fg)',
   ok: 'var(--ok-fg)',
-  purple: 'var(--accent-600, #7c4dff)',
+  purple: 'var(--accent-600)',
   orange: 'var(--warn-fg)',
 }
 
