@@ -3,7 +3,7 @@ import { topicStats, overallStats, useProgress } from '../lib/progress'
 import { questions } from '../data/questions'
 import { allTopics, chapters } from '../data/curriculum'
 import { DONE_STEPS, PHASE1_GAPS } from '../data/status'
-import { CONTENT_REVIEW } from '../data/review'
+import { latestReview } from '../data/review'
 import { ERROR_TAGS } from '../data/types'
 import { TABS as CALC_TABS } from './Calculators'
 import { ButtonLink } from '../components/Button'
@@ -26,7 +26,7 @@ export function Home() {
       <section className="hero">
         <div className="hero__content">
           <div className="row">
-            <Badge tone="brand">فاز ۱ · محتوای هر دو فصل آماده</Badge>
+            <Badge tone="brand">فاز ۲ · سه فصل آماده</Badge>
             <Badge tone="ok" icon="✓">
               {toFaDigits(allTopics.length)} مبحث، {toFaDigits(questions.length)} سؤال، آزمون، دفترچه و محاسبه‌گر
             </Badge>
@@ -39,9 +39,10 @@ export function Home() {
           </h1>
           <p className="hero__sub">
             ریاضی‌یار نهم به‌جای دادن نمره، نوع خطای هر پاسخ را تشخیص می‌دهد و می‌گوید قدم بعدی کدام مبحث است. الان هر
-            دو فصل فاز ۱ نوشته شده‌اند: مجموعه‌ها و عددهای حقیقی — {toFaDigits(allTopics.length)} مبحث با{' '}
-            {toFaDigits(questions.length)} سؤال تمرین در سه سطح، آزمون زمان‌دار، پنل پیشرفت، دفترچهٔ نکته و پنج محاسبه‌گر
-            مرحله‌دار. محتوا در {faDate(new Date(CONTENT_REVIEW.date).getTime())} بازبینی و تأیید شده است.
+            سه فصل اول نوشته شده‌اند: مجموعه‌ها، عددهای حقیقی و استدلال و اثبات در هندسه —{' '}
+            {toFaDigits(allTopics.length)} مبحث با {toFaDigits(questions.length)} سؤال تمرین در سه سطح، آزمون زمان‌دار،
+            پنل پیشرفت، دفترچهٔ نکته و پنج محاسبه‌گر مرحله‌دار. محتوا در{' '}
+            {faDate(new Date(latestReview().date).getTime())} بازبینی و تأیید شده است.
           </p>
           <div className="row">
             <ButtonLink to="/design" variant="primary" size="lg">
