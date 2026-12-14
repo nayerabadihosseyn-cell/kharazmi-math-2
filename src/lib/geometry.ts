@@ -266,6 +266,7 @@ export function triangleArea(a: Vec, b: Vec, c: Vec): number {
 export function measurements(scene: Scene, res: Resolved): Measurement[] {
   const out: Measurement[] = []
   const P = res.points
+  const L = (id: string) => labelOf(scene, id)
   for (const o of scene.objects) {
     if (o.kind === 'segment') {
       const a = P[o.points[0]]
@@ -273,7 +274,7 @@ export function measurements(scene: Scene, res: Resolved): Measurement[] {
       if (!a || !b) continue
       out.push({
         id: `len-${o.id}`,
-        label: `${o.points[0]}${o.points[1]}`,
+        label: `${L(o.points[0])}${L(o.points[1])}`,
         value: fa(dist(a, b)),
         raw: dist(a, b),
         kind: 'length',
@@ -284,7 +285,7 @@ export function measurements(scene: Scene, res: Resolved): Measurement[] {
       const t = o.through ? P[o.through] : null
       const r = o.radius ?? (c && t ? dist(c, t) : null)
       if (!r) continue
-      out.push({ id: `rad-${o.id}`, label: `شعاع ${o.center}`, value: fa(r), raw: r, kind: 'length' })
+      out.push({ id: `rad-${o.id}`, label: `شعاع ${L(o.center)}`, value: fa(r), raw: r, kind: 'length' })
       out.push({
         id: `peri-${o.id}`,
         label: 'محیط دایره',
@@ -306,13 +307,19 @@ export function measurements(scene: Scene, res: Resolved): Measurement[] {
       const t = P[o.to]
       if (!a || !f || !t) continue
       const deg = angleAt(f, a, t)
-      out.push({ id: `ang-${o.id}`, label: `∠${o.from}${o.at}${o.to}`, value: `${fa(deg)}°`, raw: deg, kind: 'angle' })
+      out.push({
+        id: `ang-${o.id}`,
+        label: `∠${L(o.from)}${L(o.at)}${L(o.to)}`,
+        value: `${fa(deg)}°`,
+        raw: deg,
+        kind: 'angle',
+      })
     }
     if (o.kind === 'polygon' && o.points.length === 3) {
       const [a, b, c] = o.points.map((id) => P[id])
       if (!a || !b || !c) continue
       const ar = triangleArea(a, b, c)
-      out.push({ id: `area-${o.id}`, label: `مساحت ${o.points.join('')}`, value: fa(ar), raw: ar, kind: 'area' })
+      out.push({ id: `area-${o.id}`, label: `مساحت ${o.points.map(L).join('')}`, value: fa(ar), raw: ar, kind: 'area' })
     }
   }
   return out
