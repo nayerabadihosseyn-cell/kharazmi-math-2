@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ErrorTag, Question, TopicId } from '../data/types'
+import { questionTopicIds } from '../data/topics'
 import { recordAttempt } from './progress'
 
 /**
@@ -241,7 +242,7 @@ export function analyze(result: ExamResult, pool: Question[], labels: Record<Top
     if (r.answered && !r.correct && r.tag) errorMap.set(r.tag, (errorMap.get(r.tag) ?? 0) + 1)
   }
 
-  const topicIds: TopicId[] = ['sets-intro', 'sets-ops', 'inclusion-exclusion', 'applied']
+  const topicIds: TopicId[] = questionTopicIds
   const perTopic = topicIds
     .map((topic) => {
       const items = review.filter((r) => r.q?.topic === topic)

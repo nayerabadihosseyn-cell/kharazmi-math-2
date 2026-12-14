@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router-dom'
-import { chapters, chapterOne, chapterTwo, getTopic } from '../data/curriculum'
+import { chapters, getTopic, getChapterOf, neighbours } from '../data/curriculum'
 import { topicStats, useProgress } from '../lib/progress'
 import { Badge, Breadcrumb, Card, MasteryBar } from '../components/Surfaces'
 import { ButtonLink } from '../components/Button'
@@ -8,6 +8,7 @@ import { Blocks, WorkedExampleCard, MistakeList, TopicMeta, Goals } from '../com
 import { SelfCheck } from '../components/SelfCheck'
 import { VennDiagram } from '../components/VennDiagram'
 import { NotFound } from './NotFound'
+import type { Chapter } from '../data/types'
 import './learn.css'
 
 /* ═══════════════════════ فهرست آموزش ═══════════════════════ */
@@ -21,8 +22,8 @@ export function LearnIndex() {
         <div>
           <h1>درس‌نامه</h1>
           <p>
-            فاز ۱ دو فصل دارد: مجموعه‌ها و عددهای حقیقی. هر مبحث شامل درس‌نامه، نمونهٔ حل‌شده، خطاهای رایج و سه پرسش
-            خودآزمایی است.
+            فاز ۱ دو فصل دارد و هر دو نوشته شده‌اند: مجموعه‌ها و عددهای حقیقی. هر مبحث شامل درس‌نامه، نمونه‌های حل‌شده،
+            خطاهای رایج و سه پرسش خودآزمایی است.
           </p>
         </div>
       </div>
@@ -74,7 +75,7 @@ function MasteryCard() {
   )
 }
 
-function ChapterCard({ chapter }: { chapter: typeof chapterOne | typeof chapterTwo }) {
+function ChapterCard({ chapter }: { chapter: Chapter }) {
   const ready = chapter.topics.length > 0
   return (
     <Card
@@ -126,9 +127,8 @@ export function LearnTopic() {
   const topic = topicId ? getTopic(topicId) : undefined
   if (!topic) return <NotFound />
 
-  const idx = chapterOne.topics.findIndex((t) => t.id === topic.id)
-  const prev = idx > 0 ? chapterOne.topics[idx - 1] : null
-  const next = idx >= 0 && idx < chapterOne.topics.length - 1 ? chapterOne.topics[idx + 1] : null
+  const chapter = getChapterOf(topic.id)
+  const { prev, next } = neighbours(topic.id)
 
   return (
     <div className="stack-lg">
@@ -137,7 +137,7 @@ export function LearnTopic() {
       <article className="topic">
         <header className="topic__head">
           <div className="topic__kicker">
-            فصل {toFaDigits(chapterOne.number)} — {chapterOne.title}
+            {chapter ? `فصل ${toFaDigits(chapter.number)} — ${chapter.title}` : 'درس‌نامه'}
           </div>
           <h1 className="topic__title">
             مبحث {toFaDigits(topic.number)}: {topic.title}
@@ -207,7 +207,7 @@ export function LearnTopic() {
           </Link>
         ) : (
           <Link to="/learn" className="topic-nav__item topic-nav__item--next">
-            <span className="text-xs text-muted">پایان فصل ۱</span>
+            <span className="text-xs text-muted">پایان درس‌نامه</span>
             <strong>بازگشت به فهرست آموزش</strong>
           </Link>
         )}

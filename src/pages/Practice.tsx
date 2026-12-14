@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { questions } from '../data/questions'
+import { questionTopicIds } from '../data/topics'
 import { ERROR_TAGS, TOPIC_LABEL } from '../data/types'
 import type { ErrorTag, Question, TopicId } from '../data/types'
 import { Badge, Breadcrumb, Card, Empty, ProgressBar } from '../components/Surfaces'
@@ -10,7 +11,7 @@ import { toFaDigits } from '../components/Num'
 import { recordAttempt, useProgress } from '../lib/progress'
 import './practice.css'
 
-const TOPICS: TopicId[] = ['sets-intro', 'sets-ops', 'inclusion-exclusion', 'applied']
+const TOPICS: TopicId[] = questionTopicIds
 
 type Filter = TopicId | 'all'
 

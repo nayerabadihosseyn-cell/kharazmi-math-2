@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { questions } from '../data/questions'
+import { questionTopicIds } from '../data/topics'
 import { ERROR_TAGS, TOPIC_LABEL } from '../data/types'
 import { Badge, Breadcrumb, Card, Empty, ProgressBar, ProgressRing, StatCard } from '../components/Surfaces'
 import { Button, ButtonLink } from '../components/Button'
@@ -11,12 +12,10 @@ import { abandonExam, analyze, clearAnswer, finishExam, setAnswer, startExam, us
 import type { ExamConfig, ExamResult } from '../lib/exam'
 import './exam.css'
 
+/** دامنهٔ آزمون از مبحث‌هایی ساخته می‌شود که واقعاً سؤال دارند. */
 const SCOPES: { value: ExamConfig['scope']; label: string }[] = [
   { value: 'all', label: 'همهٔ مبحث‌ها' },
-  { value: 'sets-intro', label: TOPIC_LABEL['sets-intro'] },
-  { value: 'sets-ops', label: TOPIC_LABEL['sets-ops'] },
-  { value: 'inclusion-exclusion', label: TOPIC_LABEL['inclusion-exclusion'] },
-  { value: 'applied', label: TOPIC_LABEL.applied },
+  ...questionTopicIds.map((id) => ({ value: id as ExamConfig['scope'], label: TOPIC_LABEL[id] })),
 ]
 
 const COUNTS = [5, 10, 15, 20]

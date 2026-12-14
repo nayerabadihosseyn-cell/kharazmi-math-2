@@ -70,8 +70,19 @@ export type Chapter = {
 
 /* ───────────────────── بانک سؤال و تحلیل خطا — T-103 ───────────────────── */
 
-/** چهار مبحثِ فصل ۱ که سؤال‌ها به آن‌ها برچسب می‌خورند. */
-export type TopicId = 'sets-intro' | 'sets-ops' | 'inclusion-exclusion' | 'applied'
+/**
+ * شناسهٔ مبحث‌ها. ترتیب اهمیت ندارد — فهرست نمایشی در
+ * `curriculum.ts` از همان ترتیب فصل‌ها و مبحث‌ها ساخته می‌شود،
+ * تا با نوشتن مبحث تازه هیچ صفحه‌ای از قلم نیفتد.
+ */
+export type TopicId =
+  | 'sets-intro'
+  | 'sets-ops'
+  | 'inclusion-exclusion'
+  | 'applied'
+  | 'real-irrational'
+  | 'real-radicals'
+  | 'real-absolute'
 
 /**
  * خطاهای شناخته‌شده — دقیقاً همان خطاهایی که در درس‌نامهٔ هر مبحث
@@ -87,6 +98,11 @@ export type ErrorTag =
   | 'universe-not-specified'
   | 'list-vs-condition'
   | 'swapped-intersection-union'
+  | 'rational-not-repeating'
+  | 'radical-add-wrong'
+  | 'root-of-sum'
+  | 'absolute-ignore-negative'
+  | 'rationalize-numerator-only'
   | 'double-counted-intersection'
   | 'notation-not-wrong'
   | 'no-error-just-guess'
@@ -147,6 +163,31 @@ export const ERROR_TAGS: Record<ErrorTag, { label: string; hint: string; topic: 
     hint: '{∅} یک عضو دارد و آن عضو تهی است؛ ∅ هیچ عضو ندارد.',
     topic: 'sets-intro',
   },
+  'rational-not-repeating': {
+    label: 'اشتباه در گنگ و گویا',
+    hint: 'کسرِ دو عدد صحیح همیشه یا ختم‌شونده است یا متناوب؛ اگر اعشار نه ختم شود نه تکرار شود، گنگ است.',
+    topic: 'real-irrational',
+  },
+  'radical-add-wrong': {
+    label: 'جمع کردن زیر رادیکال',
+    hint: '√a + √b با √(a+b) برابر نیست؛ رادیکال‌ها فقط وقتی جمع می‌شوند که زیرشان یکی باشد.',
+    topic: 'real-radicals',
+  },
+  'root-of-sum': {
+    label: 'پخش کردن رادیکال روی جمع',
+    hint: '√(a + b) = √a + √b نادرست است. این قاعده فقط برای ضرب و تقسیم درست است.',
+    topic: 'real-radicals',
+  },
+  'absolute-ignore-negative': {
+    label: 'انداختن قدر مطلق بدون شرط',
+    hint: '|x| خروجی منفی ندارد؛ در معادله‌هایی مثل |x| = ۵ دو جواب هست، نه یکی.',
+    topic: 'real-absolute',
+  },
+  'rationalize-numerator-only': {
+    label: 'ضرب فقط در صورت',
+    hint: 'برای گویاسازی باید صورت و مخرج هر دو در رادیکال ضرب شوند، وگرنه مقدار کسر عوض می‌شود.',
+    topic: 'real-radicals',
+  },
   'no-error-just-guess': {
     label: 'حدس بدون مبنا',
     hint: 'این پاسخ به یک خطای مشخص وصل نیست؛ یعنی مبحث را باید دوباره بخوانی.',
@@ -172,4 +213,7 @@ export const TOPIC_LABEL: Record<TopicId, string> = {
   'sets-ops': 'زیرمجموعه، اجتماع، اشتراک، تفاضل',
   'inclusion-exclusion': 'اصل شمول و عدم شمول',
   applied: 'کاربرد در مسئلهٔ کلامی',
+  'real-irrational': 'عددهای گویا و گنگ',
+  'real-radicals': 'محاسبه با رادیکال‌ها',
+  'real-absolute': 'قدر مطلق و فاصله',
 }
