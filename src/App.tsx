@@ -12,6 +12,21 @@ import { Notes } from './pages/Notes'
 import { Calculators } from './pages/Calculators'
 import { About } from './pages/About'
 import { NotFound } from './pages/NotFound'
+import { Lab } from './pages/Lab'
+import { Tutor } from './pages/Tutor'
+import { Study } from './pages/Study'
+import { Games } from './pages/Games'
+import { Bank } from './pages/Bank'
+import { Magazine } from './pages/Magazine'
+import { Library } from './pages/Library'
+import { Submit } from './pages/Submit'
+import { Community } from './pages/Community'
+import { School } from './pages/School'
+import { Account } from './pages/Account'
+import { Admin } from './pages/Admin'
+import { ModulesMap } from './pages/ModulesMap'
+import { Career } from './pages/Career'
+import { Reader } from './pages/Reader'
 
 export function App() {
   return (
@@ -28,6 +43,23 @@ export function App() {
         <Route path="/exam" element={<Exam />} />
         <Route path="/notes" element={<Notes />} />
         <Route path="/calculators" element={<Calculators />} />
+        <Route path="/lab" element={<Lab />} />
+        <Route path="/tutor" element={<Tutor />} />
+        <Route path="/study" element={<Study />} />
+        <Route path="/planner" element={<Study />} />
+        <Route path="/games" element={<Games />} />
+        <Route path="/bank" element={<Bank />} />
+        <Route path="/videos" element={<Library />} />
+        <Route path="/magazine" element={<Magazine />} />
+        <Route path="/library" element={<Library />} />
+        <Route path="/submit" element={<Submit />} />
+        <Route path="/community" element={<Community />} />
+        <Route path="/school" element={<School />} />
+        <Route path="/account" element={<Account />} />
+        <Route path="/admin" element={<Admin />} />
+        <Route path="/modules" element={<ModulesMap />} />
+        <Route path="/career" element={<Career />} />
+        <Route path="/reader" element={<Reader />} />
         <Route path="/about" element={<About />} />
         <Route path="*" element={<NotFound />} />
       </Route>

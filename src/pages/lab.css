@@ -1,0 +1,574 @@
+/* ═══════════════════════ آزمایشگاه ═══════════════════════ */
+.lab-grid {
+  display: grid;
+  gap: var(--sp-4);
+  grid-template-columns: 1fr;
+}
+@media (min-width: 860px) {
+  .lab-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.lab-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  align-items: center;
+  margin: var(--sp-3) 0;
+}
+.lab-help {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: var(--sp-3);
+  font-size: var(--fs-sm);
+}
+.lab-help th,
+.lab-help td {
+  text-align: start;
+  padding: var(--sp-2);
+  border-bottom: var(--bw-1) solid var(--border);
+}
+.lab-help code {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+}
+.lab-log {
+  margin-top: var(--sp-3);
+  font-size: var(--fs-sm);
+}
+.lab-log summary {
+  cursor: pointer;
+  color: var(--brand-700);
+}
+.lab-errors {
+  margin-top: var(--sp-3);
+  padding: var(--sp-3);
+  background: var(--warn-bg);
+  border: var(--bw-1) solid var(--warn-bd);
+  border-radius: var(--r-md);
+  font-size: var(--fs-sm);
+}
+.lab-errors__title {
+  font-weight: var(--fw-bold);
+  margin: 0 0 var(--sp-1);
+}
+.lab-range {
+  display: grid;
+  gap: var(--sp-1);
+  margin-bottom: var(--sp-4);
+  font-size: var(--fs-sm);
+}
+.lab-range input[type='range'] {
+  width: 100%;
+  accent-color: var(--brand-600);
+}
+.lab-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+}
+.lab-result {
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+  margin: var(--sp-2) 0;
+  word-break: break-word;
+}
+.lab-bars {
+  display: grid;
+  gap: var(--sp-2);
+  margin: var(--sp-3) 0;
+}
+.lab-bar {
+  display: grid;
+  grid-template-columns: 4rem 1fr 2rem;
+  gap: var(--sp-2);
+  align-items: center;
+  font-size: var(--fs-sm);
+}
+.lab-bar__track {
+  height: 10px;
+  background: var(--surface-sunken);
+  border-radius: var(--r-full);
+  overflow: hidden;
+}
+.lab-bar__fill {
+  height: 100%;
+  border-radius: var(--r-full);
+  transition: width var(--dur-base) var(--ease);
+}
+.lab-bar__fill--brand {
+  background: var(--brand-600);
+}
+.lab-bar__fill--accent {
+  background: var(--accent-500);
+}
+.lab-bar__value {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.lab-digits {
+  display: flex;
+  gap: var(--sp-1);
+  flex-wrap: wrap;
+  margin: var(--sp-2) 0;
+}
+.lab-digit {
+  width: var(--ctl-sm);
+  height: var(--ctl-sm);
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-sm);
+  background: var(--surface-sunken);
+  border: var(--bw-1) solid var(--border);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+
+/* ═══════════════════════ یار راهنما ═══════════════════════ */
+.tutor-log {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.tutor-msg {
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  border: var(--bw-1) solid var(--border);
+  background: var(--surface);
+}
+.tutor-msg--user {
+  background: var(--brand-50);
+  border-color: var(--brand-200);
+}
+.tutor-msg__who {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  color: var(--text-muted);
+}
+.tutor-msg__text {
+  margin: var(--sp-1) 0 0;
+}
+.tutor-msg__steps {
+  margin: var(--sp-2) 0;
+  padding-inline-start: var(--sp-4);
+  font-size: var(--fs-sm);
+}
+.tutor-topics {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+/* ═══════════════════════ مطالعه و برنامه ═══════════════════════ */
+.timer {
+  display: grid;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-4);
+}
+.timer__clock {
+  font-size: var(--fs-3xl);
+  font-weight: var(--fw-bold);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--brand-600);
+}
+.study-days,
+.plan-list,
+.event-list {
+  list-style: none;
+  padding: 0;
+  margin: var(--sp-3) 0 0;
+  display: grid;
+  gap: var(--sp-2);
+}
+.study-days li {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: var(--bw-1) dashed var(--border);
+  padding-bottom: var(--sp-1);
+  font-size: var(--fs-sm);
+}
+.plan-item label {
+  display: grid;
+  grid-template-columns: auto 5rem 1fr auto;
+  gap: var(--sp-2);
+  align-items: center;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.plan-item--done .plan-item__topic {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+.plan-item__day {
+  font-weight: var(--fw-bold);
+}
+.event-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  gap: var(--sp-2);
+  align-items: center;
+  padding: var(--sp-2) 0;
+  border-bottom: var(--bw-1) dashed var(--border);
+  font-size: var(--fs-sm);
+}
+
+/* ═══════════════════════ بازی و لیگ ═══════════════════════ */
+.quiz-options {
+  list-style: none;
+  padding: 0;
+  margin: var(--sp-3) 0;
+  display: grid;
+  gap: var(--sp-2);
+}
+.quiz-option {
+  width: 100%;
+  text-align: start;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  border: var(--bw-1) solid var(--border);
+  background: var(--surface);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--fs-sm);
+}
+.quiz-option:hover:not(:disabled) {
+  border-color: var(--brand-400);
+}
+.quiz-option--ok {
+  border-color: var(--ok-bd);
+  background: var(--ok-bg);
+}
+.quiz-option--bad {
+  border-color: var(--danger-bd);
+  background: var(--danger-bg);
+}
+.tier-list {
+  list-style: none;
+  padding: 0;
+  margin: var(--sp-3) 0;
+  display: grid;
+  gap: var(--sp-2);
+}
+.tier {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--sp-2);
+  border-radius: var(--r-sm);
+  background: var(--surface-sunken);
+  font-size: var(--fs-sm);
+  opacity: 0.6;
+}
+.tier--reached {
+  opacity: 1;
+  background: var(--ok-bg);
+}
+
+/* ═══════════════════════ بانک سؤال ═══════════════════════ */
+.bank-filters {
+  display: grid;
+  gap: var(--sp-3);
+  grid-template-columns: 1fr;
+  margin-bottom: var(--sp-3);
+}
+@media (min-width: 700px) {
+  .bank-filters {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (min-width: 1100px) {
+  .bank-filters {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.bank-list,
+.ref-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: var(--sp-3);
+}
+.bank-item {
+  padding: var(--sp-3);
+  border: var(--bw-1) solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.bank-item__head {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+  flex-wrap: wrap;
+}
+.bank-item__topic {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  margin-inline-end: auto;
+}
+.bank-item__prompt {
+  margin: var(--sp-2) 0 0;
+}
+.bank-item__body {
+  margin-top: var(--sp-3);
+  padding-top: var(--sp-3);
+  border-top: var(--bw-1) dashed var(--border);
+  display: grid;
+  gap: var(--sp-2);
+}
+.bank-item__notes {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: var(--sp-1);
+  font-size: var(--fs-sm);
+}
+.ref-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  align-items: center;
+  padding: var(--sp-2) 0;
+  border-bottom: var(--bw-1) dashed var(--border);
+}
+.ref-list__title {
+  font-weight: var(--fw-bold);
+  margin-inline-end: auto;
+}
+
+/* ═══════════════════════ مجله ═══════════════════════ */
+.mag-grid {
+  display: grid;
+  gap: var(--sp-3);
+  grid-template-columns: 1fr;
+  margin-top: var(--sp-3);
+}
+@media (min-width: 760px) {
+  .mag-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.mag-card {
+  padding: var(--sp-3);
+  border: var(--bw-1) solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.mag-card h3 {
+  margin: 0 0 var(--sp-1);
+  font-size: var(--fs-md);
+}
+.article-body {
+  margin-top: var(--sp-3);
+  display: grid;
+  gap: var(--sp-2);
+}
+.timeline {
+  list-style: none;
+  padding: 0;
+  margin: var(--sp-3) 0 0;
+  display: grid;
+  gap: var(--sp-4);
+  border-inline-start: var(--bw-2) solid var(--brand-200);
+  padding-inline-start: var(--sp-4);
+}
+.timeline li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 7rem 1fr;
+  gap: var(--sp-3);
+}
+.timeline li::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: calc(-1 * var(--sp-4) - 5px);
+  top: 6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--brand-600);
+}
+.timeline__year {
+  font-weight: var(--fw-bold);
+  font-size: var(--fs-sm);
+  color: var(--brand-700);
+}
+@media (max-width: 560px) {
+  .timeline li {
+    grid-template-columns: 1fr;
+    gap: var(--sp-1);
+  }
+}
+
+/* ═══════════════════════ قواعد ═══════════════════════ */
+.rules-list {
+  margin: var(--sp-2) 0;
+  padding-inline-start: var(--sp-4);
+  display: grid;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+}
+
+/* نوار برچسب «دادهٔ نمونه» — در همهٔ صفحه‌های آزمایشی */
+.notice {
+  margin: 0;
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  border: var(--bw-1) solid var(--warn-bd);
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  font-size: var(--fs-sm);
+}
+.notice--info {
+  border-color: var(--info-bd);
+  background: var(--info-bg);
+  color: var(--info-fg);
+}
+
+/* ═══════════════════════ سهم من ═══════════════════════ */
+.submit-agree {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: flex-start;
+  font-size: var(--fs-sm);
+  margin: var(--sp-3) 0;
+}
+.submit-agree input {
+  margin-top: 0.2em;
+}
+.queue-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: var(--sp-2);
+}
+.queue-list li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: var(--sp-2);
+  align-items: center;
+  padding: var(--sp-2);
+  border: var(--bw-1) solid var(--border);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-sm);
+}
+
+/* ═══════════════════════ جدول رتبه ═══════════════════════ */
+.rank-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+.rank-table th,
+.rank-table td {
+  text-align: start;
+  padding: var(--sp-2);
+  border-bottom: var(--bw-1) solid var(--border);
+}
+.rank-table tbody tr:nth-child(-n + 3) td:first-child {
+  color: var(--brand-700);
+  font-weight: var(--fw-bold);
+}
+
+/* ═══════════════════════ نقش‌ها و نشان‌ها ═══════════════════════ */
+.role-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: var(--sp-3);
+  grid-template-columns: 1fr;
+}
+@media (min-width: 900px) {
+  .role-list {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.role-card {
+  border: var(--bw-1) solid var(--border);
+  border-radius: var(--r-md);
+  padding: var(--sp-3);
+}
+.role-card__head {
+  margin-bottom: var(--sp-2);
+}
+.role-card__cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+}
+.role-card__cols ul {
+  margin: 0;
+  padding-inline-start: var(--sp-4);
+}
+.role-card__title {
+  font-weight: var(--fw-bold);
+  margin: 0 0 var(--sp-1);
+}
+.badge-grid {
+  display: grid;
+  gap: var(--sp-3);
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+}
+.badge-card {
+  padding: var(--sp-3);
+  border: var(--bw-1) dashed var(--border);
+  border-radius: var(--r-md);
+  opacity: 0.65;
+}
+.badge-card--earned {
+  opacity: 1;
+  border-style: solid;
+  background: var(--ok-bg);
+}
+.badge-card h3 {
+  font-size: var(--fs-sm);
+  margin: var(--sp-2) 0 var(--sp-1);
+}
+
+/* ═══════════════════════ پنل مدیریت ═══════════════════════ */
+.admin-modlist {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: var(--sp-2);
+}
+.admin-modlist li {
+  display: grid;
+  grid-template-columns: 2rem 1fr auto;
+  gap: var(--sp-2);
+  align-items: center;
+  font-size: var(--fs-sm);
+}
+.admin-modlist__num {
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+
+/* ═══════════════════════ پی‌دی‌اف‌خوان ═══════════════════════ */
+.reader-canvas {
+  max-width: 100%;
+  height: auto;
+  border: var(--bw-1) solid var(--border);
+  border-radius: var(--r-sm);
+}
+.notes-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+}
+.notes-list li {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+  padding: var(--sp-2);
+  border-bottom: var(--bw-1) dashed var(--border);
+}

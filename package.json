@@ -11,7 +11,8 @@
     "audit": "node scripts/audit.mjs",
     "mathcheck": "node scripts/mathcheck.mjs",
     "review:sheet": "node scripts/lesson-sheet.mjs",
-    "figcheck": "node scripts/figurecheck.mjs"
+    "figcheck": "node scripts/figurecheck.mjs",
+    "modcheck": "node scripts/modulecheck.mjs"
   },
   "repository": {
     "type": "git",
