@@ -36,6 +36,7 @@ import {
 import { angleBisectorPoint, circumradius, orthocenter } from './predicates'
 import type { Vec } from './vec'
 import { evaluate, parse } from './expr'
+import { conicFromFivePoints, conicPath } from './conics'
 
 export type Id = string
 
@@ -113,6 +114,8 @@ export type ObjSpec =
   | { kind: 'ellipse'; center: Id; rx: NumRef; ry: NumRef }
   | { kind: 'parabola'; focus: Id; directrix: Id }
   | { kind: 'hyperbola'; center: Id; a: NumRef; b: NumRef }
+  /** مخروطی از پنج نقطه (یا دایره از سه نقطه) */
+  | { kind: 'conic'; pts: Id[] }
   | { kind: 'function'; expr: string; from?: number; to?: number }
   | { kind: 'measure'; m: MeasureSpec }
   | { kind: 'text'; text: string; at: Id; offset?: Vec }
@@ -344,6 +347,17 @@ export function evaluateScene(scene: Scene): Evaluated {
         const paths = [branch(1), branch(-1)]
         objectPaths[ent.id] = paths
         objValue.set(ent.id, { ...baseObj(ent, spec), path: paths })
+        return true
+      }
+      case 'conic': {
+        if (!need(spec.pts)) return false
+        const pts = spec.pts.map((id) => P(id)!)
+        const k = pts.length >= 5 ? conicFromFivePoints(pts.slice(0, 5)) : null
+        if (!k) return false
+        const path = conicPath(k, 16)
+        if (!path.length) return false
+        objectPaths[ent.id] = path
+        objValue.set(ent.id, { ...baseObj(ent, spec), path })
         return true
       }
       case 'function': {

@@ -742,7 +742,14 @@ function defaultColor(kind: string): Color {
   if (kind === 'function') return 'purple'
   if (kind === 'perpendicular') return 'orange'
   if (kind === 'parallel') return 'purple'
-  if (kind === 'circle' || kind === 'ellipse' || kind === 'parabola' || kind === 'hyperbola' || kind === 'function')
+  if (
+    kind === 'circle' ||
+    kind === 'ellipse' ||
+    kind === 'parabola' ||
+    kind === 'hyperbola' ||
+    kind === 'function' ||
+    kind === 'conic'
+  )
     return 'muted'
   if (kind === 'text' || kind === 'measure') return 'accent'
   return 'brand'

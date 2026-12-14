@@ -12,6 +12,7 @@ import { PrintSheet } from '../components/ggb/PrintSheet'
 import { TransformPanel } from '../components/ggb/TransformPanel'
 import { StoryPanel } from '../components/ggb/StoryPanel'
 import { PathPanel } from '../components/ggb/PathPanel'
+import { ConicPanel } from '../components/ggb/ConicPanel'
 import { TextInput } from '../components/Field'
 import { RichText } from '../components/RichText'
 import { toFaDigits } from '../components/Num'
@@ -567,6 +568,8 @@ function Board() {
             />
           )}
 
+          <ConicPanel scene={scene} onChange={(sc) => commitScene(sc, true)} onMessage={setMsg} />
+
           <PathPanel
             progress={pathProgress}
             scene={scene}
@@ -736,8 +739,8 @@ function Board() {
       <Card title="این کارگاه چه کاری نمی‌کند؟" subtitle="محدودیت صریح، همان‌قدر که در بقیهٔ سایت هست">
         <ul className="rules-list">
           <li>
-            حل‌گر معادله و هندسهٔ سه‌بعدی ندارد؛ هدف هندسهٔ کلاس نهم است. (جدول داده، رگرسیون خطی، کارتابل تبدیل‌ها و
-            تایم‌لاین شکل را دارد.)
+            حل‌گر معادله و هندسهٔ سه‌بعدی ندارد؛ هدف هندسهٔ کلاس نهم است. (جدول داده، رگرسیون خطی، مخروطی‌ها، کارتابل
+            تبدیل‌ها و تایم‌لاین شکل را دارد.)
           </li>
           <li>اسکریپت کاربر اجرا نمی‌شود؛ فقط ابزارها و دستورهای فهرست‌شده.</li>
           <li>رسم آزاد با قلم و «حدس شیء» ندارد؛ نقطه روی شبکه و نقطه‌های موجود می‌چسبد.</li>
@@ -764,6 +767,7 @@ const COMMAND_SHORTCUTS = [
   'A′ = Reflect(A, l)',
   'A′ = Rotate(A, 90°, O)',
   'e = Ellipse(O, 4, 2)',
+  'k = Conic(A, B, C, D, E)',
   'Delete(A)',
 ]
 

@@ -236,6 +236,8 @@ function prefixOf(o: ObjSpec): string {
     case 'parabola':
     case 'hyperbola':
       return 'h'
+    case 'conic':
+      return 'k'
     case 'function':
       return 'f'
     case 'measure':

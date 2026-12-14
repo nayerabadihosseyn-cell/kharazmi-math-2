@@ -535,6 +535,17 @@ export function runCommand(input: string, scene: Scene): CommandResult {
       })
       return done(`هذلولی ${label} رسم شد`)
     }
+    case 'conic': {
+      const e = requirePoints([0, 1, 2, 3, 4], 5)
+      if (e) return fail(e)
+      addEntity(ctx, {
+        id: `k-${label}`,
+        label,
+        object: { kind: 'conic', pts: [A(0)!, A(1)!, A(2)!, A(3)!, A(4)!] },
+        definition: `Conic(${args.join(', ')})`,
+      })
+      return done(`مخروطی ${label} از پنج نقطه ساخته شد`)
+    }
     case 'function': {
       const src = args[0] ?? ''
       const from = Number(args[1] ?? -12)
@@ -676,6 +687,7 @@ export const COMMAND_LIBRARY: { group: string; items: { syntax: string; note: st
       { syntax: 'e = Ellipse(O, 4, 2)', note: 'بیضی' },
       { syntax: 'd = Parabola(F, l)', note: 'سهمی با کانون و خط هادی' },
       { syntax: 'h = Hyperbola(O, 3, 2)', note: 'هذلولی' },
+      { syntax: 'k = Conic(A, B, C, D, E)', note: 'مخروطی از پنج نقطه' },
     ],
   },
   {
