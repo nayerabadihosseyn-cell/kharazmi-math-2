@@ -143,6 +143,32 @@ const multiLevelChecks = allTopics.filter((t) => new Set(t.checks.map((c) => c.l
 if (multiLevelChecks.length !== allTopics.length) bad('بعضی مبحث‌ها خودآزمایی چندسطحی ندارند')
 else ok('خودآزمایی هر مبحث بیش از یک سطح دارد، پس دانش‌آموز می‌تواند خودش را بسنجد')
 
+/* ─────────────── ۶.۵) نشانه‌گذاری markdown در متن ممنوع ─────────────── */
+
+/**
+ * رندر متن درس‌نامه فقط `$…$` را می‌شناسد. ستارهٔ دوتایی یا آکولاد مربعی
+ * در متن، عیناً روی صفحه دیده می‌شود — یک بار همین اتفاق افتاد و در
+ * نسخهٔ منتشرشده دیده شد. این گیت جلوی تکرارش را می‌گیرد.
+ */
+const mdLeaks = []
+const walkText = (obj, where) => {
+  if (typeof obj === 'string') {
+    if (/\*\*|\[/.test(obj)) mdLeaks.push(`${where}: ${obj.slice(0, 40)}…`)
+    return
+  }
+  if (Array.isArray(obj)) obj.forEach((v, i) => walkText(v, `${where}[${i}]`))
+  else if (obj && typeof obj === 'object') for (const [k, v] of Object.entries(obj)) walkText(v, `${where}.${k}`)
+}
+for (const t of allTopics) {
+  walkText(t.sections, t.id)
+  walkText(t.checks, t.id)
+  walkText(t.goals, t.id)
+  walkText(t.mistakes, t.id)
+  walkText(t.examples, t.id)
+}
+if (mdLeaks.length) bad(`نشانهٔ markdown در متن: ${mdLeaks.slice(0, 5).join(' | ')}`)
+else ok('هیچ ستارهٔ دوتایی یا براکت markdown در متن درس‌نامه نمانده')
+
 /* ─────────────── ۷) هر مبحث درس‌نامه سؤال دارد ─────────────── */
 
 const orphan = allTopics.filter((t) => !questionTopics.includes(t.id))
