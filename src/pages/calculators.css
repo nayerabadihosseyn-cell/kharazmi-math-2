@@ -137,3 +137,20 @@
     font-size: var(--fs-lg);
   }
 }
+
+/* پنل زبانه — فوکوس صفحه‌کلید باید دیده شود */
+.calc-panel {
+  display: block;
+  margin-top: var(--sp-5);
+  outline-offset: var(--sp-2);
+}
+.calc-panel:focus-visible {
+  outline: var(--bw-2) solid var(--ring);
+}
+
+/* فهرست مقسوم‌علیه‌ها ممکن است بلند باشد؛ باید بشکند، نه سرریز کند */
+.calc-answer__value {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  line-height: var(--lh-tight);
+}

@@ -141,11 +141,13 @@ export function Tabs<T extends string>({
   value,
   onChange,
   label,
+  panelId,
 }: {
   tabs: { id: T; label: string }[]
   value: T
   onChange: (v: T) => void
   label: string
+  panelId?: string
 }) {
   return (
     <div className="tabs" role="tablist" aria-label={label}>
@@ -155,6 +157,8 @@ export function Tabs<T extends string>({
           role="tab"
           type="button"
           aria-selected={value === t.id}
+          aria-controls={panelId ? `${panelId}-${t.id}` : undefined}
+          id={panelId ? `${panelId}-tab-${t.id}` : undefined}
           tabIndex={value === t.id ? 0 : -1}
           className={`tab${value === t.id ? ' tab--active' : ''}`}
           onClick={() => onChange(t.id)}

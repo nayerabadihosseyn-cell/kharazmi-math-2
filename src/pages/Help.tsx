@@ -56,13 +56,19 @@ export function Help() {
             </Badge>
           </div>
           <div className="row-between">
-            <span>درس‌نامه و سؤال</span>
-            <Badge tone="warn" icon="◐">
-              در فاز بعد
+            <span>درس‌نامه و سؤال (فصل ۱)</span>
+            <Badge tone="ok" icon="✓">
+              فعال
             </Badge>
           </div>
           <div className="row-between">
-            <span>آزمون و تحلیل</span>
+            <span>آزمون، تحلیل، دفترچه و محاسبه‌گر</span>
+            <Badge tone="ok" icon="✓">
+              فعال
+            </Badge>
+          </div>
+          <div className="row-between">
+            <span>فصل ۲ — عددهای حقیقی</span>
             <Badge tone="warn" icon="◐">
               در فاز بعد
             </Badge>

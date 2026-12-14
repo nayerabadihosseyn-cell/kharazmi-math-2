@@ -64,14 +64,39 @@ export function getNotes(): NotesState {
   return cache
 }
 
-function commit(next: NotesState) {
+/** آخرین پیام خطای ذخیره‌سازی؛ null یعنی سالم. */
+let lastError: string | null = null
+
+export function getStorageError(): string | null {
+  return lastError
+}
+
+/** true یعنی روی دیسک نوشته شد؛ false یعنی فقط در حافظهٔ صفحه ماند. */
+function commit(next: NotesState): boolean {
   cache = next
+  let ok = true
   try {
     localStorage.setItem(KEY, JSON.stringify(next))
+    lastError = null
   } catch {
-    /* حافظه پر است */
+    ok = false
+    lastError =
+      'حافظهٔ مرورگر پر است یا اجازهٔ نوشتن ندارد. تغییرها فقط تا بستن صفحه می‌مانند — از فایل پشتیبان استفاده کن.'
   }
   listeners.forEach((l) => l())
+  return ok
+}
+
+/** همگام‌سازی بین زبانه‌های باز؛ تا دو زبانه روی هم ننویسند. */
+export function attachStorageSync(): () => void {
+  if (typeof window === 'undefined') return () => {}
+  const onStorage = (e: StorageEvent) => {
+    if (e.key !== KEY) return
+    cache = readNotes()
+    listeners.forEach((l) => l())
+  }
+  window.addEventListener('storage', onStorage)
+  return () => window.removeEventListener('storage', onStorage)
 }
 
 export function subscribeNotes(l: Listener) {
@@ -99,8 +124,11 @@ export function createNote(): Note {
   return note
 }
 
-export function saveNote(id: string, patch: Partial<Pick<Note, 'title' | 'body' | 'tags' | 'topic' | 'favorite'>>) {
-  commit({
+export function saveNote(
+  id: string,
+  patch: Partial<Pick<Note, 'title' | 'body' | 'tags' | 'topic' | 'favorite'>>,
+): boolean {
+  return commit({
     notes: cache.notes.map((n) => (n.id === id ? { ...n, ...patch, updatedAt: Date.now() } : n)),
   })
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Breadcrumb, Card, Empty, Tabs } from '../components/Surfaces'
 import { Button } from '../components/Button'
+import { RichText } from '../components/RichText'
 import { TextInput } from '../components/Field'
 import { toFaDigits } from '../components/Num'
 import { calcDivisibility, calcFraction, calcLinear, calcPercent, calcRadical } from '../lib/calc'
@@ -34,13 +35,15 @@ export function Calculators() {
         </div>
       </div>
 
-      <Tabs tabs={TABS} value={tab} onChange={(v) => setTab(v as CalcKey)} label="انتخاب محاسبه‌گر" />
+      <Tabs tabs={TABS} value={tab} onChange={(v) => setTab(v as CalcKey)} label="انتخاب محاسبه‌گر" panelId="calc" />
 
-      {tab === 'fraction' && <FractionCalc />}
-      {tab === 'percent' && <PercentCalc />}
-      {tab === 'linear' && <LinearCalc />}
-      {tab === 'radical' && <RadicalCalc />}
-      {tab === 'divisibility' && <DivisibilityCalc />}
+      <div role="tabpanel" id={`calc-${tab}`} aria-labelledby={`calc-tab-${tab}`} tabIndex={0} className="calc-panel">
+        {tab === 'fraction' && <FractionCalc />}
+        {tab === 'percent' && <PercentCalc />}
+        {tab === 'linear' && <LinearCalc />}
+        {tab === 'radical' && <RadicalCalc />}
+        {tab === 'divisibility' && <DivisibilityCalc />}
+      </div>
     </div>
   )
 }
@@ -69,7 +72,9 @@ function StepsView({ result }: { result: CalcResult }) {
             </span>
             <div className="step__body">
               <p className="step__title">{s.title}</p>
-              <p className="step__detail">{s.detail}</p>
+              <p className="step__detail">
+                <RichText text={s.detail} />
+              </p>
               {s.result && <p className="step__result math">{s.result}</p>}
             </div>
           </li>
@@ -115,7 +120,7 @@ function Field4({
 function FractionCalc() {
   const [vals, setVals] = useState(['3', '4', '1', '6'])
   const [op, setOp] = useState<'+' | '−' | '×' | '÷'>('+')
-  const [res, setRes] = useState<CalcResult | null>(null)
+  const [res, setRes] = useState<CalcResult>(() => calcFraction('3', '4', '1', '6', '+'))
 
   function run() {
     setRes(calcFraction(vals[0], vals[1], vals[2], vals[3], op))
@@ -144,7 +149,7 @@ function FractionCalc() {
         </div>
         <Button onClick={run}>حل گام‌به‌گام</Button>
       </div>
-      {res && <StepsView result={res} />}
+      <StepsView result={res} />
     </Card>
   )
 }

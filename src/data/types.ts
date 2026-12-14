@@ -86,6 +86,9 @@ export type ErrorTag =
   | 'count-from-wrong-total'
   | 'universe-not-specified'
   | 'list-vs-condition'
+  | 'swapped-intersection-union'
+  | 'double-counted-intersection'
+  | 'notation-not-wrong'
   | 'no-error-just-guess'
 
 export const ERROR_TAGS: Record<ErrorTag, { label: string; hint: string; topic: TopicId }> = {
@@ -127,6 +130,21 @@ export const ERROR_TAGS: Record<ErrorTag, { label: string; hint: string; topic: 
   'list-vs-condition': {
     label: 'اشتباه روش فهرست و روش شرط',
     hint: 'روش فهرست اعضا را می‌نویسد؛ روش شرط قاعده را.',
+    topic: 'sets-intro',
+  },
+  'swapped-intersection-union': {
+    label: 'جابه‌جا گرفتن اجتماع و اشتراک',
+    hint: 'اشتراک فقط اعضای مشترک است؛ اجتماع همهٔ اعضای دو مجموعه.',
+    topic: 'sets-ops',
+  },
+  'double-counted-intersection': {
+    label: 'دوبار شمردن اعضای مشترک',
+    hint: 'اعضای مشترک یک بار در هر مجموعه آمده‌اند؛ برای همین یک بار کم می‌شوند.',
+    topic: 'inclusion-exclusion',
+  },
+  'notation-not-wrong': {
+    label: 'ندیدن تفاوت {∅} با ∅',
+    hint: '{∅} یک عضو دارد و آن عضو تهی است؛ ∅ هیچ عضو ندارد.',
     topic: 'sets-intro',
   },
   'no-error-just-guess': {
