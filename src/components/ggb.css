@@ -1491,3 +1491,112 @@
   font-size: var(--text-xs);
   color: var(--text-muted);
 }
+
+/* ═══════════════════ عیب‌یابی شکل ═══════════════════ */
+
+.ggb-diag__score {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--warn-fg);
+}
+
+.ggb-diag__score--ok {
+  color: var(--ok-fg);
+  border-color: var(--ok);
+}
+
+.ggb-diag__score--bad {
+  color: var(--danger-fg);
+  border-color: var(--danger);
+}
+
+.ggb-diag__ok {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--ok-fg);
+}
+
+.ggb-diag__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.ggb-diag__item {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2);
+  display: grid;
+  gap: 0.25rem;
+  background: var(--surface);
+}
+
+.ggb-diag__item--error {
+  border-color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.ggb-diag__item--warn {
+  border-color: var(--warn);
+}
+
+.ggb-diag__head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.ggb-diag__mark {
+  font-weight: 700;
+  font-size: var(--text-sm);
+}
+
+.ggb-diag__item--error .ggb-diag__mark {
+  color: var(--danger-fg);
+}
+
+.ggb-diag__item--warn .ggb-diag__mark {
+  color: var(--warn-fg);
+}
+
+.ggb-diag__title {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.ggb-diag__detail,
+.ggb-diag__fix,
+.ggb-diag__chain {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  line-height: 1.7;
+}
+
+.ggb-diag__fix {
+  color: var(--brand-700);
+}
+
+.ggb-diag__stats ul,
+.ggb-diag__metrics,
+.ggb-diag__kinds {
+  list-style: none;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.25rem;
+  font-size: var(--text-xs);
+}
+
+.ggb-diag__stats li,
+.ggb-diag__kinds li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
