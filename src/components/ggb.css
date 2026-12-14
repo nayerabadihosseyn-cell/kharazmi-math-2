@@ -575,3 +575,12 @@
 .ggb-label {
   font-size: 13.5px;
 }
+.ggb-hintkeys {
+  opacity: 0.75;
+}
+.ggb-mini:disabled {
+  opacity: 0.45;
+  cursor: default;
+  border-color: var(--border);
+  color: var(--text-muted);
+}
