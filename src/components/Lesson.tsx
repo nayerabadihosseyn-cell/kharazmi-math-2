@@ -1,7 +1,53 @@
-import type { Block, CommonMistake, Topic, WorkedExample } from '../data/types'
+import type { Block, CommonMistake, Level, Topic, WorkedExample } from '../data/types'
+import { LEVEL_HINT, LEVEL_LABEL } from '../data/types'
+import { levelCounts } from '../data/curriculum'
 import { RichText } from './RichText'
 import { Badge } from './Surfaces'
 import { toFaDigits } from './Num'
+
+/* ───────────────────────── سطح محتوا ───────────────────────── */
+
+const LEVEL_TONE: Record<Level, 'neutral' | 'info' | 'warn'> = {
+  basic: 'neutral',
+  mid: 'info',
+  advanced: 'warn',
+}
+
+/** نشان سطح؛ در تیتر هر بخش و کنار هر خودآزمایی. */
+export function LevelBadge({ level, prefix }: { level: Level; prefix?: string }) {
+  return (
+    <Badge tone={LEVEL_TONE[level]}>
+      {prefix ? `${prefix}: ` : ''}
+      {LEVEL_LABEL[level]}
+    </Badge>
+  )
+}
+
+/**
+ * راهنمای سه سطح، بالای درس‌نامه.
+ * عددهای هر سطح از خود داده می‌آید، نه نوشتهٔ ثابت.
+ */
+export function LevelGuide({ topic }: { topic: Topic }) {
+  const counts = levelCounts(topic)
+  return (
+    <section className="levelguide" aria-labelledby="levelguide-title">
+      <h3 id="levelguide-title" className="levelguide__title">
+        این مبحث سه سطح دارد
+      </h3>
+      <div className="levelguide__grid">
+        {(['basic', 'mid', 'advanced'] as Level[]).map((level) => (
+          <div key={level} className={`levelguide__card levelguide__card--${level}`}>
+            <div className="levelguide__head">
+              <LevelBadge level={level} />
+              <span className="text-xs text-muted">{toFaDigits(counts[level])} بخش</span>
+            </div>
+            <p className="levelguide__hint">{LEVEL_HINT[level]}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
 
 /* ───────────────────────── بلوک‌های محتوا ───────────────────────── */
 

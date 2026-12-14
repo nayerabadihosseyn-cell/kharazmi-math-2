@@ -4,7 +4,7 @@ import { topicStats, useProgress } from '../lib/progress'
 import { Badge, Breadcrumb, Card, MasteryBar } from '../components/Surfaces'
 import { Button, ButtonLink } from '../components/Button'
 import { toFaDigits } from '../components/Num'
-import { Blocks, WorkedExampleCard, MistakeList, TopicMeta, Goals } from '../components/Lesson'
+import { Blocks, Goals, LevelBadge, LevelGuide, MistakeList, TopicMeta, WorkedExampleCard } from '../components/Lesson'
 import { SelfCheck } from '../components/SelfCheck'
 import { VennDiagram } from '../components/VennDiagram'
 import { NotFound } from './NotFound'
@@ -159,10 +159,17 @@ export function LearnTopic() {
 
         <Goals goals={topic.goals} />
 
+        <LevelGuide topic={topic} />
+
         {topic.sections.map((sec, i) => (
-          <section key={i} className="lesson-section" aria-labelledby={`sec-${i}`}>
+          <section
+            key={i}
+            className={`lesson-section lesson-section--${sec.level ?? 'basic'}`}
+            aria-labelledby={`sec-${i}`}
+          >
             <h2 id={`sec-${i}`} className="lesson-section__title">
               {sec.heading}
+              <LevelBadge level={sec.level ?? 'basic'} />
             </h2>
             <Blocks blocks={sec.blocks} />
             {topic.id === 'sets-ops' && i === 3 && (

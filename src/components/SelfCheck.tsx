@@ -4,6 +4,7 @@ import { toFaDigits } from './Num'
 import { RichText } from './RichText'
 import { tabIndexFor, useRadioGroupKeys } from './ChoiceGroup'
 import { Badge } from './Surfaces'
+import { LevelBadge } from './Lesson'
 import { Button } from './Button'
 
 /**
@@ -147,7 +148,8 @@ export function SelfCheck({ items, topicTitle }: { items: SelfCheckItem[]; topic
             چک خودآزمایی — {topicTitle}
           </h3>
           <p className="text-sm text-muted selfcheck__hint">
-            بدون نمره، فقط برای خودت. پاسخ درست پس از انتخاب نشان داده می‌شود.
+            بدون نمره، فقط برای خودت. پاسخ درست پس از انتخاب نشان داده می‌شود. پرسش‌های علامت‌دار از سطح پایه سخت‌ترند —
+            اگر یکی را نزدی، نگران نباش.
           </p>
         </div>
         <Badge tone={allAnswered ? (correctCount === items.length ? 'ok' : 'warn') : 'neutral'}>
@@ -167,6 +169,11 @@ export function SelfCheck({ items, topicTitle }: { items: SelfCheckItem[]; topic
                   {toFaDigits(qi + 1)}
                 </span>
                 <RichText text={item.question} />
+                {item.level && item.level !== 'basic' && (
+                  <span className="selfcheck__level">
+                    <LevelBadge level={item.level} prefix="سطح" />
+                  </span>
+                )}
               </p>
 
               <SelfCheckChoices

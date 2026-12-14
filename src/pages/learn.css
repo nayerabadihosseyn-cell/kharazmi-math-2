@@ -145,6 +145,88 @@
 .lesson-section__lead {
   margin-bottom: var(--sp-3);
 }
+
+/* ───────────── سطح‌بندی محتوا: پایه، متوسط، پیشرفته ─────────────
+   رنگ نوار کناری سطح را نشان می‌دهد، ولی سطح همیشه با برچسب متنی هم
+   نوشته می‌شود؛ رنگ هیچ‌وقت تنها حامل معنا نیست. */
+.lesson-section--basic {
+  --level-color: var(--n-400);
+}
+.lesson-section--mid {
+  --level-color: var(--info);
+}
+.lesson-section--advanced {
+  --level-color: var(--warn);
+}
+.lesson-section__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  border-inline-start-color: var(--level-color, var(--brand-600));
+}
+.lesson-section--advanced .lesson-section__title {
+  background: var(--warn-bg);
+  border-radius: var(--r-sm);
+  padding-block: var(--sp-1);
+  padding-inline-end: var(--sp-2);
+}
+
+/* راهنمای سه سطح، بالای درس‌نامه */
+.levelguide {
+  margin-block: var(--sp-5);
+}
+.levelguide__title {
+  font-size: var(--fs-base);
+  margin: 0 0 var(--sp-3);
+}
+.levelguide__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+.levelguide__card {
+  border: var(--bw-1) solid var(--border);
+  border-radius: var(--r-md);
+  padding: var(--sp-3);
+  background: var(--surface);
+  border-top: var(--bw-accent) solid var(--level-color, var(--border));
+}
+.levelguide__card--basic {
+  --level-color: var(--n-400);
+}
+.levelguide__card--mid {
+  --level-color: var(--info);
+}
+.levelguide__card--advanced {
+  --level-color: var(--warn);
+}
+.levelguide__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-2);
+}
+.levelguide__hint {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  line-height: var(--lh-normal);
+}
+
+/* نشان سطح کنار پرسش‌های خودآزمایی */
+.selfcheck__level {
+  margin-inline-start: var(--sp-2);
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+@media (max-width: 620px) {
+  .levelguide__grid {
+    grid-template-columns: 1fr;
+  }
+}
 .lesson__p {
   font-size: var(--fs-base);
   line-height: var(--lh-text);
