@@ -33,6 +33,7 @@ import {
   rotate,
   sub,
 } from './vec'
+import { angleBisectorPoint, circumradius, orthocenter } from './predicates'
 import type { Vec } from './vec'
 import { evaluate, parse } from './expr'
 
@@ -82,6 +83,10 @@ export type PointSpec =
   | { kind: 'incenter'; a: Id; b: Id; c: Id }
   /** مرکز ثقل. */
   | { kind: 'centroid'; a: Id; b: Id; c: Id }
+  /** مرکز ارتفاع‌ها (مرکز عمودها). */
+  | { kind: 'orthocenter'; a: Id; b: Id; c: Id }
+  /** نقطهٔ روی نیمساز زاویهٔ ABC، به فاصلهٔ یک واحد از رأس. */
+  | { kind: 'bisector'; a: Id; b: Id; c: Id }
   /** تصویر نسبت به خط. */
   | { kind: 'reflectLine'; p: Id; line: Id }
   /** تصویر نسبت به نقطه. */
@@ -103,6 +108,8 @@ export type ObjSpec =
   | { kind: 'parallel'; through: Id; line: Id }
   | { kind: 'polygon'; pts: Id[] }
   | { kind: 'circle'; center: Id; through?: Id; radius?: NumRef }
+  /** دایرهٔ گذرنده از سه نقطه: محیطی، یا محاطی (inner). */
+  | { kind: 'circleTriple'; a: Id; b: Id; c: Id; inner?: boolean }
   | { kind: 'ellipse'; center: Id; rx: NumRef; ry: NumRef }
   | { kind: 'parabola'; focus: Id; directrix: Id }
   | { kind: 'hyperbola'; center: Id; a: NumRef; b: NumRef }
@@ -267,6 +274,23 @@ export function evaluateScene(scene: Scene): Evaluated {
         if (!Number.isFinite(r) || r <= 0) return false
         objectPaths[ent.id] = [circlePath(C, r)]
         objValue.set(ent.id, { ...baseObj(ent, spec), path: [circlePath(C, r)], raw: r })
+        return true
+      }
+      case 'circleTriple': {
+        if (!need([spec.a, spec.b, spec.c])) return false
+        const A3 = P(spec.a)!
+        const B3 = P(spec.b)!
+        const C3 = P(spec.c)!
+        const center = spec.inner ? incenter(A3, B3, C3) : circumcenter(A3, B3, C3)
+        if (!center) return false
+        /* مساحت = |ضرب خارجی| ÷ ۲ ؛ شعاع محاطی = ۲·مساحت ÷ محیط */
+        const area2 = Math.abs((B3.x - A3.x) * (C3.y - A3.y) - (C3.x - A3.x) * (B3.y - A3.y))
+        const per = dist(A3, B3) + dist(B3, C3) + dist(C3, A3)
+        const r = spec.inner ? (per < 1e-12 ? NaN : area2 / per) : circumradius(A3, B3, C3)
+        if (!Number.isFinite(r) || r <= 0) return false
+        const path = [circlePath(center, r)]
+        objectPaths[ent.id] = path
+        objValue.set(ent.id, { ...baseObj(ent, spec), path, raw: r })
         return true
       }
       case 'ellipse': {
@@ -512,6 +536,21 @@ function tryPoint(
       const b = P(spec.b)
       const c = P(spec.c)
       return a && b && c ? y({ x: (a.x + b.x + c.x) / 3, y: (a.y + b.y + c.y) / 3 }) : null
+    }
+    case 'orthocenter': {
+      const a = P(spec.a)
+      const b = P(spec.b)
+      const c = P(spec.c)
+      const o = a && b && c ? orthocenter(a, b, c) : null
+      return o ? y(o) : null
+    }
+    case 'bisector': {
+      const a = P(spec.a)
+      const b = P(spec.b)
+      const c = P(spec.c)
+      if (!a || !b || !c) return null
+      const d = angleBisectorPoint(a, b, c)
+      return d ? y(d) : null
     }
     case 'reflectLine': {
       const p = P(spec.p)

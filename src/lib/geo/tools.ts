@@ -32,6 +32,10 @@ export type ToolId =
   | 'distance'
   | 'reflect'
   | 'rotate'
+  | 'circumcircle'
+  | 'incircle'
+  | 'eulerline'
+  | 'bisector'
   | 'delete'
 
 export type ToolState = { tool: ToolId; picks: string[] }
@@ -131,6 +135,34 @@ export const TOOLS: { id: ToolId; label: string; icon: string; hint: string; pic
     hint: 'اول نقطه، بعد مرکز دوران. ۹۰ درجه می‌چرخد.',
     picks: 2,
   },
+  {
+    id: 'circumcircle',
+    label: 'دایرهٔ محیطی',
+    icon: 'M10 3a7 7 0 100 14 7 7 0 000-14zM10 4.5a5.5 5.5 0 100 11',
+    hint: 'سه رأس را انتخاب کن؛ دایره از هر سه می‌گذرد.',
+    picks: 3,
+  },
+  {
+    id: 'incircle',
+    label: 'دایرهٔ محاطی',
+    icon: 'M10 3a7 7 0 100 14 7 7 0 000-14zM6.5 13.5l7-7',
+    hint: 'سه رأس را انتخاب کن؛ دایره بر هر سه ضلع مماس است.',
+    picks: 3,
+  },
+  {
+    id: 'eulerline',
+    label: 'خط اویلر',
+    icon: 'M3 15L17 5M7 12h.01M13 8h.01',
+    hint: 'سه رأس را انتخاب کن؛ مرکز جرم، مرکز محیطی و مرکز ارتفاع‌ها را می‌سازد.',
+    picks: 3,
+  },
+  {
+    id: 'bisector',
+    label: 'نیمساز',
+    icon: 'M3 16L16 4M3 16h8',
+    hint: 'سه نقطه: بازو، رأس، بازو.',
+    picks: 3,
+  },
   { id: 'delete', label: 'حذف', icon: 'M5 6h10M8 6V4h4v2M7 6l1 10h4l1-10', hint: 'روی نقطه یا شیء کلیک کن.', picks: 1 },
 ]
 
@@ -181,6 +213,7 @@ function prefixOf(o: ObjSpec): string {
     case 'polygon':
       return 'g'
     case 'circle':
+    case 'circleTriple':
       return 'c'
     case 'ellipse':
       return 'e'
@@ -264,7 +297,8 @@ export function applyClick(state: ToolState, scene: Scene, input: ClickInput): C
   }
 
   /* ── ابزارهای دو-سه کلیکی ── */
-  const need = tool === 'angle' ? 3 : 2
+  const THREE = ['angle', 'circumcircle', 'incircle', 'eulerline', 'bisector']
+  const need = THREE.includes(tool) ? 3 : 2
   const hitTarget = input.hitPoint ?? input.hitObject
 
   if (!hitTarget) {
@@ -349,6 +383,76 @@ function commit(
         addPoint(scene, freeNameFn(scene, 'M'), { kind: 'midpoint', a, b }, `Midpoint(${nameOf(a)}, ${nameOf(b)})`),
         `وسط ${nameOf(a)}${nameOf(b)} ساخته شد`,
       )
+    case 'circumcircle': {
+      const circle = addObject(
+        scene,
+        freeNameFn(scene, 'c'),
+        { kind: 'circleTriple', a, b, c },
+        `Circumcircle(${nameOf(a)}, ${nameOf(b)}, ${nameOf(c)})`,
+        { color: 'accent' },
+      )
+      return done(circle, `دایرهٔ محیطی ${nameOf(a)}${nameOf(b)}${nameOf(c)} رسم شد`)
+    }
+    case 'incircle': {
+      const circle = addObject(
+        scene,
+        freeNameFn(scene, 'c'),
+        { kind: 'circleTriple', a, b, c, inner: true },
+        `Incircle(${nameOf(a)}, ${nameOf(b)}, ${nameOf(c)})`,
+        { color: 'ok' },
+      )
+      return done(circle, `دایرهٔ محاطی ${nameOf(a)}${nameOf(b)}${nameOf(c)} رسم شد`)
+    }
+    case 'eulerline': {
+      const oLabel = freeNameFn(scene, 'O')
+      const oId = `p-${oLabel}`
+      const o = addPoint(
+        scene,
+        oLabel,
+        { kind: 'circumcenter', a, b, c },
+        `Circumcenter(${nameOf(a)}, ${nameOf(b)}, ${nameOf(c)})`,
+      )
+      const g = addPoint(
+        o,
+        freeNameFn(o, 'G'),
+        { kind: 'centroid', a, b, c },
+        `Centroid(${nameOf(a)}, ${nameOf(b)}, ${nameOf(c)})`,
+      )
+      const hLabel = freeNameFn(g, 'H')
+      const hId = `p-${hLabel}`
+      const h = addPoint(
+        g,
+        hLabel,
+        { kind: 'orthocenter', a, b, c },
+        `Orthocenter(${nameOf(a)}, ${nameOf(b)}, ${nameOf(c)})`,
+      )
+      const line = addObject(
+        h,
+        freeNameFn(h, 'l'),
+        { kind: 'line', a: oId, b: hId },
+        `Line(${nameOf(oId)}, ${nameOf(hId)})`,
+        { color: 'orange', dashed: true },
+      )
+      return done(line, 'خط اویلر ساخته شد: O، G، H')
+    }
+    case 'bisector': {
+      const pLabel = freeNameFn(scene, 'F')
+      const pId = `p-${pLabel}`
+      const p = addPoint(
+        scene,
+        pLabel,
+        { kind: 'bisector', a, b, c },
+        `Bisector(${nameOf(a)}, ${nameOf(b)}, ${nameOf(c)})`,
+      )
+      const line = addObject(
+        p,
+        freeNameFn(p, 'l'),
+        { kind: 'ray', a: b, b: pId },
+        `Ray(${nameOf(b)}, ${nameOf(pId)})`,
+        { color: 'purple' },
+      )
+      return done(line, `نیمساز زاویهٔ ${nameOf(b)} رسم شد`)
+    }
     case 'perpendicular': {
       /* انتظار: اول نقطه (a)، بعد خط (b) — اگر برعکس شد، جابه‌جا می‌کنیم */
       const ea = scene.entities.find((e) => e.id === a)
