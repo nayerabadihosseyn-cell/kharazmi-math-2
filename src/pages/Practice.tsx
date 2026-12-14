@@ -208,6 +208,15 @@ export function Practice() {
       </Card>
 
       <div className="row practice__foot">
+        <Button
+          variant="ghost"
+          size="sm"
+          leading="🖨"
+          onClick={() => window.print()}
+          title="چاپ همهٔ سؤال‌های این فیلتر با پاسخ‌ها"
+        >
+          چاپ برگهٔ تمرین
+        </Button>
         <Button variant="outline" size="sm" onClick={() => setIndex((i) => Math.max(0, i - 1))} disabled={index === 0}>
           سؤال قبلی
         </Button>

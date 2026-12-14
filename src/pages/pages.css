@@ -267,3 +267,39 @@
     padding-inline: var(--sp-4);
   }
 }
+
+/* ─────────────── صفحهٔ درباره و وضعیت ─────────────── */
+.about-row {
+  align-items: flex-start;
+  gap: var(--sp-4);
+  padding-block: var(--sp-2);
+  border-bottom: var(--bw-1) dashed var(--border);
+}
+.about-row:last-child {
+  border-bottom: none;
+}
+.about-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+.about-row__note {
+  line-height: var(--lh-tight);
+}
+.about-list {
+  margin: 0;
+  padding-inline-start: var(--sp-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  line-height: var(--lh-text);
+}
+.about-list code {
+  font-size: var(--fs-xs);
+  background: var(--surface-sunken);
+  padding: 0 var(--sp-1);
+  border-radius: var(--r-sm);
+}

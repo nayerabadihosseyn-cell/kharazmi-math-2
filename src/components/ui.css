@@ -821,3 +821,12 @@
 .toast__text strong {
   display: block;
 }
+
+/* اکشن‌های کنار عنوان مبحث (چاپ) — روی کاغذ پنهان می‌شوند */
+.topic__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  margin-top: var(--sp-3);
+}

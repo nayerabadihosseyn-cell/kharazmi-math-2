@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router-dom'
 import { chapters, getTopic, getChapterOf, neighbours } from '../data/curriculum'
 import { topicStats, useProgress } from '../lib/progress'
 import { Badge, Breadcrumb, Card, MasteryBar } from '../components/Surfaces'
-import { ButtonLink } from '../components/Button'
+import { Button, ButtonLink } from '../components/Button'
 import { toFaDigits } from '../components/Num'
 import { Blocks, WorkedExampleCard, MistakeList, TopicMeta, Goals } from '../components/Lesson'
 import { SelfCheck } from '../components/SelfCheck'
@@ -147,6 +147,14 @@ export function LearnTopic() {
           </h1>
           <p className="topic__sub">{topic.subtitle}</p>
           <TopicMeta topic={topic} />
+          <div className="topic__actions no-print">
+            <Button variant="outline" size="sm" leading="🖨" onClick={() => window.print()}>
+              چاپ این مبحث
+            </Button>
+            <span className="text-xs text-muted">
+              نسخهٔ چاپی بدون ناوبری و دکمه‌ها درمی‌آید؛ برای کاغذ A4 تنظیم شده است.
+            </span>
+          </div>
         </header>
 
         <Goals goals={topic.goals} />

@@ -1,0 +1,156 @@
+import { Badge, Card, Breadcrumb, StatCard } from '../components/Surfaces'
+import { ButtonLink } from '../components/Button'
+import { Num, toFaDigits } from '../components/Num'
+import { chapters, allTopics } from '../data/curriculum'
+import { questions } from '../data/questions'
+import { ERROR_TAGS } from '../data/types'
+import { useOffline } from '../lib/offline'
+import './pages.css'
+
+/**
+ * صفحهٔ «درباره و وضعیت».
+ * همهٔ عددهای این صفحه از دادهٔ واقعی برنامه خوانده می‌شوند، نه نوشتهٔ ثابت؛
+ * پس هیچ‌وقت از محتوا عقب نمی‌ماند.
+ */
+
+const FEATURES: { name: string; state: 'ready' | 'partial' | 'later'; note: string }[] = [
+  { name: 'سیستم طراحی و پوسته (روشن/تیره، کاهش حرکت)', state: 'ready', note: '۱۶ کامپوننت پایه، همه با توکن' },
+  { name: 'درس‌نامهٔ هر دو فصل با خودآزمایی', state: 'ready', note: '۶ مبحث، هر کدام با نمونهٔ حل‌شده و خطاهای رایج' },
+  { name: 'تمرین با تشخیص نوع خطا', state: 'ready', note: 'برای هر گزینهٔ نادرست، دلیل اختصاصی' },
+  { name: 'آزمون زمان‌دار و تحلیل نتیجه', state: 'ready', note: 'زمان‌سنج با مهلت مطلق؛ رفرش آزمون را از بین نمی‌برد' },
+  { name: 'پنل پیشرفت', state: 'ready', note: 'تسلط هر مبحث و پرتکرارترین خطا' },
+  { name: 'دفترچهٔ نکته', state: 'ready', note: 'برچسب، جست‌وجو، مبحث، نشان و پشتیبان JSON' },
+  { name: 'پنج محاسبه‌گر مرحله‌دار', state: 'ready', note: 'کسر، درصد، معادلهٔ خطی، رادیکال، بخش‌پذیری' },
+  { name: 'نصب روی دستگاه و کار بدون اینترنت', state: 'ready', note: 'سرویس‌ورکر با کش نسخه‌بندی‌شده' },
+  { name: 'نسخهٔ چاپی مبحث و برگهٔ تمرین', state: 'ready', note: 'بدون ناوبری و دکمه، با لینک‌های خوانا' },
+  { name: 'حساب کاربری و همگام‌سازی بین دستگاه‌ها', state: 'later', note: 'فاز ۴ — عمداً کنار گذاشته شده' },
+  { name: 'دستیار هوش مصنوعی', state: 'later', note: 'فاز ۷ — در فاز ۱ هیچ خبری از آن نیست' },
+  { name: 'فصل‌های ۳ تا ۸ کتاب', state: 'later', note: 'فاز ۱ فقط دو فصل اول را پوشش می‌دهد' },
+]
+
+const STATE_LABEL = {
+  ready: { text: 'آماده', tone: 'ok' as const, icon: '✓' },
+  partial: { text: 'نیمه‌کاره', tone: 'warn' as const, icon: '◐' },
+  later: { text: 'در فاز بعد', tone: 'danger' as const, icon: '⚑' },
+}
+
+export function About() {
+  const offline = useOffline()
+  const totalSections = allTopics.reduce((a, t) => a + t.sections.length, 0)
+  const totalExamples = allTopics.reduce((a, t) => a + t.examples.length, 0)
+  const totalChecks = allTopics.reduce((a, t) => a + t.checks.length, 0)
+
+  const offlineText =
+    offline === 'ready'
+      ? 'فعال — این صفحه بعد از اولین بازدید بدون اینترنت هم باز می‌شود.'
+      : offline === 'installing'
+        ? 'در حال آماده‌سازی…'
+        : offline === 'dev'
+          ? 'در حالت توسعه غیرفعال است؛ فقط در نسخهٔ منتشرشده فعال می‌شود.'
+          : offline === 'unsupported'
+            ? 'این مرورگر از سرویس‌ورکر پشتیبانی نمی‌کند؛ سایت کار می‌کند ولی آفلاین نه.'
+            : 'ثبت نشد. یک بار صفحه را با Ctrl+Shift+R تازه کن.'
+
+  return (
+    <div className="stack-lg">
+      <Breadcrumb items={[{ label: 'خانه', to: '/' }, { label: 'درباره و وضعیت' }]} />
+
+      <div className="page-head">
+        <div>
+          <h1>درباره و وضعیت</h1>
+          <p>
+            این صفحه ادعا نمی‌کند همه‌چیز تمام است. هر قابلیت یکی از سه وضعیت را دارد: آماده، نیمه‌کاره، یا در فاز بعد.
+            عددهای زیر از خود برنامه خوانده می‌شوند، پس همیشه با محتوای واقعی می‌خوانند.
+          </p>
+        </div>
+        <ButtonLink to="/help" variant="outline" size="sm">
+          راهنما و پرسش‌های پرتکرار
+        </ButtonLink>
+      </div>
+
+      <div className="grid grid-4">
+        <StatCard icon="📚" value={<Num value={chapters.length} />} label="فصل" hint="هر دو نوشته شده" tone="ok" />
+        <StatCard icon="📐" value={<Num value={allTopics.length} />} label="مبحث" hint="با درس‌نامهٔ کامل" tone="ok" />
+        <StatCard
+          icon="✎"
+          value={<Num value={questions.length} />}
+          label="سؤال"
+          hint="هر گزینه با دلیل خطا"
+          tone="ok"
+        />
+        <StatCard
+          icon="🏷"
+          value={<Num value={Object.keys(ERROR_TAGS).length} />}
+          label="برچسب خطا"
+          hint="همه در استفاده"
+          tone="ok"
+        />
+      </div>
+
+      <Card title="وضعیت قابلیت‌ها" subtitle="بدون اغراق، بدون «به‌زودی»">
+        <div className="stack-sm">
+          {FEATURES.map((f) => (
+            <div key={f.name} className="row-between about-row">
+              <div>
+                <span>{f.name}</span>
+                <span className="text-xs text-muted about-row__note">{f.note}</span>
+              </div>
+              <Badge tone={STATE_LABEL[f.state].tone} icon={STATE_LABEL[f.state].icon}>
+                {STATE_LABEL[f.state].text}
+              </Badge>
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      <div className="grid grid-2">
+        <Card title="آفلاین و نصب روی دستگاه">
+          <div className="row-between about-row">
+            <span>وضعیت سرویس‌ورکر</span>
+            <Badge tone={offline === 'ready' ? 'ok' : offline === 'dev' ? 'info' : 'warn'}>
+              {offline === 'ready' ? 'فعال' : offline === 'dev' ? 'توسعه' : 'در انتظار'}
+            </Badge>
+          </div>
+          <p className="text-sm text-muted">{offlineText}</p>
+          <p className="text-sm text-muted">
+            نصب: در کروم دسکتاپ از نوار آدرس آیکون نصب را بزن؛ در اندروید از منوی مرورگر «افزودن به صفحهٔ اصلی»؛ در
+            آیفون از Safari و دکمهٔ Share → «Add to Home Screen».
+          </p>
+        </Card>
+
+        <Card title="معماری در یک نگاه">
+          <ul className="about-list">
+            <li>
+              React ۱۸ + TypeScript سخت‌گیرانه + Vite. هیچ چارچوب CSS استفاده نشده و همهٔ استایل‌ها از توکن‌های طراحی
+              می‌آیند.
+            </li>
+            <li>
+              محتوا در <code className="math">src/data/curriculum.ts</code> است، نه در JSX؛ فهرست مبحث‌ها از همان داده
+              ساخته می‌شود.
+            </li>
+            <li>
+              همهٔ داده‌های شخصی در <code className="math">localStorage</code> همین دستگاه می‌مانند. هیچ درخواستی به
+              سرور فرستاده نمی‌شود.
+            </li>
+            <li>
+              {toFaDigits(totalSections)} بخش درسی، {toFaDigits(totalExamples)} نمونهٔ حل‌شده و{' '}
+              {toFaDigits(totalChecks)} خودآزمایی.
+            </li>
+          </ul>
+        </Card>
+      </div>
+
+      <Card title="محدودیت‌هایی که باید بدانی">
+        <ul className="about-list">
+          <li>
+            نکته‌ها و پاسخ‌ها فقط روی همین مرورگر می‌مانند؛ با پاک‌کردن دادهٔ مرورگر از بین می‌روند. برای دفترچه، فایل
+            پشتیبان بگیر.
+          </li>
+          <li>آفلاین‌شدن پس از اولین بازدید است؛ برای بار اول به اینترنت نیاز داری.</li>
+          <li>محتوا هنوز توسط یک دبیر ریاضی بازبینی نشده است. اگر معلمی داری، این جمله را به او نشان بده.</li>
+          <li>هیچ بخشی از برنامه از هوش مصنوعی استفاده نمی‌کند.</li>
+        </ul>
+      </Card>
+    </div>
+  )
+}

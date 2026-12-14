@@ -1,5 +1,18 @@
 import { Empty } from '../components/Surfaces'
-import { NotFoundPageActions } from './ComingSoon'
+import { ButtonLink } from '../components/Button'
+
+export function NotFoundPageActions() {
+  return (
+    <>
+      <ButtonLink to="/" variant="primary">
+        بازگشت به خانه
+      </ButtonLink>
+      <ButtonLink to="/learn" variant="outline">
+        دیدن درس‌نامه
+      </ButtonLink>
+    </>
+  )
+}
 
 export function NotFound() {
   return (
