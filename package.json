@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit --skipLibCheck",
     "audit": "node scripts/audit.mjs",
     "mathcheck": "node scripts/mathcheck.mjs",
-    "review:sheet": "node scripts/lesson-sheet.mjs"
+    "review:sheet": "node scripts/lesson-sheet.mjs",
+    "figcheck": "node scripts/figurecheck.mjs"
   },
   "repository": {
     "type": "git",

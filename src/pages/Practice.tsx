@@ -8,6 +8,7 @@ import { Badge, Breadcrumb, Card, Empty, ProgressBar } from '../components/Surfa
 import { LevelBadge } from '../components/Lesson'
 import { Button, ButtonLink } from '../components/Button'
 import { RichText } from '../components/RichText'
+import { FigureView } from '../components/Figure'
 import { tabIndexFor, useRadioKeys } from '../components/ChoiceGroup'
 import { toFaDigits } from '../components/Num'
 import { recordAttempt, useProgress } from '../lib/progress'
@@ -170,6 +171,7 @@ export function Practice() {
         <p className="practice__prompt">
           <RichText text={q.prompt} />
         </p>
+        {q.figure && <FigureView figure={q.figure} />}
 
         <div className="practice__choices" role="radiogroup" aria-label="گزینه‌ها">
           {q.choices.map((c, i) => {

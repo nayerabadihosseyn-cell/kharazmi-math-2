@@ -16,6 +16,8 @@ mathcheck-entry.ts
 mathcheck-out/
 review-entry.ts
 review-out/
+figcheck-entry.ts
+figcheck-out/
 
 # برگهٔ بازبینی دبیر — خروجی ساخته‌شده، نه کد
 dist-review/

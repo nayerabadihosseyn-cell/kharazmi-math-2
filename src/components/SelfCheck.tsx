@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { SelfCheckItem } from '../data/types'
 import { toFaDigits } from './Num'
 import { RichText } from './RichText'
+import { FigureView } from './Figure'
 import { tabIndexFor, useRadioGroupKeys } from './ChoiceGroup'
 import { Badge } from './Surfaces'
 import { LevelBadge } from './Lesson'
@@ -175,6 +176,7 @@ export function SelfCheck({ items, topicTitle }: { items: SelfCheckItem[]; topic
                   </span>
                 )}
               </p>
+              {item.figure && <FigureView figure={item.figure} />}
 
               <SelfCheckChoices
                 item={item}

@@ -2,6 +2,7 @@ import type { Block, CommonMistake, Level, Topic, WorkedExample } from '../data/
 import { LEVEL_HINT, LEVEL_LABEL } from '../data/types'
 import { levelCounts } from '../data/curriculum'
 import { RichText } from './RichText'
+import { FigureView } from './Figure'
 import { Badge } from './Surfaces'
 import { toFaDigits } from './Num'
 
@@ -98,6 +99,8 @@ export function Blocks({ blocks }: { blocks: Block[] }) {
                 </p>
               </aside>
             )
+          case 'figure':
+            return <FigureView key={i} figure={b.figure} />
           default:
             return null
         }
@@ -119,6 +122,7 @@ export function WorkedExampleCard({ example, index }: { example: WorkedExample; 
       <p className="wexample__problem">
         <RichText text={example.problem} />
       </p>
+      {example.figure && <FigureView figure={example.figure} />}
 
       <ol className="wexample__steps">
         {example.steps.map((s, i) => (
