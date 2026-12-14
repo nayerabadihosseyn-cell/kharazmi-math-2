@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { toFaDigits } from './Num'
@@ -149,11 +150,24 @@ export function Tabs<T extends string>({
   label: string
   panelId?: string
 }) {
+  /**
+   * الگوی دسترس‌پذیری «تب‌ها»: فقط تب فعال در ترتیب Tab است و کلید جهت
+   * هم تب را عوض می‌کند و هم فوکوس را به همان تب تازه می‌برد. بدون این،
+   * کاربر کیبورد بعد از عوض‌شدن تب هنوز روی تب قبلی گیر می‌کند.
+   */
+  const refs = useRef<(HTMLButtonElement | null)[]>([])
+  const moveTo = (i: number) => {
+    onChange(tabs[i].id)
+    refs.current[i]?.focus()
+  }
   return (
     <div className="tabs" role="tablist" aria-label={label}>
-      {tabs.map((t) => (
+      {tabs.map((t, i) => (
         <button
           key={t.id}
+          ref={(el) => {
+            refs.current[i] = el
+          }}
           role="tab"
           type="button"
           aria-selected={value === t.id}
@@ -163,11 +177,19 @@ export function Tabs<T extends string>({
           className={`tab${value === t.id ? ' tab--active' : ''}`}
           onClick={() => onChange(t.id)}
           onKeyDown={(e) => {
-            const idx = tabs.findIndex((x) => x.id === value)
-            if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+            // جهت‌ها برای چیدمان راست‌به‌چپ نوشته شده‌اند: چپ یعنی تب بعدی.
+            if (e.key === 'ArrowLeft') {
               e.preventDefault()
-              const next = e.key === 'ArrowLeft' ? (idx + 1) % tabs.length : (idx - 1 + tabs.length) % tabs.length
-              onChange(tabs[next].id)
+              moveTo((i + 1) % tabs.length)
+            } else if (e.key === 'ArrowRight') {
+              e.preventDefault()
+              moveTo((i - 1 + tabs.length) % tabs.length)
+            } else if (e.key === 'Home') {
+              e.preventDefault()
+              moveTo(0)
+            } else if (e.key === 'End') {
+              e.preventDefault()
+              moveTo(tabs.length - 1)
             }
           }}
         >

@@ -14,3 +14,8 @@ audit-entry.ts
 audit-out/
 mathcheck-entry.ts
 mathcheck-out/
+review-entry.ts
+review-out/
+
+# برگهٔ بازبینی دبیر — خروجی ساخته‌شده، نه کد
+dist-review/

@@ -217,6 +217,13 @@ function RunningExam({ onFinish }: { onFinish: (r: ExamResult | null) => void })
   const [confirmAbandon, setConfirmAbandon] = useState(false)
   const finishedRef = useRef(false)
   const last = useRef(remaining)
+  /**
+   * اعلام تغییر سؤال برای صفحه‌خوان. بدون این، جابه‌جایی بین سؤال‌ها برای
+   * کاربر صفحه‌خوان بی‌صدا است و نمی‌فهمد سؤال عوض شده یا نه.
+   * مهلت آزمون عمداً اعلام نمی‌شود؛ ثانیه‌شماری هر ثانیه، صفحه‌خوان را
+   * غرق می‌کند و برای همین `aria-live` زمان‌سنج خاموش است.
+   */
+  const [announce, setAnnounce] = useState('')
 
   useEffect(() => {
     last.current = remaining
@@ -243,7 +250,13 @@ function RunningExam({ onFinish }: { onFinish: (r: ExamResult | null) => void })
   const examRadio = useRadioKeys(q.choices.length, false)
 
   function go(next: number) {
-    setIndex(Math.max(0, Math.min(qs.length - 1, next)))
+    const target = Math.max(0, Math.min(qs.length - 1, next))
+    setIndex(target)
+    const item = qs[target]
+    if (item) {
+      const answered = active && active.answers[item.id] !== undefined ? ' — پاسخ داده‌شده' : ' — بی‌پاسخ'
+      setAnnounce(`سؤال ${toFaDigits(target + 1)} از ${toFaDigits(qs.length)}${answered}`)
+    }
   }
 
   function submit() {
@@ -264,7 +277,12 @@ function RunningExam({ onFinish }: { onFinish: (r: ExamResult | null) => void })
             <Num value={answeredCount} /> پاسخ داده‌شده
           </span>
         </div>
-        <div className={`exam-timer${isLowTime ? ' exam-timer--low' : ''}`} role="timer" aria-live="off">
+        <div
+          className={`exam-timer${isLowTime ? ' exam-timer--low' : ''}`}
+          role="timer"
+          aria-live="off"
+          aria-label={`زمان باقی‌مانده ${toFaDigits(Math.floor(remaining / 60))} دقیقه و ${toFaDigits(remaining % 60)} ثانیه`}
+        >
           <span aria-hidden="true">⏱</span>
           <span className="exam-timer__text">
             {toFaDigits(Math.floor(remaining / 60))}:{toFaDigits(String(remaining % 60).padStart(2, '0'))}
@@ -326,7 +344,7 @@ function RunningExam({ onFinish }: { onFinish: (r: ExamResult | null) => void })
         <Button variant="outline" onClick={() => go(index - 1)} disabled={index === 0}>
           قبلی
         </Button>
-        <div className="exam-dots" aria-label="فهرست سؤال‌ها">
+        <div className="exam-dots" role="group" aria-label="فهرست سؤال‌ها">
           {qs.map((item, i) => (
             <button
               key={i}
@@ -375,6 +393,11 @@ function RunningExam({ onFinish }: { onFinish: (r: ExamResult | null) => void })
           </Button>
         )}
       </div>
+
+      {/* اعلام تغییر سؤال برای صفحه‌خوان؛ از چشم پنهان است. */}
+      <p className="sr-only" role="status" aria-live="polite">
+        {announce}
+      </p>
     </div>
   )
 }
