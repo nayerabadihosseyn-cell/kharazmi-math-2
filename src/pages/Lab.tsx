@@ -1,40 +1,43 @@
 import { useMemo, useState } from 'react'
 import { Badge, Breadcrumb, Card, Empty, Tabs } from '../components/Surfaces'
 import { Button, ButtonLink } from '../components/Button'
-import { FigureView } from '../components/Figure'
+import { GeoBoard } from '../components/GeoBoard'
+import type { Tool } from '../components/GeoBoard'
 import { TextArea } from '../components/Field'
 import { RichText } from '../components/RichText'
 import { toFaDigits } from '../components/Num'
-import { LAB_PRESETS, SCRIPT_HELP, parseGeometry } from '../lib/geometryScript'
+import { buildPresets, measurements, resolve } from '../lib/geometry'
+import type { Scene } from '../lib/geometry'
+import { parseGeometry } from '../lib/geometryScript'
+import { FigureView } from '../components/Figure'
 import { useStored, STORAGE } from '../lib/storage'
 import { STATUS_LABEL } from '../data/modules'
 import './lab.css'
 
 /**
  * ─────────────────── آزمایشگاه ریاضی ───────────────────
- * سه بخش، همه واقعی و بدون سرور:
+ * تختهٔ هندسهٔ پویا: نقطه‌های آزاد را می‌کشی، اجزای وابسته (وسط، ارتفاع،
+ * مرکز دایرهٔ محیطی، تصویر تقارن) خودشان به‌روز می‌شوند و اندازه‌ها زنده
+ * خوانده می‌شوند. ابزار ترسیم، زوم و پن هم در بوم هست.
  *
- *   ۱) آزمایشگاه هندسی — شکل را با متن درخواست می‌کنی و با SVG رسم می‌شود.
- *      هیچ eval و هیچ کد تولیدشده‌ای اجرا نمی‌شود؛ فقط گرامر بستهٔ
- *      `lib/geometryScript.ts`.
- *   ۲) کاوش مجموعه‌ها — اجتماع/اشتراک/تفاضل با پارامتر زنده.
- *   ۳) کاوش رادیکال — رادیکال و اعشار متناوب با تغییر زنده.
- *
- * وضعیت: فعال (بدون سرور). راهنمای هوش مصنوعی برای رسم، در نسخهٔ فعلی
- * قاعده‌محور است و به مدل زبانی وصل نیست — این را صریح می‌نویسیم.
+ * اگر بخواهی شکل را با متن بسازی، «دستور متنی» با همان مفسر بسته و بدون
+ * eval کار می‌کند و خروجی‌اش با بازبین شکل‌ها سنجیده می‌شود.
  * ────────────────────────────────────────────────────────
  */
 
-type Tab = 'geometry' | 'sets' | 'radicals'
-
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'geometry', label: 'هندسهٔ تعاملی' },
-  { id: 'sets', label: 'مجموعه‌ها' },
-  { id: 'radicals', label: 'رادیکال' },
-]
+type Tab = 'board' | 'script' | 'sets' | 'radicals'
 
 export function Lab() {
-  const [tab, setTab] = useState<Tab>('geometry')
+  const [tab, setTab] = useState<Tab>('board')
+  const [presets] = useState(() => buildPresets())
+
+  const tabs: { id: Tab; label: string }[] = [
+    { id: 'board', label: 'بوم هندسهٔ پویا' },
+    { id: 'script', label: 'دستور متنی' },
+    { id: 'sets', label: 'کاوش مجموعه‌ها' },
+    { id: 'radicals', label: 'رادیکال' },
+  ]
+
   return (
     <div className="stack-lg">
       <Breadcrumb items={[{ label: 'خانه', to: '/' }, { label: 'آزمایشگاه' }]} />
@@ -42,8 +45,9 @@ export function Lab() {
         <div>
           <h1>آزمایشگاه ریاضی</h1>
           <p>
-            تغییر بده و اثرش را ببین. سه کارگاه: رسم هندسه با دستور متنی، کاوش مجموعه‌ها، و کاوش رادیکال و اعشار. همهٔ
-            محاسبه‌ها همین‌جا در مرورگر انجام می‌شوند و هیچ داده‌ای جایی فرستاده نمی‌شود.
+            شکل را بساز، رأسش را بکش و ببین چه چیزی ثابت می‌ماند. این بوم نقطه‌های وابسته را واقعاً محاسبه می‌کند: وسط
+            ضلع، پای ارتفاع، نیمساز، مرکز دایرهٔ محیطی و تصویر تقارن، همه با حرکت دادن رأس دوباره ساخته می‌شوند.
+            اندازه‌ها هم زنده‌اند.
           </p>
         </div>
         <Badge tone={STATUS_LABEL.live.tone} icon={STATUS_LABEL.live.icon}>
@@ -51,121 +55,224 @@ export function Lab() {
         </Badge>
       </div>
 
-      <Tabs tabs={TABS} value={tab} onChange={setTab} label="کارگاه آزمایشگاه" panelId="lab" />
-
-      {tab === 'geometry' && <GeometryLab />}
+      <Tabs tabs={tabs} value={tab} onChange={setTab} label="کارگاه‌های آزمایشگاه" panelId="lab" />
+      {tab === 'board' && <DynamicBoard presets={presets} />}
+      {tab === 'script' && <ScriptLab />}
       {tab === 'sets' && <SetLab />}
       {tab === 'radicals' && <RadicalLab />}
     </div>
   )
 }
 
-/* ═══════════════════════ ۱) هندسه ═══════════════════════ */
+/* ═══════════════════════ بوم پویا ═══════════════════════ */
 
-function GeometryLab() {
-  const [script, setScript] = useStored(STORAGE.lab, LAB_PRESETS[0].script)
-  const [showHelp, setShowHelp] = useState(false)
+const TOOLS: { id: Tool; label: string; key: string }[] = [
+  { id: 'move', label: 'جابه‌جایی', key: 'V' },
+  { id: 'point', label: 'نقطه', key: 'P' },
+  { id: 'segment', label: 'پاره‌خط', key: 'S' },
+  { id: 'circle', label: 'دایره', key: 'C' },
+  { id: 'angle', label: 'زاویه', key: 'A' },
+  { id: 'label', label: 'برچسب', key: 'L' },
+  { id: 'delete', label: 'حذف', key: 'D' },
+]
 
-  const result = useMemo(() => parseGeometry(script), [script])
+function DynamicBoard({ presets }: { presets: ReturnType<typeof buildPresets> }) {
+  const [activeId, setActiveId] = useState(presets[0]?.id ?? '')
+  const active = presets.find((p) => p.id === activeId) ?? presets[0]
+  const [scene, setScene] = useState<Scene>(active.scene)
+  const [tool, setTool] = useState<Tool>('move')
+  const [grid, setGrid] = useState(true)
+  const [measuresOn, setMeasuresOn] = useState(true)
+
+  const res = useMemo(() => resolve(scene), [scene])
+  const list = useMemo(() => measurements(scene, res), [scene, res])
+
+  function loadPreset(id: string) {
+    const p = presets.find((x) => x.id === id)
+    if (!p) return
+    setActiveId(id)
+    setScene(p.scene)
+    setTool('move')
+  }
 
   return (
-    <div className="lab-grid">
-      <Card title="دستورهای رسم" subtitle="هر خط یک دستور؛ خط‌های ناشناخته با پیام روشن گزارش می‌شوند">
-        <TextArea
-          label="متن دستور"
-          hint="مثال: مثلث A B C — بعد: عمود از A به B C"
-          ltr
-          rows={8}
-          value={script}
-          onChange={(e) => setScript(e.target.value)}
-        />
-
-        <div className="lab-presets">
-          <span className="text-xs text-muted">نمونه‌های آماده:</span>
-          {LAB_PRESETS.map((p) => (
-            <button key={p.title} type="button" className="chip" onClick={() => setScript(p.script)}>
-              {p.title}
+    <div className="lab-board-grid">
+      <Card title="بوم" subtitle={active.note}>
+        <div className="geo-tools" role="toolbar" aria-label="ابزارهای ترسیم">
+          {TOOLS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className={`chip${tool === t.id ? ' chip--active' : ''}`}
+              aria-pressed={tool === t.id}
+              onClick={() => setTool(t.id)}
+              title={`${t.label} (${t.key})`}
+            >
+              {t.label}
             </button>
           ))}
         </div>
 
-        <div className="row">
-          <Button variant="ghost" size="sm" onClick={() => setShowHelp((v) => !v)} aria-expanded={showHelp}>
-            {showHelp ? 'بستن راهنمای دستورها' : 'راهنمای دستورها'}
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => setScript('')}>
-            پاک‌کردن
+        <div className="geo-toggles">
+          <label>
+            <input type="checkbox" checked={grid} onChange={(e) => setGrid(e.target.checked)} /> شبکه
+          </label>
+          <label>
+            <input type="checkbox" checked={measuresOn} onChange={(e) => setMeasuresOn(e.target.checked)} /> اندازه‌ها
+          </label>
+          <Button variant="ghost" size="sm" onClick={() => loadPreset(activeId)}>
+            بازگشت به شکل اولیه
           </Button>
         </div>
 
-        {showHelp && (
-          <table className="lab-help">
-            <caption className="sr-only">فهرست دستورهای پشتیبانی‌شده</caption>
-            <thead>
-              <tr>
-                <th scope="col">دستور</th>
-                <th scope="col">معنی</th>
-              </tr>
-            </thead>
-            <tbody>
-              {SCRIPT_HELP.map((h) => (
-                <tr key={h.syntax}>
-                  <td>
-                    <code className="math">{h.syntax}</code>
-                  </td>
-                  <td>{h.meaning}</td>
+        <GeoBoard scene={scene} onChange={setScene} tool={tool} showGrid={grid} showMeasures={measuresOn} />
+      </Card>
+
+      <div className="stack">
+        <Card title="شکل‌های آماده" subtitle="هر کدام یک مفهوم کتاب را زنده نشان می‌دهد">
+          <ul className="preset-list">
+            {presets.map((p) => (
+              <li key={p.id}>
+                <button
+                  type="button"
+                  className={`preset${p.id === activeId ? ' preset--active' : ''}`}
+                  onClick={() => loadPreset(p.id)}
+                  aria-pressed={p.id === activeId}
+                >
+                  <span className="preset__title">{p.title}</span>
+                  <span className="text-xs text-muted">{p.topic}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+
+        <Card
+          title="اندازه‌های زنده"
+          actions={<Badge tone="info">{toFaDigits(list.length)}</Badge>}
+          subtitle="با هر حرکت، این عددها دوباره حساب می‌شوند"
+        >
+          {list.length === 0 ? (
+            <Empty icon="📐" title="اندازه‌ای برای نمایش نیست">
+              با ابزار پاره‌خط یا دایره یک جزء بساز.
+            </Empty>
+          ) : (
+            <table className="measure-table">
+              <caption className="sr-only">اندازه‌های شکل</caption>
+              <thead>
+                <tr>
+                  <th scope="col">جزء</th>
+                  <th scope="col">مقدار</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {list.map((m) => (
+                  <tr key={m.id}>
+                    <td>{m.label}</td>
+                    <td className="math">{m.value}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <p className="text-xs text-muted">
+            عددها با حداکثر دو رقم اعشار، به ارقام فارسی. واحد: پیکسل بوم؛ در حالت عادی یک واحد = یک پیکسل.
+          </p>
+        </Card>
+
+        <Card title="چه چیزی را امتحان کنی؟">
+          <ol className="rules-list">
+            <li>در «وسط ضلع و میانه»، رأس A را بکش و ببین زاویه‌ها چطور تغییر می‌کنند و مجموعشان چه می‌شود.</li>
+            <li>در «هم‌نهشتی ض‌ض‌ض»، یک رأس را جابه‌جا کن؛ برابری تیک‌دارها را زیر سؤال ببر.</li>
+            <li>در «قضیهٔ تالس»، گوشهٔ قائمه را بکش؛ ببین زاویهٔ مقابل قطر همیشه ۹۰ درجه می‌ماند.</li>
+            <li>ابزار «دایره» را بردار، مرکز و یک نقطه را بزن، بعد مرکز را بکش.</li>
+          </ol>
+        </Card>
+      </div>
+    </div>
+  )
+}
+
+/* ═══════════════════════ دستور متنی ═══════════════════════ */
+
+const SCRIPT_SAMPLE = 'مثلث A B C\nوسط B C را D بنام\nپاره خط A D\nعمود از A به B C'
+
+function ScriptLab() {
+  const [script, setScript] = useStored(STORAGE.lab, SCRIPT_SAMPLE)
+  const [help, setHelp] = useState(false)
+  const result = useMemo(() => parseGeometry(script), [script])
+
+  return (
+    <div className="lab-grid">
+      <Card title="متن دستور" subtitle="هر خط یک دستور؛ خط ناشناخته با پیام روشن گزارش می‌شود">
+        <TextArea label="دستور" ltr rows={8} value={script} onChange={(e) => setScript(e.target.value)} />
+        <div className="row">
+          <Button variant="ghost" size="sm" onClick={() => setHelp((v) => !v)} aria-expanded={help}>
+            {help ? 'بستن راهنما' : 'راهنمای دستورها'}
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => setScript(SCRIPT_SAMPLE)}>
+            نمونه
+          </Button>
+        </div>
+        {help && (
+          <ul className="script-help">
+            <li>
+              <code className="math">مثلث A B C</code> — سه رأس
+            </li>
+            <li>
+              <code className="math">چهارضلعی A B C D</code>
+            </li>
+            <li>
+              <code className="math">وسط B C را M بنام</code>
+            </li>
+            <li>
+              <code className="math">عمود از A به B C</code>
+            </li>
+            <li>
+              <code className="math">نیمساز A به B C</code>
+            </li>
+            <li>
+              <code className="math">دایره O با شعاع 80</code>
+            </li>
+            <li>
+              <code className="math">تیک A B</code> — علامت برابری
+            </li>
+            <li>
+              <code className="math">زاویه در A بین B و C</code>
+            </li>
+          </ul>
         )}
+        <p className="text-xs text-muted">
+          این حالت برای نوشتن سریع شکل است؛ برای کشیدن و تغییر زنده، تب «بوم هندسهٔ پویا» را ببین.
+        </p>
       </Card>
 
       <Card
-        title="شکل رسم‌شده"
+        title="شکل"
         actions={
-          <Badge tone={result.errors.length ? 'warn' : 'ok'}>
-            {toFaDigits(result.understood.length)} دستور اجرا شد
-          </Badge>
+          <Badge tone={result.errors.length ? 'warn' : 'ok'}>{toFaDigits(result.understood.length)} دستور</Badge>
         }
       >
         {result.figure.shapes.length === 0 ? (
-          <Empty icon="✏️" title="هنوز چیزی رسم نشده">
-            یک دستور بنویس یا یکی از نمونه‌های آماده را بزن.
-          </Empty>
+          <Empty icon="✏️" title="هنوز دستوری اجرا نشده" />
         ) : (
           <FigureView figure={result.figure} />
         )}
-
-        {result.understood.length > 0 && (
-          <details className="lab-log">
-            <summary>چه چیزی رسم شد؟</summary>
-            <ul>
-              {result.understood.map((u, i) => (
-                <li key={i}>{u}</li>
-              ))}
-            </ul>
-          </details>
-        )}
-
         {result.errors.length > 0 && (
-          <div className="lab-errors" role="alert">
-            <p className="lab-errors__title">این خط‌ها اجرا نشدند:</p>
-            <ul>
-              {result.errors.map((e) => (
-                <li key={e.line}>
-                  خط {toFaDigits(e.line)}: <code className="math">{e.text}</code> — {e.message}
-                </li>
-              ))}
-            </ul>
-          </div>
+          <ul className="script-errors" role="alert">
+            {result.errors.map((e) => (
+              <li key={e.line}>
+                خط {toFaDigits(e.line)}: {e.message}
+              </li>
+            ))}
+          </ul>
         )}
       </Card>
     </div>
   )
 }
 
-/* ═══════════════════════ ۲) مجموعه‌ها ═══════════════════════ */
+/* ═══════════════════════ مجموعه‌ها ═══════════════════════ */
 
 function SetLab() {
   const [aMax, setAMax] = useState(8)
@@ -199,7 +306,7 @@ function SetLab() {
 
   return (
     <div className="lab-grid">
-      <Card title="پارامترها" subtitle="دو مجموعه را با دامنهٔ متفاوت بساز و عمل را عوض کن">
+      <Card title="پارامترها" subtitle="دو مجموعه بساز و عمل را عوض کن">
         <label className="lab-range">
           <span>مجموعهٔ A = اعداد طبیعی تا {toFaDigits(aMax)}</span>
           <input
@@ -222,7 +329,6 @@ function SetLab() {
             onChange={(e) => setBMax(Number(e.target.value))}
           />
         </label>
-
         <div className="lab-modes" role="group" aria-label="عملیات">
           {(Object.keys(label) as (keyof typeof label)[]).map((m) => (
             <button
@@ -236,18 +342,20 @@ function SetLab() {
             </button>
           ))}
         </div>
-
         <p className="text-sm text-muted">
-          <span className="math">A</span> = {aMax ? `{1, …, ${aMax}}` : '∅'} · <span className="math">B</span> ={' '}
-          {`{5, …, ${bMax + 4}}`}
+          <span className="math">A</span> = {'{1, …, '}
+          {aMax}
+          {'}'} · <span className="math">B</span> = {'{5, …, '}
+          {bMax + 4}
+          {'}'}
         </p>
       </Card>
 
-      <Card title="نتیجه" subtitle="هر تغییر، فوراً در نتیجه و در نمودار دیده می‌شود">
+      <Card title="نتیجه" subtitle="هر تغییر فوراً در نتیجه دیده می‌شود">
         <p className="lab-result">
           <span className="math">
             {label[mode]} = {'{'}
-            {result.join(', ') || ''}
+            {result.join(', ')}
             {'}'}
           </span>
         </p>
@@ -257,34 +365,15 @@ function SetLab() {
             |{label[mode]}| = {toFaDigits(result.length)}
           </span>
         </p>
-        <div className="lab-bars">
-          <Bar title="A" value={A.length} max={Math.max(A.length, B.length, 1)} tone="brand" />
-          <Bar title="B" value={B.length} max={Math.max(A.length, B.length, 1)} tone="brand" />
-          <Bar title={label[mode]} value={result.length} max={Math.max(A.length, B.length, 1)} tone="accent" />
-        </div>
         <p className="text-xs text-muted">
-          جمع اندازه‌ها منهای اشتراک همیشه برابر اندازهٔ اجتماع است. با تغییر اسلایدرها می‌توانی این رابطه را خودت امتحان
-          کنی.
+          رابطهٔ همیشگی: اندازهٔ اجتماع = اندازهٔ A + اندازهٔ B − اندازهٔ اشتراک. با جابه‌جا کردن اسلایدرها خودت امتحان کن.
         </p>
       </Card>
     </div>
   )
 }
 
-function Bar({ title, value, max, tone }: { title: string; value: number; max: number; tone: 'brand' | 'accent' }) {
-  const pct = Math.round((value / max) * 100)
-  return (
-    <div className="lab-bar">
-      <span className="lab-bar__title">{title}</span>
-      <div className="lab-bar__track">
-        <div className={`lab-bar__fill lab-bar__fill--${tone}`} style={{ width: `${pct}%` }} />
-      </div>
-      <span className="lab-bar__value">{toFaDigits(value)}</span>
-    </div>
-  )
-}
-
-/* ═══════════════════════ ۳) رادیکال ═══════════════════════ */
+/* ═══════════════════════ رادیکال ═══════════════════════ */
 
 function RadicalLab() {
   const [n, setN] = useState(48)
@@ -302,7 +391,6 @@ function RadicalLab() {
 
   const [num, setNum] = useState(11)
   const decimals = useMemo(() => {
-    // تقسیم کسری: ارقام اعشاری num/13 تا ۱۲ رقم، برای دیدن دورهٔ تکرار
     const digits: number[] = []
     let rest = num % 13
     for (let i = 0; i < 12; i++) {
@@ -315,7 +403,7 @@ function RadicalLab() {
 
   return (
     <div className="lab-grid">
-      <Card title="ساده‌سازی رادیکال" subtitle="با اسلایدر، عدد زیر رادیکال را عوض کن">
+      <Card title="ساده‌سازی رادیکال" subtitle="عدد زیر رادیکال را عوض کن">
         <label className="lab-range">
           <span>
             عدد زیر رادیکال: <span className="math">{toFaDigits(n)}</span>
@@ -336,22 +424,17 @@ function RadicalLab() {
           </span>
         </p>
         <p className="text-sm text-muted">
-          هر بار که یک مربع کامل از زیر رادیکال بیرون می‌آید، ضریب بیرون بزرگ‌تر می‌شود. اگر{' '}
-          <span className="math">√{n}</span> گویا باشد (یعنی زیر رادیکال مربع کامل باشد)، ضریب بیرون در ۱ ضرب می‌شود و
-          رادیکال محو می‌شود.
-        </p>
-        <p className="text-xs text-muted">
-          بررسی:{' '}
+          هر مربع کاملی که از زیر رادیکال بیرون بیاید، ضریب بیرون را بزرگ‌تر می‌کند. بررسی:{' '}
           <span className="math">
             ({simplified.outside})² × {simplified.inside} = {simplified.outside ** 2 * simplified.inside}
           </span>
         </p>
       </Card>
 
-      <Card title="اعشار متناوب" subtitle="کسری با مخرج ۱۳ و صورت متغیر؛ دورهٔ تکرار را ببین">
+      <Card title="اعشار متناوب" subtitle="کسری با مخرج ۱۳">
         <label className="lab-range">
           <span>
-            صورت کسر: <span className="math">{toFaDigits(num)}/13</span>
+            صورت: <span className="math">{toFaDigits(num)}/13</span>
           </span>
           <input
             type="range"
@@ -372,11 +455,7 @@ function RadicalLab() {
             </span>
           ))}
         </div>
-        <p className="text-xs text-muted">
-          مخرج ۱۳ دورهٔ تکرار ۶ رقمی دارد؛ هر صورتی که انتخاب کنی، الگو خودش را تکرار می‌کند. این یعنی عدد گویاست، حتی
-          وقتی اعشارش تمام نمی‌شود.
-        </p>
-        <RichText text="اگر اعشار تکرار نشود و تمام هم نشود، عدد گنگ است — مثل $√2$." />
+        <RichText text="مخرج ۱۳ دورهٔ تکرار دارد، پس عدد گویاست. اگر اعشار نه تمام شود و نه تکرار، عدد گنگ است — مثل $√2$." />
       </Card>
     </div>
   )
