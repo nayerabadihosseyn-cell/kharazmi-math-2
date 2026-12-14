@@ -215,6 +215,10 @@ console.log(`  · ${presets.length} شکل آماده ساخته شد\n`)
   const r = G.resolve(median.scene)
   const list = G.measurements(median.scene, r)
   const angles = list.filter((m) => m.kind === 'angle').map((m) => m.raw)
+  const ugly = list.filter((m) => /[a-z]-\d/.test(m.label))
+  ugly.length === 0
+    ? ok('برچسب اندازه‌ها حرف نقطه است، نه شناسهٔ داخلی')
+    : bad(`برچسب خام در اندازه‌ها: ${ugly.map((m) => m.label).join(', ')}`)
   const total = angles.reduce((a, b) => a + b, 0)
   list.length >= 3 && angles.length >= 3 && Math.abs(total - 180) < 0.5
     ? ok(`اندازه‌گیری زنده: ${list.length} ردیف، مجموع زاویه‌های مثلث = ${total.toFixed(2)}°`)
