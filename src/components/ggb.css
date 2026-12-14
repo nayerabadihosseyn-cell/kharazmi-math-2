@@ -111,7 +111,7 @@
   stroke-width: 1;
 }
 .ggb-ticklabel {
-  font-family: var(--font-ui);
+  font-family: var(--font);
   font-size: 10px;
   fill: var(--ggb-axis);
   user-select: none;
@@ -175,7 +175,7 @@
   opacity: 0.9;
 }
 .ggb-label {
-  font-family: var(--font-ui);
+  font-family: var(--font);
   font-size: 13px;
   font-weight: var(--fw-bold);
   fill: var(--text);
@@ -197,7 +197,7 @@
   opacity: 0.9;
 }
 .ggb-text {
-  font-family: var(--font-ui);
+  font-family: var(--font);
   font-size: 13px;
   fill: var(--text);
 }
@@ -744,7 +744,7 @@
   stroke-width: 1.6;
 }
 .ggb-preview__label {
-  font-family: var(--font-ui);
+  font-family: var(--font);
   font-size: 10px;
   font-weight: var(--fw-bold);
   fill: var(--text);
@@ -966,7 +966,7 @@
 }
 .ggb-fit__eq {
   margin: var(--sp-1) 0 0;
-  font-size: var(--fs-md);
+  font-size: var(--fs-sm);
   font-weight: var(--fw-bold);
   color: var(--ggb-blue);
 }
@@ -1052,7 +1052,7 @@
     padding: 1.2cm;
     background: #fff;
     color: #111;
-    font-family: var(--font-ui);
+    font-family: var(--font);
   }
   .ggb-print__head h2 {
     margin: 0;
@@ -1275,9 +1275,9 @@
 .ggb-pathbar {
   height: 0.45rem;
   border-radius: 999px;
-  background: var(--surface-2);
+  background: var(--surface-sunken);
   overflow: hidden;
-  margin-bottom: var(--space-2);
+  margin-bottom: var(--sp-2);
 }
 
 .ggb-pathbar span {
@@ -1289,29 +1289,29 @@
 
 .ggb-pathnext {
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: var(--space-2);
-  background: var(--surface-2);
+  border-radius: var(--r-sm);
+  padding: var(--sp-2);
+  background: var(--surface-sunken);
   display: grid;
   gap: 0.35rem;
 }
 
 .ggb-pathnext__title {
   margin: 0;
-  font-size: var(--text-sm);
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--text-strong);
 }
 
 .ggb-pathnext__lock {
   margin: 0;
-  font-size: var(--text-xs);
+  font-size: var(--fs-xs);
   color: var(--warn-fg);
 }
 
 .ggb-panel__sub {
   margin: 0 0 0.25rem;
-  font-size: var(--text-xs);
+  font-size: var(--fs-xs);
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -1322,7 +1322,7 @@
   padding: 0;
   display: grid;
   gap: 0.2rem;
-  font-size: var(--text-xs);
+  font-size: var(--fs-xs);
 }
 
 .ggb-pathprogress li {
@@ -1341,8 +1341,8 @@
 
 .ggb-pathitem {
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: var(--space-2);
+  border-radius: var(--r-sm);
+  padding: var(--sp-2);
   display: grid;
   gap: 0.3rem;
   background: var(--surface);
@@ -1354,7 +1354,7 @@
 
 .ggb-pathitem--locked {
   opacity: 0.72;
-  background: var(--surface-2);
+  background: var(--surface-sunken);
 }
 
 .ggb-pathitem__head {
@@ -1364,7 +1364,7 @@
 }
 
 .ggb-pathitem__mark {
-  font-size: var(--text-sm);
+  font-size: var(--fs-sm);
 }
 
 .ggb-pathitem__order {
@@ -1375,18 +1375,18 @@
   border-radius: 999px;
   background: var(--brand-50);
   color: var(--brand-700);
-  font-size: var(--text-xs);
+  font-size: var(--fs-xs);
 }
 
 .ggb-pathitem__title {
-  font-size: var(--text-sm);
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--text-strong);
 }
 
 .ggb-pathitem__badge {
   margin-inline-start: auto;
-  font-size: var(--text-xs);
+  font-size: var(--fs-xs);
   padding: 0.05rem 0.4rem;
   border-radius: 999px;
   border: 1px solid var(--border);
@@ -1408,7 +1408,7 @@
 
 .ggb-pathitem__goal {
   margin: 0;
-  font-size: var(--text-xs);
+  font-size: var(--fs-xs);
   color: var(--text);
 }
 
@@ -1416,7 +1416,7 @@
 .ggb-pathitem__probe,
 .ggb-pathitem__tip {
   margin: 0;
-  font-size: var(--text-xs);
+  font-size: var(--fs-xs);
   color: var(--text-muted);
 }
 
@@ -1426,7 +1426,7 @@
 
 .ggb-pathitem__link {
   margin: 0;
-  font-size: var(--text-xs);
+  font-size: var(--fs-xs);
   line-height: 1.7;
   color: var(--text-muted);
 }
@@ -1437,23 +1437,23 @@
   display: grid;
   gap: 0.5rem;
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: var(--space-2);
-  background: var(--surface-2);
+  border-radius: var(--r-sm);
+  padding: var(--sp-2);
+  background: var(--surface-sunken);
 }
 
 .ggb-conic__kind {
   margin: 0;
-  font-size: var(--text-sm);
+  font-size: var(--fs-sm);
 }
 
 .ggb-conic__eq {
   display: block;
   padding: 0.45rem 0.6rem;
-  border-radius: var(--radius-sm);
+  border-radius: var(--r-sm);
   background: var(--surface);
   border: 1px solid var(--border);
-  font-size: var(--text-sm);
+  font-size: var(--fs-sm);
   overflow-x: auto;
   direction: ltr;
   text-align: left;
@@ -1464,7 +1464,7 @@
   grid-template-columns: auto minmax(0, 1fr);
   gap: 0.25rem 0.6rem;
   margin: 0;
-  font-size: var(--text-xs);
+  font-size: var(--fs-xs);
 }
 
 .ggb-conic__grid dt {
@@ -1488,14 +1488,14 @@
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: var(--text-xs);
+  font-size: var(--fs-xs);
   color: var(--text-muted);
 }
 
 /* ═══════════════════ عیب‌یابی شکل ═══════════════════ */
 
 .ggb-diag__score {
-  font-size: var(--text-xs);
+  font-size: var(--fs-xs);
   font-weight: 600;
   padding: 0.1rem 0.5rem;
   border-radius: 999px;
@@ -1515,7 +1515,7 @@
 
 .ggb-diag__ok {
   margin: 0;
-  font-size: var(--text-sm);
+  font-size: var(--fs-sm);
   color: var(--ok-fg);
 }
 
@@ -1529,8 +1529,8 @@
 
 .ggb-diag__item {
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: var(--space-2);
+  border-radius: var(--r-sm);
+  padding: var(--sp-2);
   display: grid;
   gap: 0.25rem;
   background: var(--surface);
@@ -1553,7 +1553,7 @@
 
 .ggb-diag__mark {
   font-weight: 700;
-  font-size: var(--text-sm);
+  font-size: var(--fs-sm);
 }
 
 .ggb-diag__item--error .ggb-diag__mark {
@@ -1565,7 +1565,7 @@
 }
 
 .ggb-diag__title {
-  font-size: var(--text-sm);
+  font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--text-strong);
 }
@@ -1574,7 +1574,7 @@
 .ggb-diag__fix,
 .ggb-diag__chain {
   margin: 0;
-  font-size: var(--text-xs);
+  font-size: var(--fs-xs);
   color: var(--text-muted);
   line-height: 1.7;
 }
@@ -1591,7 +1591,7 @@
   padding: 0;
   display: grid;
   gap: 0.25rem;
-  font-size: var(--text-xs);
+  font-size: var(--fs-xs);
 }
 
 .ggb-diag__stats li,

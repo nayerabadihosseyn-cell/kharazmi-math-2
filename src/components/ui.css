@@ -856,3 +856,54 @@
 .figure__label {
   font-family: var(--font-mono);
 }
+
+/* ═══════════════════ بهبود کیفیت بصری اجزای پایه ═══════════════════
+   این بخش ریزکاری‌های «حس و حال» را یک‌جا اعمال می‌کند: سایهٔ گرم‌تر
+   کارت‌ها در هاور، رینگ فوکوس روشن‌تر روی زمینهٔ تیره، و گذار نرم.
+   همه فقط از توکن‌ها می‌آیند. */
+.card {
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-base) var(--ease),
+    transform var(--dur-base) var(--ease);
+}
+.card--link:hover,
+.card[role='button']:hover {
+  box-shadow: var(--shadow-2);
+  transform: translateY(-1px);
+}
+.btn {
+  user-select: none;
+}
+.btn:focus-visible {
+  outline: var(--ring-w) solid var(--ring);
+  outline-offset: var(--ring-offset);
+  box-shadow: 0 0 0 var(--focus-halo) var(--brand-100);
+}
+.btn--outline {
+  background: var(--surface);
+}
+.stat {
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    box-shadow var(--dur-base) var(--ease);
+}
+.stat:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-2);
+}
+.badge {
+  line-height: 1.6;
+}
+.badge--brand {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-600) 10%, transparent);
+}
+/* نشان‌ها و برچسب‌های داخل کارت کمی جمع‌وجورتر */
+.card .badge {
+  margin-block: 1px;
+}
+
+/* برگه‌های چاپی و جدول‌های پرکاربرد */
+.measure-table tbody tr:hover {
+  background: var(--surface-sunken);
+}

@@ -42,6 +42,7 @@ export function Button({
   const isDisabled = disabled || loading
   return (
     <button
+      type="button"
       {...rest}
       className={cls({ variant, size, block, loading, iconOnly })}
       disabled={isDisabled}

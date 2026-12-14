@@ -303,3 +303,61 @@
   padding: 0 var(--sp-1);
   border-radius: var(--r-sm);
 }
+
+/* ═══════════════════════ خطای صفحه ═══════════════════════ */
+.error-trace {
+  margin: var(--sp-3) 0 0;
+  padding: var(--sp-3);
+  border: var(--bw-1) solid var(--danger-bd);
+  border-radius: var(--r-sm);
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+  font-size: var(--fs-xs);
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 12rem;
+  overflow-y: auto;
+}
+
+/* ═══════════════ ارتقای کیفیت بصری هیرو و سرصفحه ═══════════════ */
+.hero__sub {
+  max-width: 56ch;
+  font-size: var(--fs-base);
+  line-height: 1.85;
+}
+.hero__title {
+  line-height: 1.25;
+}
+.hero__accent {
+  background: linear-gradient(180deg, transparent 62%, color-mix(in srgb, var(--brand-600) 16%, transparent) 62%);
+  padding-inline: 0.08em;
+  border-radius: 3px;
+}
+.hero__art {
+  position: relative;
+}
+.hero__art::after {
+  content: '';
+  position: absolute;
+  inset: -6% -4%;
+  border-radius: var(--r-xl);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--brand-600) 9%, transparent), transparent 78%);
+  z-index: -1;
+  pointer-events: none;
+}
+.hero .badge {
+  margin-block-end: 2px;
+}
+.page-head h1 {
+  letter-spacing: -0.5px;
+  text-wrap: balance;
+}
+.page-head h1::after {
+  content: '';
+  display: block;
+  width: 44px;
+  height: 4px;
+  margin-top: var(--sp-2);
+  border-radius: var(--r-full);
+  background: linear-gradient(90deg, var(--brand-600), var(--accent-500));
+}
