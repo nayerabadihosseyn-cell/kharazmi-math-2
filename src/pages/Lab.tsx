@@ -9,6 +9,8 @@ import { ConstructionPanel } from '../components/ggb/ConstructionPanel'
 import { ChallengePanel } from '../components/ggb/ChallengePanel'
 import { DataPanel } from '../components/ggb/DataPanel'
 import { PrintSheet } from '../components/ggb/PrintSheet'
+import { TransformPanel } from '../components/ggb/TransformPanel'
+import { StoryPanel } from '../components/ggb/StoryPanel'
 import { TextInput } from '../components/Field'
 import { RichText } from '../components/RichText'
 import { toFaDigits } from '../components/Num'
@@ -18,6 +20,8 @@ import type { Entity, Scene } from '../lib/geo/scene'
 import type { ToolId, ToolState } from '../lib/geo/tools'
 import { KEY_GROUPS, bindingsOf, formatBinding, isTypingTarget, resolveKey } from '../lib/geo/keys'
 import { CHALLENGES } from '../lib/geo/challenges'
+import { advance, idle, motionsFromScene, toggle as toggleAnim } from '../lib/geo/animate'
+import type { AnimState } from '../lib/geo/animate'
 import { downloadSvg } from '../lib/geo/export'
 import type { Vec } from '../lib/geo/vec'
 import { useStored, STORAGE } from '../lib/storage'
@@ -96,6 +100,7 @@ function Board() {
   const [showHelp, setShowHelp] = useState(false)
   const [challenge, setChallenge] = useState<string | null>(null)
   const [printing, setPrinting] = useState(false)
+  const [anim, setAnim] = useState<AnimState>(() => idle())
   /** ارزیابی صحنه، برای استفادهٔ درون شنوندهٔ کلید (بدون بستار کهنه) */
   const evRef = useRef<ReturnType<typeof evaluateScene>>({ points: {}, objects: [], numbers: {}, errors: {} })
   const [keyAction, setKeyAction] = useState<
@@ -158,24 +163,53 @@ function Board() {
     setMsg('فایل SVG دانلود شد')
   }
 
-  /** پویانمایی اسلایدر: مقدار را بین کمینه و بیشینه می‌گرداند */
-  function playSlider() {
-    const names = Object.keys(scene.sliders)
-    if (names.length === 0) {
-      setMsg('اسلایدری روی بوم نیست')
+  /**
+   * پویانمایی اسلایدرها: یک حلقهٔ requestAnimationFrame که هر فریم
+   * `advance` را صدا می‌زند. منطق در `lib/geo/animate.ts` است و اینجا
+   * فقط ساعت و توقف کار می‌شود.
+   */
+  const animRef = useRef<AnimState>(anim)
+  animRef.current = anim
+  const rafRef = useRef<number | null>(null)
+  const lastTs = useRef<number>(0)
+  const sceneRef = useRef<Scene>(scene)
+  sceneRef.current = scene
+
+  useEffect(() => {
+    if (!anim.playing) {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
+      rafRef.current = null
       return
     }
-    const name = names[0]
-    const s0 = scene.sliders[name]
-    const steps = 40
-    let i = 0
-    const timer = window.setInterval(() => {
-      i++
-      const t = (1 - Math.cos((Math.PI * 2 * i) / steps)) / 2
-      const value = s0.min + (s0.max - s0.min) * t
-      setScene(moveSlider(scene, name, Math.round(value / s0.step) * s0.step))
-      if (i >= steps) window.clearInterval(timer)
-    }, 60)
+    lastTs.current = 0
+    const tick = (ts: number) => {
+      const dt = lastTs.current === 0 ? 16 : Math.min(80, ts - lastTs.current)
+      lastTs.current = ts
+      const r = advance(sceneRef.current, animRef.current, dt)
+      if (r.scene !== sceneRef.current) setScene(r.scene)
+      animRef.current = r.state
+      rafRef.current = requestAnimationFrame(tick)
+    }
+    rafRef.current = requestAnimationFrame(tick)
+    return () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current)
+      rafRef.current = null
+    }
+  }, [anim.playing])
+
+  /** شروع/توقف پویانمایی اسلایدرها */
+  function playSlider() {
+    const names = Object.keys(sceneRef.current.sliders)
+    if (names.length === 0) {
+      setMsg('اسلایدری روی بوم نیست؛ یکی با Slider(0, 10, 1) بساز')
+      return
+    }
+    setAnim((a) => {
+      if (a.playing) return toggleAnim(a)
+      const motions = a.motions.length > 0 ? a.motions : motionsFromScene(sceneRef.current)
+      return { ...toggleAnim({ ...a, motions }), motions }
+    })
+    setMsg(anim.playing ? 'پویانمایی ایستاد' : 'پویانمایی شروع شد')
   }
 
   function removeSelected() {
@@ -504,7 +538,11 @@ function Board() {
 
           <DataPanel />
 
+          <TransformPanel scene={scene} onChange={(sc) => commitScene(sc, true)} onMessage={setMsg} />
+
           <ConstructionPanel />
+
+          <StoryPanel onLoad={(sc) => commitScene(sc, true)} />
 
           <div className="ggb-panel">
             <div className="ggb-panel__head">
@@ -639,9 +677,16 @@ function Board() {
 
       <Card title="این کارگاه چه کاری نمی‌کند؟" subtitle="محدودیت صریح، همان‌قدر که در بقیهٔ سایت هست">
         <ul className="rules-list">
-          <li>حل‌گر معادله، جدول داده، رگرسیون و سه‌بعدی ندارد؛ هدف هندسهٔ کلاس نهم است.</li>
+          <li>
+            حل‌گر معادله و هندسهٔ سه‌بعدی ندارد؛ هدف هندسهٔ کلاس نهم است. (جدول داده، رگرسیون خطی، کارتابل تبدیل‌ها و
+            تایم‌لاین شکل را دارد.)
+          </li>
           <li>اسکریپت کاربر اجرا نمی‌شود؛ فقط ابزارها و دستورهای فهرست‌شده.</li>
           <li>رسم آزاد با قلم و «حدس شیء» ندارد؛ نقطه روی شبکه و نقطه‌های موجود می‌چسبد.</li>
+          <li>
+            خروجی PDF با پنجرهٔ چاپ مرورگر ساخته می‌شود؛ ذخیرهٔ مستقیم فایل PDF در مرورگر دارد اما صفحه‌بندی سند را مرورگر
+            تعیین می‌کند.
+          </li>
           <li>هیچ داده‌ای به سرور نمی‌رود؛ ذخیره روی همین دستگاه و فایل JSON است.</li>
         </ul>
       </Card>

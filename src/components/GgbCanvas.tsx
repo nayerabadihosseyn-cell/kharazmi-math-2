@@ -9,6 +9,8 @@ import type { ToolId, ToolState } from '../lib/geo/tools'
 import type { Scene } from '../lib/geo/scene'
 import { DASH, FILL_ALPHA, STROKE, labelAnchor, objectLabelAnchor } from '../lib/geo/draw'
 import { boxFrom, selectInBox } from '../lib/geo/select'
+import { anchorOfMeasure, getOffset, offsetDuringDrag, setOffset } from '../lib/geo/measures'
+import type { MeasureOffset } from '../lib/geo/measures'
 import type { Pickable } from '../lib/geo/select'
 import './ggb.css'
 
@@ -83,6 +85,7 @@ export function GgbCanvas({
     at: null,
   })
   const [drag, setDrag] = useState<{ id: string; dx: number; dy: number } | null>(null)
+  const [labelDrag, setLabelDrag] = useState<{ id: string; startWorld: Vec; startOffset: MeasureOffset } | null>(null)
   const [pan, setPan] = useState<{ x: number; y: number; vx: number; vy: number } | null>(null)
   /** کادر انتخاب: از نقطهٔ آغاز تا نقطهٔ فعلی، در دستگاه ریاضی */
   const [marquee, setMarquee] = useState<{ from: Vec; to: Vec } | null>(null)
@@ -224,6 +227,11 @@ export function GgbCanvas({
       setMarquee({ ...marquee, to: toWorld(e.clientX, e.clientY) })
       return
     }
+    if (labelDrag) {
+      const raw = toWorld(e.clientX, e.clientY)
+      onChange(setOffset(scene, labelDrag.id, offsetDuringDrag(labelDrag, raw)))
+      return
+    }
     if (drag) {
       const raw = toWorld(e.clientX, e.clientY)
       const p = v(raw.x - drag.dx, raw.y - drag.dy)
@@ -274,6 +282,7 @@ export function GgbCanvas({
       setMarquee(null)
       return
     }
+    setLabelDrag(null)
     setDrag(null)
     setPan(null)
   }
@@ -476,8 +485,20 @@ export function GgbCanvas({
               const mk = arrowKind ? markerFor(o.style?.color ?? defaultColor(o.spec.kind), o.style?.dashed) : undefined
 
               if (o.spec.kind === 'measure' || o.kind === 'measure') {
-                const at = toScreen(o.path[0]?.[0] ?? v(0, 0))
+                /* برچسب اندازه با آفست جابه‌جا می‌شود و خودش قابل درگ است */
+                const stored = getOffset(scene, o.id)
+                const base = anchorOfMeasure(o)
+                const at = toScreen(v(base.x + (stored?.dx ?? 0), base.y + (stored?.dy ?? 0)))
                 const isAngle = o.spec.kind === 'measure' && o.spec.m.kind === 'angle'
+                const startLabelDrag = (e: ReactPointerEvent<SVGElement>) => {
+                  e.stopPropagation()
+                  onSelect(o.id)
+                  setLabelDrag({
+                    id: o.id,
+                    startWorld: toWorld(e.clientX, e.clientY),
+                    startOffset: stored ?? { dx: 0, dy: 0 },
+                  })
+                }
                 return (
                   <g key={o.id} className="ggb-measure" onClick={() => onSelect(o.id)}>
                     {isAngle && (
@@ -490,17 +511,23 @@ export function GgbCanvas({
                     )}
                     {!isAngle && (
                       <line
-                        x1={at.x - 12}
-                        y1={at.y}
-                        x2={at.x + 12}
-                        y2={at.y}
+                        x1={toScreen(base).x - 12}
+                        y1={toScreen(base).y}
+                        x2={toScreen(base).x + 12}
+                        y2={toScreen(base).y}
                         className="ggb-measure-tick"
                         stroke={color}
                       />
                     )}
-                    <text x={at.x} y={at.y - 8} textAnchor="middle" className="ggb-measure-text" fill={color}>
-                      {o.value}
-                    </text>
+                    <g
+                      className="ggb-measure-label"
+                      onPointerDown={startLabelDrag}
+                      style={{ cursor: 'grab', pointerEvents: 'all' }}
+                    >
+                      <text x={at.x} y={at.y - 8} textAnchor="middle" className="ggb-measure-text" fill={color}>
+                        {o.value}
+                      </text>
+                    </g>
                   </g>
                 )
               }

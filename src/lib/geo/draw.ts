@@ -240,7 +240,7 @@ export type DimensionDrawing = {
   length: number
 }
 
-export function dimension(A: Vec, B: Vec, offsetPx = 0, tickPx = 5): DimensionDrawing {
+export function dimension(A: Vec, B: Vec, offsetPx = 0, tickPx = 5, labelAt?: Vec): DimensionDrawing {
   const d = sub(B, A)
   const u = len(d) > EPS ? norm(d) : { x: 1, y: 0 }
   const n = perp(u)
@@ -250,7 +250,7 @@ export function dimension(A: Vec, B: Vec, offsetPx = 0, tickPx = 5): DimensionDr
   return {
     line: [a2, b2],
     ticks: [tick(a2), tick(b2)],
-    labelAt: add(mid(a2, b2), mul(n, -10)),
+    labelAt: labelAt ?? add(mid(a2, b2), mul(n, -10)),
     length: len(d),
   }
 }
