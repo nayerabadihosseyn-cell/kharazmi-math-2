@@ -21,14 +21,12 @@ import {
   toggleFavorite,
 } from '../lib/notes'
 import type { Note, SortMode } from '../lib/notes'
+import { curriculumTopicIds } from '../data/topics'
 import './notes.css'
 
 const TOPIC_OPTIONS: { value: string; label: string }[] = [
   { value: '', label: 'بدون مبحث' },
-  { value: 'sets-intro', label: TOPIC_LABEL['sets-intro'] },
-  { value: 'sets-ops', label: TOPIC_LABEL['sets-ops'] },
-  { value: 'inclusion-exclusion', label: TOPIC_LABEL['inclusion-exclusion'] },
-  { value: 'applied', label: TOPIC_LABEL.applied },
+  ...curriculumTopicIds.map((id) => ({ value: id, label: TOPIC_LABEL[id] })),
 ]
 
 export function Notes() {

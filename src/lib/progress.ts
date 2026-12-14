@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { ErrorTag, TopicId } from '../data/types'
 import { TOPIC_LABEL } from '../data/types'
+import { questionTopicIds } from '../data/topics'
 
 /**
  * ───────────────────── سنجش تسلط و پنل پیشرفت ─────────────────────
@@ -118,7 +119,8 @@ export type TopicStat = {
   guesses: number
 }
 
-const TOPICS: TopicId[] = ['sets-intro', 'sets-ops', 'inclusion-exclusion', 'applied']
+/** فهرست مبحث‌ها از داده می‌آید، نه از یک آرایهٔ دستی. */
+const TOPICS: TopicId[] = questionTopicIds
 
 export function topicStats(attempts: Attempt[]): TopicStat[] {
   return TOPICS.map((topic) => {

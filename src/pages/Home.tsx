@@ -26,9 +26,9 @@ export function Home() {
             بشناس کجا را <span className="hero__accent">نمی‌فهمی</span>
           </h1>
           <p className="hero__sub">
-            ریاضی‌یار نهم به‌جای دادن نمره، نوع خطای هر پاسخ را تشخیص می‌دهد و می‌گوید قدم بعدی کدام مبحث است. الان
-            درس‌نامهٔ فصل ۱، ۳۰ سؤال تمرین، آزمون زمان‌دار، پنل پیشرفت، دفترچهٔ نکته و پنج محاسبه‌گر مرحله‌دار کار
-            می‌کنند. فصل ۲ (عددهای حقیقی) در فاز بعد نوشته می‌شود.
+            ریاضی‌یار نهم به‌جای دادن نمره، نوع خطای هر پاسخ را تشخیص می‌دهد و می‌گوید قدم بعدی کدام مبحث است. الان هر
+            دو فصل فاز ۱ نوشته شده‌اند: مجموعه‌ها و عددهای حقیقی — شش مبحث با ۶۰ سؤال تمرین، آزمون زمان‌دار، پنل پیشرفت،
+            دفترچهٔ نکته و پنج محاسبه‌گر مرحله‌دار.
           </p>
           <div className="row">
             <ButtonLink to="/design" variant="primary" size="lg">
@@ -67,14 +67,8 @@ export function Home() {
         <div className="grid grid-4">
           <StatCard icon="🎨" value={<Num value={16} />} label="کامپوننت پایه" hint="با همهٔ حالت‌ها" />
           <StatCard icon="📐" value={<Num value={9} />} label="توکن طراحی" hint="رنگ، فاصله، نوع" tone="ok" />
-          <StatCard icon="📚" value={<Num value={3} />} label="مبحث درس‌نامه" hint="با خودآزمایی" tone="warn" />
-          <StatCard
-            icon="✎"
-            value={<Num value={questions.length} />}
-            label="سؤال تمرین"
-            hint="با برچسب خطا"
-            tone="ok"
-          />
+          <StatCard icon="📚" value={<Num value={6} />} label="مبحث درس‌نامه" hint="در دو فصل" tone="warn" />
+          <StatCard icon="✎" value={<Num value={questions.length} />} label="سؤال تمرین" hint="در دو فصل" tone="ok" />
           <StatCard
             icon="🧮"
             value={<Num value={5} />}
@@ -167,7 +161,19 @@ export function Home() {
             </Badge>
           </li>
           <li>
-            <strong>مبحث بعدی</strong> — فصل ۲: عددهای حقیقی (در فاز بعد)
+            <strong>T-107</strong> — درس‌نامهٔ فصل ۲: عددهای حقیقی (سه مبحث){' '}
+            <Badge tone="ok" icon="✓">
+              انجام شد
+            </Badge>
+          </li>
+          <li>
+            <strong>T-108</strong> — ۳۰ سؤال تازه برای فصل ۲{' '}
+            <Badge tone="ok" icon="✓">
+              انجام شد
+            </Badge>
+          </li>
+          <li>
+            <strong>قدم بعدی</strong> — صیقل نهایی: آفلاین واقعی، استایل چاپ و بازبینی دسترس‌پذیری (T-109)
           </li>
         </ol>
       </Card>
