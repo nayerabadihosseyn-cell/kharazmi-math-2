@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { Badge, Card } from '../components/Surfaces'
 import { Button, ButtonLink } from '../components/Button'
 
-export type FeatureKey = 'learn' | 'practice' | 'exam' | 'progress' | 'notes' | 'calculators' | 'about'
+export type FeatureKey = 'practice' | 'exam' | 'progress' | 'notes' | 'calculators' | 'about'
 
 type FeatureInfo = {
   title: string
@@ -14,19 +14,6 @@ type FeatureInfo = {
 }
 
 export const featurePages: Record<FeatureKey, FeatureInfo> = {
-  learn: {
-    title: 'آموزش',
-    phase: 'فاز ۱ · تسک T-102',
-    status: 'در فاز بعد',
-    summary: 'درس‌نامهٔ فصل ۱ و ۲ با نمونهٔ حل‌شده و نمایش تسلط.',
-    will: [
-      'درس‌نامهٔ ۷ مبحث (مجموعه‌ها و عددهای حقیقی)',
-      'نمونهٔ حل‌شده برای هر مبحث',
-      'درصد تسلط به تفکیک مبحث',
-      'پیوند هر مبحث به تمرین و آزمون مرتبط',
-    ],
-    task: 'T-102',
-  },
   practice: {
     title: 'تمرین',
     phase: 'فاز ۱ · تسک T-104',

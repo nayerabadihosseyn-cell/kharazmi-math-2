@@ -191,11 +191,21 @@ hr {
   font-family: var(--font-mono);
   direction: ltr;
   unicode-bidi: isolate;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
   display: inline-block;
-  background: var(--surface-sunken);
-  padding: 0 var(--sp-1);
-  border-radius: var(--r-sm);
-  font-size: 0.95em;
+}
+
+/* نمایش بلوکیِ فرمول: وسط‌چین، با قلم تک‌عرض و بدون زمینهٔ درون‌خطی */
+.lesson__formula .lesson__formula-body.math {
+  font-family: var(--font-mono);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0.3px;
+  background: none;
+  padding: 0;
+  white-space: normal;
+  display: block;
 }
 
 /* ─────────────────────── اسکرول‌بار ──────────────────────── */
