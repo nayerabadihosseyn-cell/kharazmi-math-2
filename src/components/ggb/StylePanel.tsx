@@ -51,6 +51,22 @@ export function StylePanel({
 
       <p className="ggb-panel__def">{entity.definition ?? '—'}</p>
 
+      {entity.object?.kind === 'text' && (
+        <fieldset className="ggb-field">
+          <legend>متن برچسب</legend>
+          <input
+            className="input"
+            value={entity.object.text}
+            onChange={(e) => {
+              const obj = entity.object
+              if (obj?.kind !== 'text') return
+              onChange({ ...entity, object: { ...obj, text: e.target.value } })
+            }}
+            aria-label="متن برچسب"
+          />
+        </fieldset>
+      )}
+
       <fieldset className="ggb-field">
         <legend>رنگ</legend>
         <div className="ggb-swatches">

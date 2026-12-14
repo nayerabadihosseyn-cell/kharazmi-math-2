@@ -296,6 +296,41 @@ export function runCommand(input: string, scene: Scene): CommandResult {
       })
       return done(`پای عمود از ${args[0]} بر ${args[1]} نقطهٔ ${label} شد`)
     }
+    case 'circumcircle':
+    case 'incircle': {
+      const e = requirePoints([0, 1, 2], 3)
+      if (e) return fail(e)
+      const inner = fn === 'incircle'
+      addEntity(ctx, {
+        id: `c-${label}`,
+        label,
+        object: { kind: 'circleTriple', a: A(0)!, b: A(1)!, c: A(2)!, inner },
+        definition: `${inner ? 'Incircle' : 'Circumcircle'}(${args.join(', ')})`,
+      })
+      return done(`${inner ? 'دایرهٔ محاطی' : 'دایرهٔ محیطی'} ${label} ساخته شد`)
+    }
+    case 'bisector': {
+      const e = requirePoints([0, 1, 2], 3)
+      if (e) return fail(e)
+      addEntity(ctx, {
+        id: `p-${label}`,
+        label,
+        point: { kind: 'bisector', a: A(0)!, b: A(1)!, c: A(2)! },
+        definition: `Bisector(${args.join(', ')})`,
+      })
+      return done(`نقطهٔ ${label} روی نیمساز زاویهٔ ${args[1]} است`)
+    }
+    case 'orthocenter': {
+      const e = requirePoints([0, 1, 2], 3)
+      if (e) return fail(e)
+      addEntity(ctx, {
+        id: `p-${label}`,
+        label,
+        point: { kind: 'orthocenter', a: A(0)!, b: A(1)!, c: A(2)! },
+        definition: `Orthocenter(${args.join(', ')})`,
+      })
+      return done(`مرکز ارتفاع‌های مثلث، نقطهٔ ${label} شد`)
+    }
     case 'circumcenter':
     case 'incenter':
     case 'centroid': {
@@ -430,6 +465,16 @@ export function runCommand(input: string, scene: Scene): CommandResult {
       if (e) return fail(e)
       const center = A(0)!
       const second = A(1)
+      /* سه نقطه ⇒ دایرهٔ گذرنده از هر سه (محیطی) */
+      if (second && A(2)) {
+        addEntity(ctx, {
+          id: `c-${label}`,
+          label,
+          object: { kind: 'circleTriple', a: center, b: second, c: A(2)! },
+          definition: `Circle(${args[0]}, ${args[1]}, ${args[2]})`,
+        })
+        return done(`دایرهٔ محیطی ${label} از ${args[0]} و ${args[1]} و ${args[2]}`)
+      }
       if (second) {
         addEntity(ctx, {
           id: `c-${label}`,
