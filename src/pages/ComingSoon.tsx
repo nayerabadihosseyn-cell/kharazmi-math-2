@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { Badge, Card } from '../components/Surfaces'
 import { Button, ButtonLink } from '../components/Button'
 
-export type FeatureKey = 'practice' | 'exam' | 'progress' | 'notes' | 'calculators' | 'about'
+export type FeatureKey = 'exam' | 'notes' | 'calculators' | 'about'
 
 type FeatureInfo = {
   title: string
@@ -14,14 +14,6 @@ type FeatureInfo = {
 }
 
 export const featurePages: Record<FeatureKey, FeatureInfo> = {
-  practice: {
-    title: 'تمرین',
-    phase: 'فاز ۱ · تسک T-104',
-    status: 'در فاز بعد',
-    summary: 'تمرین هدفمند که سؤال‌ها را بر اساس ضعف واقعی تو انتخاب می‌کند.',
-    will: ['انتخاب سؤال بر اساس تسلط هر مبحث', 'پاسخ تشریحی پس از هر سؤال', 'ثبت نتیجه در پنل پیشرفت'],
-    task: 'T-104',
-  },
   exam: {
     title: 'آزمون',
     phase: 'فاز ۱ · تسک T-104',
@@ -29,14 +21,6 @@ export const featurePages: Record<FeatureKey, FeatureInfo> = {
     summary: 'آزمونک و آزمون مبحثی با زمان‌سنج و بازخورد پس از پایان.',
     will: ['آزمونک سریع و آزمون مبحثی', 'زمان‌سنج', 'مرور پاسخ‌ها با تحلیل خطا'],
     task: 'T-104',
-  },
-  progress: {
-    title: 'پیشرفت',
-    phase: 'فاز ۱ · تسک T-103',
-    status: 'در فاز بعد',
-    summary: 'تسلط به تفکیک مبحث، الگوی خطاها و قدم بعدی پیشنهادی.',
-    will: ['نمودار تسلط هر مبحث', 'پرتکرارترین خطاها با نام', 'پیشنهاد قدم بعدی بر اساس دادهٔ واقعی'],
-    task: 'T-103',
   },
   notes: {
     title: 'دفترچهٔ نکته',

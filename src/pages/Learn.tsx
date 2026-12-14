@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router-dom'
 import { chapters, chapterOne, chapterTwo, getTopic } from '../data/curriculum'
+import { topicStats, useProgress } from '../lib/progress'
 import { Badge, Breadcrumb, Card, MasteryBar } from '../components/Surfaces'
 import { ButtonLink } from '../components/Button'
 import { toFaDigits } from '../components/Num'
@@ -32,17 +33,44 @@ export function LearnIndex() {
         ))}
       </div>
 
-      <Card title="تسلط به تفکیک مبحث" subtitle="پس از T-103 به دادهٔ واقعی وصل می‌شود">
-        <div className="stack">
-          {chapterOne.topics.map((t) => (
-            <MasteryBar key={t.id} topic={t.title} value={0} />
-          ))}
-        </div>
-        <p className="text-xs text-muted" style={{ marginBlock: 'var(--sp-3) 0' }}>
-          عددها صفر هستند چون هنوز سؤالی برای سنجش وجود ندارد. عدد ساختگی نشان نمی‌دهیم.
-        </p>
-      </Card>
+      <MasteryCard />
     </div>
+  )
+}
+
+function MasteryCard() {
+  const { attempts } = useProgress()
+  const stats = topicStats(attempts)
+  const has = attempts.length > 0
+  return (
+    <Card title="تسلط به تفکیک مبحث" subtitle={has ? 'بر اساس پاسخ‌های ثبت‌شدهٔ تو' : 'هنوز پاسخی ثبت نشده است'}>
+      <div className="stack">
+        {stats.map((s) =>
+          s.mastery === null ? (
+            <div key={s.topic} className="mastery">
+              <div className="mastery__head">
+                <span className="mastery__topic">{s.label}</span>
+                <span className="mastery__value">— پاسخ نداده</span>
+              </div>
+              <div className="progress">
+                <span className="progress__fill" style={{ width: '0%' }} />
+              </div>
+            </div>
+          ) : (
+            <MasteryBar key={s.topic} topic={s.label} value={s.mastery} />
+          ),
+        )}
+      </div>
+      <p className="text-xs text-muted" style={{ marginBlock: 'var(--sp-3) 0' }}>
+        {has ? (
+          <Link to="/progress">دیدن تحلیل کامل خطاها</Link>
+        ) : (
+          <>
+            عدد ساختگی نشان نمی‌دهیم. تا اولین پاسخ، همه‌چیز «—» است. <Link to="/practice">شروع تمرین</Link>
+          </>
+        )}
+      </p>
+    </Card>
   )
 }
 
