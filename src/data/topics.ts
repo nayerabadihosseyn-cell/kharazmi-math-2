@@ -51,3 +51,24 @@ export function lessonFor(topic: TopicId): TopicId | null {
   if (topic === 'applied') return 'inclusion-exclusion'
   return null
 }
+
+/* ─────────────────────── لینک درس‌نامه برای یک مبحث ─────────────────────── */
+
+/**
+ * آدرس صفحه‌ای که کاربر برای «مرور» یک مبحث باید باز کند.
+ * تنها جایی که یک مبحث به درس‌نامه ترجمه می‌شود همین است؛ هیچ صفحه‌ای
+ * نباید خودش نگاشت دستی مثل `topic === 'applied' ? 'sets-ops' : topic` داشته باشد.
+ * `null` یعنی این مبحث درس‌نامه ندارد و لینک نباید نشان داده شود.
+ */
+export function lessonHref(topic: TopicId): string | null {
+  const id = lessonFor(topic)
+  return id ? `/learn/${id}` : null
+}
+
+/**
+ * آیا این مبحث درس‌نامهٔ مستقل دارد؟ برای متن لینک هم لازم است:
+ * «مرور مبحث کاربردی» باید بگوید در کدام درس‌نامه مرور می‌شود.
+ */
+export function hasOwnLesson(topic: TopicId): boolean {
+  return curriculumTopicIds.includes(topic)
+}

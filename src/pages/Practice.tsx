@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { questions } from '../data/questions'
-import { lessonFor, questionTopicIds } from '../data/topics'
+import { hasOwnLesson, lessonFor, lessonHref, questionTopicIds } from '../data/topics'
 import { ERROR_TAGS, TOPIC_LABEL } from '../data/types'
 import type { ErrorTag, Question, TopicId } from '../data/types'
 import { Badge, Breadcrumb, Card, Empty, ProgressBar } from '../components/Surfaces'
@@ -33,7 +33,7 @@ export function Practice() {
 
   const pool = useMemo(() => (filter === 'all' ? questions : questions.filter((q) => q.topic === filter)), [filter])
   const q: Question | undefined = pool[Math.min(index, pool.length - 1)]
-  const lesson = q ? lessonFor(q.topic) : null
+  const lesson = q ? lessonHref(q.topic) : null
   const radio = useRadioKeys(q?.choices.length ?? 0, chosen !== null)
 
   const answeredIds = new Set(progress.attempts.map((a) => a.qid))
@@ -198,8 +198,10 @@ export function Practice() {
 
             <div className="answer-box__actions">
               {lesson ? (
-                <Link to={`/learn/${lesson}`} className="text-sm answer-box__learn">
-                  {q.topic === 'applied' ? 'مرور مبحث «کاربردی» — اصل شمول و عدم شمول' : 'مرور درس‌نامهٔ این مبحث'}
+                <Link to={lesson} className="text-sm answer-box__learn">
+                  {hasOwnLesson(q.topic)
+                    ? 'مرور درس‌نامهٔ این مبحث'
+                    : `مرور «${TOPIC_LABEL[q.topic]}» در درس‌نامهٔ ${TOPIC_LABEL[lessonFor(q.topic) ?? q.topic]}`}
                 </Link>
               ) : (
                 <span className="text-sm text-muted">برای این مبحث درس‌نامه‌ای نوشته نشده است.</span>

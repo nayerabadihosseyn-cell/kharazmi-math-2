@@ -1,6 +1,10 @@
 import { Badge, Card, MasteryBar, ProgressRing, StatCard } from '../components/Surfaces'
 import { topicStats, overallStats, useProgress } from '../lib/progress'
 import { questions } from '../data/questions'
+import { allTopics, chapters } from '../data/curriculum'
+import { DONE_STEPS } from '../data/status'
+import { ERROR_TAGS } from '../data/types'
+import { TABS as CALC_TABS } from './Calculators'
 import { ButtonLink } from '../components/Button'
 import { Num } from '../components/Num'
 
@@ -8,6 +12,10 @@ import { Num } from '../components/Num'
  * صفحهٔ خانه — وضعیت صادقانهٔ پروژه، به‌روزشده با هر تسک.
  * فعلاً فقط پوسته و پیام وضعیت را نشان می‌دهد.
  */
+/** عددها از داده خوانده می‌شوند، نه نوشتهٔ ثابت، تا هیچ‌وقت از محتوا عقب نمانند. */
+const CALC_COUNT = CALC_TABS.length
+const TAG_COUNT = Object.keys(ERROR_TAGS).length
+
 export function Home() {
   const { attempts } = useProgress()
   const stats = topicStats(attempts)
@@ -65,17 +73,29 @@ export function Home() {
       <section>
         <h2>وضعیت فعلی</h2>
         <div className="grid grid-4">
-          <StatCard icon="🎨" value={<Num value={16} />} label="کامپوننت پایه" hint="با همهٔ حالت‌ها" />
-          <StatCard icon="📐" value={<Num value={9} />} label="توکن طراحی" hint="رنگ، فاصله، نوع" tone="ok" />
-          <StatCard icon="📚" value={<Num value={6} />} label="مبحث درس‌نامه" hint="در دو فصل" tone="warn" />
-          <StatCard icon="✎" value={<Num value={questions.length} />} label="سؤال تمرین" hint="در دو فصل" tone="ok" />
+          <StatCard icon="📚" value={<Num value={chapters.length} />} label="فصل" hint="هر دو نوشته شده" tone="ok" />
+          <StatCard
+            icon="📐"
+            value={<Num value={allTopics.length} />}
+            label="مبحث درس‌نامه"
+            hint="با نمونه و خودآزمایی"
+            tone="ok"
+          />
+          <StatCard
+            icon="✎"
+            value={<Num value={questions.length} />}
+            label="سؤال تمرین"
+            hint="هر گزینه با دلیل خطا"
+            tone="ok"
+          />
           <StatCard
             icon="🧮"
-            value={<Num value={5} />}
+            value={<Num value={CALC_COUNT} />}
             label="محاسبه‌گر مرحله‌دار"
             hint="کسر تا بخش‌پذیری"
             tone="brand"
           />
+          <StatCard icon="🏷" value={<Num value={TAG_COUNT} />} label="برچسب خطا" hint="همه در استفاده" />
           <StatCard icon="🌙" value="۲" label="پوسته" hint="روشن و تیره" />
         </div>
       </section>
@@ -127,54 +147,17 @@ export function Home() {
         </Card>
       </div>
 
-      <Card title="قدم بعدی پروژه">
+      <Card title="مسیر ساخت" subtitle="هر قدم یا تمام است یا صریحاً ناتمام — چیزی نیمه‌کاره نشان داده نمی‌شود">
         <ol style={{ margin: 0 }}>
-          <li>
-            <strong>T-102</strong> — درس‌نامهٔ فصل ۱{' '}
-            <Badge tone="ok" icon="✓">
-              انجام شد
-            </Badge>{' '}
-            (۳ مبحث) · فصل ۲ و مبحث چهارم در ادامه
-          </li>
-          <li>
-            <strong>T-103</strong> — ۳۰ سؤال با برچسب خطا و پنل پیشرفت{' '}
-            <Badge tone="ok" icon="✓">
-              انجام شد
-            </Badge>
-          </li>
-          <li>
-            <strong>T-104</strong> — موتور آزمون و صفحهٔ تحلیل{' '}
-            <Badge tone="ok" icon="✓">
-              انجام شد
-            </Badge>
-          </li>
-          <li>
-            <strong>T-105</strong> — دفترچهٔ نکته با برچسب و جست‌وجو{' '}
-            <Badge tone="ok" icon="✓">
-              انجام شد
-            </Badge>
-          </li>
-          <li>
-            <strong>T-106</strong> — محاسبه‌گرهای مرحله‌دار{' '}
-            <Badge tone="ok" icon="✓">
-              انجام شد
-            </Badge>
-          </li>
-          <li>
-            <strong>T-107</strong> — درس‌نامهٔ فصل ۲: عددهای حقیقی (سه مبحث){' '}
-            <Badge tone="ok" icon="✓">
-              انجام شد
-            </Badge>
-          </li>
-          <li>
-            <strong>T-108</strong> — ۳۰ سؤال تازه برای فصل ۲{' '}
-            <Badge tone="ok" icon="✓">
-              انجام شد
-            </Badge>
-          </li>
-          <li>
-            <strong>قدم بعدی</strong> — صیقل نهایی: آفلاین واقعی، استایل چاپ و بازبینی دسترس‌پذیری (T-109)
-          </li>
+          {DONE_STEPS.map((step) => (
+            <li key={step.key}>
+              <strong>{step.title}</strong>{' '}
+              <Badge tone="ok" icon="✓">
+                انجام شد
+              </Badge>
+              <span className="text-xs text-muted"> — {step.note}</span>
+            </li>
+          ))}
         </ol>
       </Card>
     </div>

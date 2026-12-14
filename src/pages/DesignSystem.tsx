@@ -17,7 +17,8 @@ import {
 import { Button, ButtonLink } from '../components/Button'
 import { Checkbox, Radio, Select, TextArea, TextInput } from '../components/Field'
 import { Modal, Toast, ToastStack } from '../components/Overlays'
-import { QuestionCardDemo } from '../components/QuestionCard'
+import { QuestionCard, QuestionCardDemo } from '../components/QuestionCard'
+import { RichText } from '../components/RichText'
 import { Num, Formula, Percent, faDate } from '../components/Num'
 
 /**
@@ -333,7 +334,7 @@ export function DesignSystem() {
       <Section
         id="data"
         title="آمار، پیشرفت و تسلط"
-        desc="کامپوننت‌های داده — فعلاً با مقدار نمونه، در T-103 به دادهٔ واقعی وصل می‌شوند."
+        desc="کامپوننت‌های داده — مقدارهای این گالری نمونه‌اند تا حالت «صفر» و «میانه» و «کامل» دیده شود؛ عددهای واقعی در صفحهٔ پیشرفت و خانه از پاسخ‌های خودت می‌آیند."
       >
         <div className="grid grid-4">
           <StatCard icon="🎯" value={<Percent value={64} />} label="تسلط کلی" />
@@ -460,7 +461,11 @@ export function DesignSystem() {
       </Section>
 
       {/* ────────────────────── کارت سؤال ───────────────────── */}
-      <Section id="question" title="کارت سؤال" desc="اسکلت کارت سؤال. منطق آزمون در T-104 روی همین اسکلت سوار می‌شود.">
+      <Section
+        id="question"
+        title="کارت سؤال"
+        desc="همان کارتی که در تمرین و آزمون استفاده می‌شود، با هر دو حالت: بی‌پاسخ و پس از پاسخ."
+      >
         <div className="grid grid-2">
           <QuestionCardDemo />
           <div className="stack">
@@ -477,7 +482,20 @@ export function DesignSystem() {
           </div>
         </div>
         <div className="card">
-          <QuestionCardDemo />
+          <QuestionCard
+            prompt={<RichText text="اگر $|A| = 12$ و $|B| = 9$ و $|A ∩ B| = 4$ باشد، $|A ∪ B|$ چند است؟" />}
+            choices={['۱۷', '۲۱', '۱۳', '۲۵']}
+            selected={1}
+            revealed
+            correctIndex={0}
+            meta={{ topic: 'اصل شمول و عدم شمول', difficulty: 'آسان', index: { current: 1, total: 5 } }}
+            solution="۱۲ + ۹ − ۴ = ۱۷. اگر اشتراک را کم نکنیم، اعضای مشترک دو بار شمرده می‌شوند."
+            wrongNotes={[
+              'اشتراک را کم نکرده‌اید؛ ۱۲+۹=۲۱ دو بار شمردن است.',
+              '۱۲+۹−۸؛ اشتراک را دو بار کم کرده‌اید.',
+              'بیست‌وپنج از جمع اشتباه درآمده است.',
+            ]}
+          />
         </div>
       </Section>
 
