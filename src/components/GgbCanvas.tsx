@@ -111,14 +111,26 @@ export function GgbCanvas({
      مستطیل ممکن از viewBox پر می‌شود (مثل preserveAspectRatio). */
   const scale = Math.min(W, H) / span / view.k
 
-  /* واحد شبکه، با گردکردن به ۱-۲-۵ */
+  /* واحد شبکه: با زوم، گام ۱-۲-۵ خودکار ریزتر/درشت‌تر می‌شود.
+     قرار است هر خانهٔ اصلی بین ۳۴ تا ۸۵ پیکسل باشد تا برچسب محورها
+     همیشه خوانا بماند و در هر زوم بین ۷ تا ۱۶ خط شبکه ببینیم. */
   const unit = useMemo(() => {
-    const raw = span / view.k / 10
+    const pxPerUnitRaw = Math.min(W, H) / span / view.k
+    const targetPx = 56
+    const raw = targetPx / pxPerUnitRaw
     const pow = Math.pow(10, Math.floor(Math.log10(raw)))
     const m = raw / pow
-    const u = (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * pow
+    const u = (m <= 1.5 ? 1 : m <= 3.5 ? 2 : m <= 7.5 ? 5 : 10) * pow
     return Number(u.toPrecision(3))
   }, [span, view.k])
+
+  /* زیرگام شبکه: همیشه ۵ بخش در هر خانهٔ اصلی؛ اگر خانه بسیار بزرگ شد
+     ۲ بخش تا خطوط شلوغ نشوند (شبکهٔ شطرنجی/دفترچه‌ای). */
+  const subUnit = useMemo(() => {
+    const px = unit * (Math.min(W, H) / span / view.k)
+    if (px >= 120) return unit / 2
+    return unit / 5
+  }, [unit, span, view.k])
 
   const toScreen = (p: Vec): Vec => ({ x: W / 2 + view.x - p.x * scale, y: H / 2 + view.y - p.y * scale })
 
@@ -331,9 +343,9 @@ export function GgbCanvas({
 
   const gridEls: React.ReactNode[] = []
   if (grid) {
-    /* زیرشبکه: هر واحد اصلی را به پنج بخش می‌کنیم، مثل شبکهٔ دفترچهٔ حساب */
-    const sub = unit / 5
-    const showSub = sub * scale >= 8
+    /* زیرشبکه: هر واحد اصلی را به بخش‌های ریزتر می‌شکنیم، مثل دفترچهٔ حساب */
+    const sub = subUnit
+    const showSub = sub * scale >= 5
     if (showSub) {
       const sStartX = Math.ceil(minX / sub) * sub
       for (let x = sStartX; x <= maxX; x += sub) {
@@ -368,6 +380,39 @@ export function GgbCanvas({
   if (axes) {
     const y0 = toScreen(v(0, 0)).y
     const x0 = toScreen(v(0, 0)).x
+    /* تیک‌های ریز محور روی زیرگام‌ها، بدون برچسب */
+    if (subUnit * scale >= 10) {
+      const sx0 = Math.ceil(minX / subUnit) * subUnit
+      for (let x = sx0; x <= maxX; x += subUnit) {
+        if (Math.abs(x / unit - Math.round(x / unit)) < 1e-9) continue
+        const s = toScreen(v(x, 0))
+        tickEls.push(
+          <line
+            key={`tsx${x.toFixed(4)}`}
+            x1={s.x}
+            y1={y0 - 2.5}
+            x2={s.x}
+            y2={y0 + 2.5}
+            className="ggb-tick ggb-tick--sub"
+          />,
+        )
+      }
+      const sy0 = Math.ceil(minY / subUnit) * subUnit
+      for (let y = sy0; y <= maxY; y += subUnit) {
+        if (Math.abs(y / unit - Math.round(y / unit)) < 1e-9) continue
+        const s = toScreen(v(0, y))
+        tickEls.push(
+          <line
+            key={`tsy${y.toFixed(4)}`}
+            x1={x0 - 2.5}
+            y1={s.y}
+            x2={x0 + 2.5}
+            y2={s.y}
+            className="ggb-tick ggb-tick--sub"
+          />,
+        )
+      }
+    }
     const startX = Math.ceil(minX / unit) * unit
     for (let x = startX; x <= maxX; x += unit) {
       if (Math.abs(x) < unit / 2) continue
@@ -783,9 +828,10 @@ function objLabelAt(path: Vec[][]): Vec {
  */
 function faTick(x: number, unit: number, scale: number): string {
   const width = unit * scale
-  if (width < 34 && Math.abs(x / unit) % 2 > 0.5) return ''
+  const idx = Math.round(x / unit)
+  if (width < 26 && Math.abs(idx) % 2 === 1) return ''
   const r = Math.round(x * 1e6) / 1e6
-  const digits = unit < 0.1 ? 1 : unit < 1 ? 1 : 0
+  const digits = unit < 0.1 ? 2 : unit < 1 ? 1 : 0
   return r.toLocaleString('fa-IR', { maximumFractionDigits: digits, useGrouping: false })
 }
 
