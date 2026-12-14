@@ -17,9 +17,9 @@ export function Home() {
       <section className="hero">
         <div className="hero__content">
           <div className="row">
-            <Badge tone="brand">فاز ۱ · در حال ساخت</Badge>
+            <Badge tone="brand">فاز ۱ · محتوای هر دو فصل آماده</Badge>
             <Badge tone="ok" icon="✓">
-              درس‌نامه، تمرین و آزمون آماده‌اند
+              شش مبحث، ۶۰ سؤال، آزمون، دفترچه و محاسبه‌گر
             </Badge>
           </div>
           <h1 className="hero__title">

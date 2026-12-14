@@ -512,8 +512,8 @@ export const chapterOne: Chapter = {
   number: 1,
   title: 'مجموعه‌ها',
   subtitle: 'زبان ریاضی برای دسته‌بندی و شمردن',
-  status: 'in-progress',
-  statusNote: 'سه مبحث نوشته شده‌اند: هر کدام درس‌نامه، دو نمونهٔ حل‌شده، سه خطای رایج و سه پرسش خودآزمایی دارند.',
+  status: 'ready',
+  statusNote: 'هر سه مبحث نوشته شده‌اند: درس‌نامه، دو نمونهٔ حل‌شده، سه خطای رایج و سه پرسش خودآزمایی.',
   topics: [setsIntro, setsOps, inclusionExclusion],
 }
 
@@ -948,7 +948,7 @@ export const chapterTwo: Chapter = {
   number: 2,
   title: 'عددهای حقیقی',
   subtitle: 'از عددهای طبیعی تا رادیکال',
-  status: 'in-progress',
+  status: 'ready',
   statusNote:
     'سه مبحث نوشته شده‌اند: گویا و گنگ، محاسبه با رادیکال‌ها، و قدر مطلق. هر کدام درس‌نامه، دو نمونهٔ حل‌شده، سه خطای رایج و سه پرسش خودآزمایی دارند.',
   topics: [realIrrational, realRadicals, realAbsolute],

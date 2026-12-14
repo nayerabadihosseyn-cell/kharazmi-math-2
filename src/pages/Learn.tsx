@@ -77,13 +77,16 @@ function MasteryCard() {
 
 function ChapterCard({ chapter }: { chapter: Chapter }) {
   const ready = chapter.topics.length > 0
+  const label = chapter.status === 'ready' ? 'آماده' : chapter.status === 'in-progress' ? 'در حال ساخت' : 'در فاز بعد'
+  const tone = chapter.status === 'ready' ? 'ok' : chapter.status === 'in-progress' ? 'warn' : 'danger'
+  const icon = chapter.status === 'ready' ? '✓' : chapter.status === 'in-progress' ? '◐' : '⚑'
   return (
     <Card
       title={`فصل ${toFaDigits(chapter.number)} — ${chapter.title}`}
       subtitle={chapter.subtitle}
       actions={
-        <Badge tone={ready ? 'warn' : 'danger'} icon={ready ? '◐' : '⚑'}>
-          {ready ? 'در حال ساخت' : 'در فاز بعد'}
+        <Badge tone={tone} icon={icon}>
+          {label}
         </Badge>
       }
     >

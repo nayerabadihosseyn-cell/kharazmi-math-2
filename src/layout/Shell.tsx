@@ -149,7 +149,7 @@ export function Shell() {
         <div className="footer__inner container">
           <div className="footer__brand">
             <strong>ریاضی‌یار نهم</strong>
-            <p className="text-sm text-muted">سامانهٔ آموزش و تمرین ریاضی پایهٔ نهم — فاز ۱ در حال ساخت</p>
+            <p className="text-sm text-muted">سامانهٔ آموزش و تمرین ریاضی پایهٔ نهم — فاز ۱: هر دو فصل آماده</p>
           </div>
           <nav className="footer__links" aria-label="پیوندهای پانویس">
             <NavLink to="/about">درباره و وضعیت</NavLink>
