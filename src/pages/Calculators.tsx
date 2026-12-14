@@ -10,7 +10,8 @@ import './calculators.css'
 
 type CalcKey = 'fraction' | 'percent' | 'linear' | 'radical' | 'divisibility'
 
-const TABS = [
+/** فهرست محاسبه‌گرها — منبع واحد، تا هر جای دیگر (مثل خانه) عدد واقعی نشان دهد. */
+export const TABS = [
   { id: 'fraction', label: 'کسر' },
   { id: 'percent', label: 'درصد' },
   { id: 'linear', label: 'معادلهٔ خطی' },

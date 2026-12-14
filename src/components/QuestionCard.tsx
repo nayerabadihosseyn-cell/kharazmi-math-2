@@ -1,12 +1,15 @@
 import type { ReactNode } from 'react'
 import { Badge } from './Surfaces'
 import { toFaDigits } from './Num'
+import { RichText } from './RichText'
 import { tabIndexFor, useRadioKeys } from './ChoiceGroup'
 import { Button } from './Button'
 
 /**
- * اسکلت کارت سؤال — بدون اتصال به داده یا منطق.
- * منطق آزمون در T-104 روی این اسکلت سوار می‌شود.
+ * کارت سؤال، مشترک بین گالری طراحی و حالت‌های بازبینی.
+ * مسیر واقعی تمرین و آزمون کارت خودش را دارد (`pchoice`) چون
+ * برچسب خطا و فوکوس پس از پاسخ را هم نشان می‌دهد؛ این کارت
+ * همان ساختار را برای بازبینی بصری و مستندسازی دارد.
  */
 export type QuestionCardProps = {
   prompt: ReactNode
@@ -15,6 +18,10 @@ export type QuestionCardProps = {
   onSelect?: (i: number) => void
   revealed?: boolean
   correctIndex?: number
+  /** پاسخ تشریحی؛ در حالت بازبینی زیر گزینه‌ها نشان داده می‌شود. */
+  solution?: string
+  /** دلیل اختصاصی هر گزینهٔ نادرست، به ترتیب گزینه‌ها (خالی‌ها رد می‌شوند). */
+  wrongNotes?: string[]
   meta?: { topic?: string; difficulty?: string; index?: { current: number; total: number } }
   footer?: ReactNode
 }
@@ -26,6 +33,8 @@ export function QuestionCard({
   onSelect,
   revealed = false,
   correctIndex,
+  solution,
+  wrongNotes,
   meta,
   footer,
 }: QuestionCardProps) {
@@ -90,10 +99,17 @@ export function QuestionCard({
 
       {footer && <footer className="qcard__foot">{footer}</footer>}
 
-      {revealed && (
+      {revealed && solution && (
         <div className="qcard__solution">
           <p className="qcard__solution-title">پاسخ تشریحی</p>
-          <p className="text-sm text-muted">منطق آزمون در تسک T-104 اینجا اتصال می‌یابد.</p>
+          <p className="text-sm">
+            <RichText text={solution} />
+          </p>
+          {selected !== null && selected !== correctIndex && wrongNotes?.[selected] && (
+            <p className="text-sm text-muted">
+              چرا گزینهٔ تو غلط بود: <RichText text={wrongNotes[selected]} />
+            </p>
+          )}
         </div>
       )}
     </article>

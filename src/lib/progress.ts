@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { ErrorTag, TopicId } from '../data/types'
 import { TOPIC_LABEL } from '../data/types'
-import { questionTopicIds } from '../data/topics'
+import { hasOwnLesson, lessonHref, questionTopicIds } from '../data/topics'
 
 /**
  * ───────────────────── سنجش تسلط و پنل پیشرفت ─────────────────────
@@ -165,12 +165,25 @@ export function overallStats(attempts: Attempt[]) {
 /** پیشنهاد قدم بعدی، بر اساس داده‌ی واقعی — نه تصادفی. */
 export function nextStep(attempts: Attempt[]): { title: string; reason: string; to: string } {
   const stats = topicStats(attempts)
-  const untouched = stats.find((s) => s.mastery === null)
+  // مبحثی که درس‌نامهٔ مستقل دارد اولویت دارد؛ «کاربردی» درس‌نامه ندارد
+  // و باید آخرین انتخاب باشد، وگرنه کاربر بی‌دلیل به درس‌نامهٔ دیگری می‌رود.
+  const untouched =
+    stats.find((s) => s.mastery === null && hasOwnLesson(s.topic)) ?? stats.find((s) => s.mastery === null)
   if (untouched) {
+    const href = lessonHref(untouched.topic)
+    if (href) {
+      return {
+        title: `شروع از «${untouched.label}»`,
+        reason: hasOwnLesson(untouched.topic)
+          ? 'هنوز در این مبحث پاسخی ثبت نشده است.'
+          : 'این مبحث درس‌نامهٔ جدا ندارد؛ نزدیک‌ترین مرور، اصل شمول و عدم شمول است.',
+        to: href,
+      }
+    }
     return {
-      title: `شروع از «${untouched.label}»`,
-      reason: 'هنوز در این مبحث پاسخی ثبت نشده است.',
-      to: `/learn/${untouched.topic === 'applied' ? 'sets-ops' : untouched.topic}`,
+      title: `تمرین «${untouched.label}»`,
+      reason: 'این مبحث درس‌نامهٔ مستقل ندارد، پس مستقیم به تمرینش می‌رویم.',
+      to: `/practice?topic=${untouched.topic}`,
     }
   }
   const weakest = stats.filter((s) => s.mastery !== null).sort((a, b) => (a.mastery ?? 0) - (b.mastery ?? 0))[0]
@@ -183,7 +196,7 @@ export function nextStep(attempts: Attempt[]): { title: string; reason: string; 
   }
   return {
     title: 'همهٔ مبحث‌ها بالای ۸۰٪',
-    reason: 'قدم بعدی، آزمون زمان‌دار است (T-104).',
+    reason: 'تسلط همهٔ مبحث‌ها بالای ۸۰٪ است؛ وقت آزمون زمان‌دار است.',
     to: '/exam',
   }
 }

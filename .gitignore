@@ -8,3 +8,7 @@ dist
 *.tsbuildinfo
 .DS_Store
 coverage
+
+# خروجی موقت بازبینی داده
+audit-entry.ts
+audit-out/

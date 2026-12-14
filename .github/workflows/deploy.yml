@@ -41,6 +41,8 @@ jobs:
             exit 1
           fi
       - run: npm run typecheck
+      - name: بازبینی دادهٔ محتوا (برچسب خطا، لینک درس‌نامه، متن کهنه)
+        run: npm run audit
       - run: npm run build
       - name: بازبینی خروجی آفلاین و چاپ
         run: |
