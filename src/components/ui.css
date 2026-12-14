@@ -603,6 +603,7 @@
 
 /* ══════════════════════════ کارت سؤال ═════════════════════════ */
 .qcard {
+  --tilt-max: 4deg;
   background: var(--surface);
   border: var(--bw-1) solid var(--border);
   border-radius: var(--r-lg);
@@ -870,7 +871,7 @@
 .card--link:hover,
 .card[role='button']:hover {
   box-shadow: var(--shadow-2);
-  transform: translateY(-1px);
+  /* بلند شدن با `--tilt-lift` می‌آید (depth.css) تا تیلت سه‌بعدی از بین نرود */
 }
 .btn {
   user-select: none;
@@ -879,6 +880,12 @@
   outline: var(--ring-w) solid var(--ring);
   outline-offset: var(--ring-offset);
   box-shadow: 0 0 0 var(--focus-halo) var(--brand-100);
+}
+.btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
 }
 .btn--outline {
   background: var(--surface);

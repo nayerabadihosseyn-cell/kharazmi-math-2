@@ -40,7 +40,7 @@ export function QuestionCard({
 }: QuestionCardProps) {
   const radio = useRadioKeys(choices?.length ?? 0, revealed)
   return (
-    <article className="qcard">
+    <article className="qcard" data-tilt="">
       <header className="qcard__head">
         <div className="row">
           {meta?.index && (

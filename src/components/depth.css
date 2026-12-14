@@ -1,0 +1,134 @@
+/* ═════════════════════ انقلاب عمق — سه‌بعدی ═════════════════════
+   سه لایهٔ زنده برای کل سایت:
+   ۱) تیلت سطح‌ها با اشارهگر (data-tilt + src/lib/tilt.ts)
+   ۲) مکعب ریاضی چرخان با شش وجه
+   ۳) ورودی صحنه‌ها از عمق (Reveal3d)
+   همه از توکن‌ها می‌آیند؛ بدون رنگ خام. */
+
+/* حالت پیش‌فرض متغیرهای زنده — جا و مقدارشان را توکن تعیین می‌کند. */
+:root {
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+  --tilt-lift: 0px;
+  --tilt-gx: 50%;
+  --tilt-gy: 0%;
+  --tilt-on: 0;
+}
+
+/* ───────────────────────── سطح تیلت‌شونده ───────────────────────── */
+[data-tilt] {
+  position: relative;
+  transform: perspective(var(--perspective-close)) rotateX(var(--tilt-x)) rotateY(var(--tilt-y))
+    translateY(var(--tilt-lift));
+  transition:
+    transform var(--dur-base) var(--ease),
+    box-shadow var(--dur-base) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+}
+
+/* نور اشارهگر که روی سطح دنبال می‌شود */
+[data-tilt]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    circle at var(--tilt-gx) var(--tilt-gy),
+    color-mix(in srgb, var(--brand-600) 8%, transparent),
+    transparent 68%
+  );
+  opacity: var(--tilt-on);
+  transition: opacity var(--dur-base) var(--ease);
+  pointer-events: none;
+}
+
+/* کارت‌ها و آمارها کمی به سمت اشارهگر بالا می‌آیند */
+.card--link:hover,
+.card[role='button']:hover,
+.stat:hover {
+  --tilt-lift: -2px;
+}
+
+/* ───────────────────────── ورودی صحنه ───────────────────────── */
+.reveal {
+  transform-origin: 50% 0;
+}
+.has-depth .reveal {
+  opacity: 0;
+  transform: perspective(var(--perspective)) translateY(1.75rem) rotateX(7deg);
+  transition:
+    opacity var(--dur-slow) var(--ease),
+    transform var(--dur-slow) var(--ease);
+}
+.has-depth .reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* ───────────────────────── مکعب ریاضی ───────────────────────── */
+.cube-stage {
+  perspective: var(--perspective-close);
+  display: grid;
+  place-items: center;
+  padding-block: var(--sp-4);
+}
+.cube3d {
+  --cube: clamp(5.5rem, 8vw, 7rem);
+  position: relative;
+  width: var(--cube);
+  height: var(--cube);
+  transform-style: preserve-3d;
+  animation: cube3d-spin 18s linear infinite;
+}
+.cube3d__face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: var(--bw-2) solid var(--brand-200);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  color: var(--text);
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-bold);
+  line-height: 1;
+}
+.cube3d__face--front {
+  transform: translateZ(calc(var(--cube) / 2));
+}
+.cube3d__face--back {
+  transform: rotateY(180deg) translateZ(calc(var(--cube) / 2));
+}
+.cube3d__face--right {
+  transform: rotateY(90deg) translateZ(calc(var(--cube) / 2));
+}
+.cube3d__face--left {
+  transform: rotateY(-90deg) translateZ(calc(var(--cube) / 2));
+}
+.cube3d__face--top {
+  transform: rotateX(90deg) translateZ(calc(var(--cube) / 2));
+}
+.cube3d__face--bottom {
+  transform: rotateX(-90deg) translateZ(calc(var(--cube) / 2));
+}
+@keyframes cube3d-spin {
+  from {
+    transform: rotateX(-16deg) rotateY(0deg);
+  }
+  to {
+    transform: rotateX(-16deg) rotateY(360deg);
+  }
+}
+
+/* ───────────────────── کاهش حرکت: همه می‌ایستند ───────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .cube3d {
+    animation: none;
+    transform: rotateX(-16deg) rotateY(24deg);
+  }
+  .has-depth .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}

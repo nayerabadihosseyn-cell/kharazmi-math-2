@@ -38,12 +38,16 @@ export function Card({
   const klass = `card${to ? ' card--link' : ''}${selected ? ' card--selected' : ''} ${className}`.trim()
   if (to) {
     return (
-      <Link to={to} className={klass}>
+      <Link to={to} className={klass} data-tilt="">
         {body}
       </Link>
     )
   }
-  return <div className={klass}>{body}</div>
+  return (
+    <div className={klass} data-tilt="">
+      {body}
+    </div>
+  )
 }
 
 /* ──────────────────────────── نشان وضعیت ────────────────────── */
@@ -263,7 +267,7 @@ export function StatCard({
   tone?: 'brand' | 'ok' | 'warn' | 'danger'
 }) {
   return (
-    <div className={`stat stat--${tone}`}>
+    <div className={`stat stat--${tone}`} data-tilt="">
       {icon && (
         <span className="stat__icon" aria-hidden="true">
           {icon}

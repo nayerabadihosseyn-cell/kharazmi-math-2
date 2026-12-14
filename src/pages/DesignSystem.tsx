@@ -330,6 +330,53 @@ export function DesignSystem() {
         </div>
       </Section>
 
+      {/* ─────────────────────── عمق سه‌بعدی ─────────────────────── */}
+      <Section
+        id="depth"
+        title="عمق سه‌بعدی"
+        desc="سه لایهٔ زنده برای کل سایت: تیلت سطح‌ها با اشارهگر، مکعب ریاضی چرخان و ورودی صحنه از عمق. با ماوس ظریف کار می‌کند و با «ترجیح کاهش حرکت» کاملاً خاموش می‌شود."
+      >
+        <div className="grid grid-3">
+          <Card title="سطح تیلت‌شونده" subtitle="ماوس را روی همین کارت بگیر">
+            <p className="text-sm text-muted" style={{ margin: 0 }}>
+              همهٔ کارت‌ها، آمارها و کارت سؤال با همین لایه زنده‌اند؛ زاویه از <code>--tilt-max</code> می‌آید و نور
+              اشارهگر روی سطح دنبال می‌شود.
+            </p>
+          </Card>
+          <Card title="مکعب ریاضی" subtitle="شش وجه، یک چرخش پیوسته">
+            <div className="cube-stage">
+              <div className="cube3d" aria-hidden="true">
+                <span className="cube3d__face cube3d__face--front">√</span>
+                <span className="cube3d__face cube3d__face--back">π</span>
+                <span className="cube3d__face cube3d__face--right">∞</span>
+                <span className="cube3d__face cube3d__face--left">∠</span>
+                <span className="cube3d__face cube3d__face--top">Δ</span>
+                <span className="cube3d__face cube3d__face--bottom">≅</span>
+              </div>
+            </div>
+          </Card>
+          <Card title="توکن‌های عمق" subtitle="منبع مقادیر، مثل بقیهٔ سیستم">
+            <ul className="stack-sm" style={{ margin: 0, paddingInlineStart: 'var(--sp-5)' }}>
+              <li>
+                <code>--perspective</code> — عمق صحنهٔ هیرو
+              </li>
+              <li>
+                <code>--perspective-close</code> — عمق نزدیک کارت‌ها و مکعب
+              </li>
+              <li>
+                <code>--depth-1/2/3</code> — لایه‌های متن و شیء در هیرو
+              </li>
+              <li>
+                <code>--tilt-max</code> — بیشینهٔ چرخش با اشارهگر
+              </li>
+              <li>
+                <code>--dur-slow</code> — ورودی صحنه از عمق
+              </li>
+            </ul>
+          </Card>
+        </div>
+      </Section>
+
       {/* ─────────────────────── آمار و پیشرفت ───────────────── */}
       <Section
         id="data"

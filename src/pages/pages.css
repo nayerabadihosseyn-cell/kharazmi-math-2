@@ -361,3 +361,29 @@
   border-radius: var(--r-full);
   background: linear-gradient(90deg, var(--brand-600), var(--accent-500));
 }
+
+/* ═══════════════ اعماق سه‌بعدی هیرو (انقلاب دیزاینی) ═══════════════
+   هیرو یک صحنهٔ سه‌بعدی است: خودش با اشارهگر کمی می‌چرخد، متن و شیء
+   در لایه‌های translateZ جلو/عقب می‌نشینند و مکعب ریاضی روی طرح
+   سهمی می‌چرخد. زاویهٔ هیرو با --tilt-max خودش محدود نگه داشته می‌شود. */
+.hero {
+  --tilt-max: 3deg;
+  perspective: var(--perspective);
+  transform-style: preserve-3d;
+}
+.hero__content {
+  transform: translateZ(var(--depth-1));
+}
+.hero__art {
+  display: grid;
+  perspective: var(--perspective-close);
+  transform: translateZ(var(--depth-3));
+}
+.hero__art > svg,
+.hero__art > .cube3d {
+  grid-area: 1 / 1;
+}
+.hero__art > .cube3d {
+  place-self: start end;
+  margin: var(--sp-1);
+}
