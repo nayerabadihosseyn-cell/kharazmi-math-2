@@ -7,11 +7,11 @@ import { Settings } from './pages/Settings'
 import { LearnIndex, LearnTopic } from './pages/Learn'
 import { Practice } from './pages/Practice'
 import { Progress } from './pages/Progress'
+import { Exam } from './pages/Exam'
 import { ComingSoon, featurePages, type FeatureKey } from './pages/ComingSoon'
 import { NotFound } from './pages/NotFound'
 
 const featureRoutes: { path: string; key: FeatureKey }[] = [
-  { path: '/exam', key: 'exam' },
   { path: '/notes', key: 'notes' },
   { path: '/calculators', key: 'calculators' },
   { path: '/about', key: 'about' },
@@ -29,6 +29,7 @@ export function App() {
         <Route path="/learn/:topicId" element={<LearnTopic />} />
         <Route path="/practice" element={<Practice />} />
         <Route path="/progress" element={<Progress />} />
+        <Route path="/exam" element={<Exam />} />
         {featureRoutes.map((r) => (
           <Route key={r.path} path={r.path.slice(1)} element={<ComingSoon feature={featurePages[r.key]} />} />
         ))}
