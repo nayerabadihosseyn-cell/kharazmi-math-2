@@ -62,6 +62,8 @@ type Props = {
   onCursor?: (p: Vec | null) => void
   /** کشش بوم: fill = بوم تمام فضای موجود را پر می‌کند و نسبت ابعاد را نگه می‌دارد */
   fit?: 'classic' | 'fill'
+  /** کلاس افزوده روی ریشهٔ بوم (برای پوستهٔ استودیو) */
+  className?: string
   /** گزارش زوم فعلی، برای دکمه‌های شناور بیرون بوم */
   onZoom?: (k: number) => void
   /** زوم بیرونی: شمارندهٔ دستور (بزرگ‌نمایی، کوچک‌نمایی، خانه) */
@@ -88,6 +90,7 @@ export function GgbCanvas({
   onZoom,
   zoomCmd,
   fit = 'classic',
+  className = '',
   span = 16,
 }: Props) {
   const [view, setView] = useState({ x: 0, y: 0, k: 1 })
@@ -328,6 +331,27 @@ export function GgbCanvas({
 
   const gridEls: React.ReactNode[] = []
   if (grid) {
+    /* زیرشبکه: هر واحد اصلی را به پنج بخش می‌کنیم، مثل شبکهٔ دفترچهٔ حساب */
+    const sub = unit / 5
+    const showSub = sub * scale >= 8
+    if (showSub) {
+      const sStartX = Math.ceil(minX / sub) * sub
+      for (let x = sStartX; x <= maxX; x += sub) {
+        if (Math.abs(x / unit - Math.round(x / unit)) < 1e-9) continue
+        const s = toScreen(v(x, 0))
+        gridEls.push(
+          <line key={`gsx${x.toFixed(4)}`} x1={s.x} y1={0} x2={s.x} y2={H} className="ggb-grid ggb-grid--sub" />,
+        )
+      }
+      const sStartY = Math.ceil(minY / sub) * sub
+      for (let y = sStartY; y <= maxY; y += sub) {
+        if (Math.abs(y / unit - Math.round(y / unit)) < 1e-9) continue
+        const s = toScreen(v(0, y))
+        gridEls.push(
+          <line key={`gsy${y.toFixed(4)}`} x1={0} y1={s.y} x2={W} y2={s.y} className="ggb-grid ggb-grid--sub" />,
+        )
+      }
+    }
     const startX = Math.ceil(minX / unit) * unit
     for (let x = startX; x <= maxX; x += unit) {
       const s = toScreen(v(x, 0))
@@ -389,7 +413,7 @@ export function GgbCanvas({
   const pending = state.picks.map((id) => ev.points[id]?.label ?? scene.entities.find((e) => e.id === id)?.label ?? '?')
 
   return (
-    <div className="ggb">
+    <div className={`ggb ${className}`.trim()}>
       <div className="ggb__tools" role="toolbar" aria-label="ابزارها" aria-orientation="vertical">
         {TOOL_ORDER.map((id) => {
           const info = toolOf(id)
@@ -498,10 +522,12 @@ export function GgbCanvas({
             <g className="ggb-axes">
               <line x1={0} y1={toScreen(v(0, 0)).y} x2={W} y2={toScreen(v(0, 0)).y} />
               <line x1={toScreen(v(0, 0)).x} y1={0} x2={toScreen(v(0, 0)).x} y2={H} />
-              <text x={W - 8} y={toScreen(v(0, 0)).y - 8} className="ggb-axisname" textAnchor="end">
+              <path d={`M${W},${toScreen(v(0, 0)).y} l-9,-4.5 v9 z`} className="ggb-axishead" />
+              <path d={`M${toScreen(v(0, 0)).x},0 l-4.5,9 h9 z`} className="ggb-axishead" />
+              <text x={W - 12} y={toScreen(v(0, 0)).y - 8} className="ggb-axisname" textAnchor="end">
                 x
               </text>
-              <text x={toScreen(v(0, 0)).x + 8} y={16} className="ggb-axisname">
+              <text x={toScreen(v(0, 0)).x + 8} y={14} className="ggb-axisname">
                 y
               </text>
               {tickEls}

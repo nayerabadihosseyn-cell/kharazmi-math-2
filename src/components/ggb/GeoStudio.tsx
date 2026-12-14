@@ -6,7 +6,6 @@ import { StylePanel, applyStyle } from './StylePanel'
 import { ConstructionPanel } from './ConstructionPanel'
 import { ConicPanel } from './ConicPanel'
 import { DiagnosticsPanel } from './DiagnosticsPanel'
-import { TransformPanel } from './TransformPanel'
 import {
   addRow,
   clearTable,
@@ -30,14 +29,14 @@ import './gstudio.css'
 
 /**
  * ─────────────────── استودیوی هندسه (نمای تمام‌صفحه) ───────────────────
- * پوسته‌ای شبیه برنامه‌های هندسهٔ رومیزی:
- *   • ریل سمت چپ با پنج بخش: جبر، ابزار، جدول، صفحه‌گسترده، ویرایش
- *   • پنل کنار که با انتخاب هر بخش باز می‌شود (سطر ورودی جبر بالای آن)
- *   • بوم بزرگ بدون کادر، با دکمه‌های شناور زوم و خانه و دکمه‌های گوشه
+ * پوسته‌ای هم‌سبک با برنامه‌های هندسهٔ رومیزی و کلاسیک:
+ *   • نوار باریک سمت چپ با نام بخش‌ها: جبر، ابزار، جدول، کاربرگ (کلیک = باز/بستن پنل)
+ *   • پنل روشن کنار بوم با ردیف ورودی دستور و فهرست اشیا (مثل پنل جبر)
+ *   • نوار ابزار باریک سمت راست: هر دکمه یک ابزار با آیکون خطی و نوک‌ابزار
+ *   • بوم سفید و روشن با شبکهٔ اصلی/زیرشبکه، محور فلش‌دار و برچسب عددی
  *
- * منطق همه‌چیز همان منطق موجود (`lib/geo/*`) است و این فایل فقط چیدمان
- * و جریان کنش‌ها را عوض می‌کند؛ پس هر ابزار و دستوری که در آزمایشگاه
- * کار می‌کرد، اینجا هم دقیقاً همان کار را می‌کند.
+ * همهٔ منطق از `lib/geo/*` می‌آید؛ این فایل فقط چیدمان و رنگ‌آمیزی
+ * روشن را می‌سازد تا کارکرد هیچ ابزاری تغییر نکند.
  */
 
 type Rail = 'algebra' | 'tools' | 'table' | 'sheet' | 'edit'
@@ -60,22 +59,41 @@ type Props = {
   onHelp: () => void
 }
 
-/** ردیف‌های ریل به ترتیب. */
+/** بخش‌های پنل کنار؛ با ترتیب دیده‌شده در قاب مرجع. */
 const RAIL_ITEMS: { id: Rail; label: string; icon: 'algebra' | 'tools' | 'table' | 'sheet' | 'edit' }[] = [
   { id: 'algebra', label: 'جبر', icon: 'algebra' },
-  { id: 'tools', label: 'ابزار', icon: 'tools' },
+  { id: 'tools', label: 'ابزارها', icon: 'tools' },
   { id: 'table', label: 'جدول', icon: 'table' },
   { id: 'sheet', label: 'کاربرگ', icon: 'sheet' },
   { id: 'edit', label: 'ویرایش', icon: 'edit' },
 ]
 
-/** دسته‌های ابزار، برای شبکهٔ کارت‌ها. */
-const TOOL_GROUPS: { title: string; ids: ToolId[] }[] = [
-  { title: 'پایه', ids: ['move', 'point', 'pointOn', 'text', 'delete'] },
-  { title: 'خط و پاره', ids: ['segment', 'line', 'ray', 'vector', 'perpendicular', 'parallel'] },
-  { title: 'دایره و ساخت مشهور', ids: ['circle', 'circleRadius', 'circumcircle', 'incircle'] },
-  { title: 'زاویه و اندازه', ids: ['angle', 'distance', 'midpoint', 'intersect', 'bisector'] },
-  { title: 'تبدیل و ساخت', ids: ['reflect', 'rotate', 'polygon', 'eulerline'] },
+/** نوار ابزار سمت راست: همهٔ ابزارهای موتور، با ترتیب منطقی. */
+const TOOL_RAIL: ToolId[] = [
+  'move',
+  'point',
+  'pointOn',
+  'line',
+  'segment',
+  'ray',
+  'vector',
+  'perpendicular',
+  'parallel',
+  'circle',
+  'circleRadius',
+  'circumcircle',
+  'incircle',
+  'polygon',
+  'midpoint',
+  'intersect',
+  'angle',
+  'distance',
+  'bisector',
+  'reflect',
+  'rotate',
+  'eulerline',
+  'text',
+  'delete',
 ]
 
 export function GeoStudio({
@@ -119,7 +137,7 @@ export function GeoStudio({
   const sel = (selected ? scene.entities.find((e) => e.id === selected) : null) ?? null
   const errors = Object.keys(ev.errors)
 
-  /* ── Esc: بستن استودیو یا لغو ابزار ── */
+  /* ── Esc: لغو ابزار، سپس بستن استودیو ── */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
@@ -138,7 +156,7 @@ export function GeoStudio({
     return () => window.removeEventListener('keydown', onKey)
   }, [state.picks.length, tool, selected, onClose])
 
-  /* ── هنگام باز شدن، اسکرول صفحه را قفل کن ── */
+  /* ── قفل اسکرول صفحه هنگام باز بودن ── */
   useEffect(() => {
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -173,7 +191,7 @@ export function GeoStudio({
     if (!line) return
     const r = runCommand(line, scene)
     commit(r.scene, true)
-    setLog((prev) => [{ ok: r.ok, text: r.message || line }, ...prev].slice(0, 6))
+    setLog((prev) => [{ ok: r.ok, text: r.message || line }, ...prev].slice(0, 5))
     setCmd('')
   }
 
@@ -189,7 +207,7 @@ export function GeoStudio({
     setMsg(`«${name}» ذخیره شد`)
   }
 
-  function removeSelected() {
+  function undoEntity() {
     if (!selected) return
     commit({ ...scene, entities: scene.entities.filter((e) => e.id !== selected) }, true)
     setSelected(null)
@@ -225,6 +243,16 @@ export function GeoStudio({
 
         <span className="gst__spacer" />
 
+        <button type="button" className="gst__btn" onClick={() => zoomBy('in')} title="بزرگ‌نمایی">
+          <GgbIcon name="zoomIn" />
+        </button>
+        <button type="button" className="gst__btn" onClick={() => zoomBy('out')} title="کوچک‌نمایی">
+          <GgbIcon name="zoomOut" />
+        </button>
+        <button type="button" className="gst__btn" onClick={() => zoomBy('reset')} title="بازنشانی نما">
+          <GgbIcon name="home" />
+        </button>
+        <span className="gst__sep" />
         <button type="button" className="gst__btn" onClick={onExportSvg} title="خروجی SVG">
           <GgbIcon name="download" />
           <span className="gst__btn-text">SVG</span>
@@ -247,7 +275,7 @@ export function GeoStudio({
         </button>
       </header>
 
-      {/* ═══ ریل ═══ */}
+      {/* ═══ ریل چپ: نام بخش‌ها ═══ */}
       <nav className="gst__rail" role="tablist" aria-label="بخش‌های استودیو" aria-orientation="vertical">
         {RAIL_ITEMS.map((r) => {
           const on = sideOpen && rail === r.id
@@ -271,6 +299,11 @@ export function GeoStudio({
             </button>
           )
         })}
+        <span className="gst__spacer" />
+        <button type="button" className="gst__railbtn gst__railbtn--muted" onClick={onHelp} title="راهنما">
+          <GgbIcon name="help" />
+          راهنما
+        </button>
       </nav>
 
       {/* ═══ پنل کنار ═══ */}
@@ -293,7 +326,7 @@ export function GeoStudio({
               onCommand={setCmd}
               onMessage={setMsg}
               onTransform={(sc) => commit(sc, true)}
-              onDelete={removeSelected}
+              onDelete={undoEntity}
               sel={sel}
               onStyle={(next) => commit(applyStyle(scene, next), true)}
               onPick={(id) => pick(id)}
@@ -315,37 +348,31 @@ export function GeoStudio({
                     <strong>انتخاب‌شده:</strong> {pending.join('، ')}
                   </p>
                 )}
-                {TOOL_GROUPS.map((g) => (
-                  <div key={g.title} className="gst__section">
-                    <span className="gst__section-title">{g.title}</span>
-                    <div className="gst__toolgrid">
-                      {g.ids.map((id) => {
-                        const info = toolOf(id)
-                        const on = tool === id
-                        return (
-                          <button
-                            key={id}
-                            type="button"
-                            className={`gst__tool${on ? ' gst__tool--on' : ''}`}
-                            aria-pressed={on}
-                            title={info.hint}
-                            onClick={() => chooseTool(id)}
-                          >
-                            <ToolGlyph d={info.icon} />
-                            {info.label}
-                          </button>
-                        )
-                      })}
-                    </div>
-                  </div>
-                ))}
                 <div className="gst__section">
-                  <span className="gst__section-title">صفحه‌کلید</span>
-                  <p className="text-xs text-muted">
-                    برای لغو ابزار یا خروج، <kbd>Esc</kbd>؛ برای جابه‌جایی بوم، <kbd>Space</kbd> را نگه دار.
-                  </p>
+                  <span className="gst__section-title">همهٔ ابزارها</span>
+                  <div className="gst__toolgrid">
+                    {TOOLS.map((info) => {
+                      const on = tool === info.id
+                      return (
+                        <button
+                          key={info.id}
+                          type="button"
+                          className={`gst__tool${on ? ' gst__tool--on' : ''}`}
+                          aria-pressed={on}
+                          title={info.hint}
+                          onClick={() => chooseTool(info.id)}
+                        >
+                          <ToolGlyph d={info.icon} />
+                          {info.label}
+                        </button>
+                      )
+                    })}
+                  </div>
                 </div>
-                <ConstructionPanel />
+                <div className="gst__section">
+                  <span className="gst__section-title">ساخت‌های کتاب</span>
+                  <ConstructionPanel />
+                </div>
               </div>
             </div>
           )}
@@ -390,7 +417,7 @@ export function GeoStudio({
                         <td>
                           <button
                             type="button"
-                            className="gst__btn"
+                            className="gst__xbtn"
                             title="حذف سطر"
                             onClick={() => setTable((tb) => removeRow(tb, r))}
                           >
@@ -405,13 +432,13 @@ export function GeoStudio({
               <div className="gst__data-actions">
                 <button
                   type="button"
-                  className="gst__btn"
+                  className="gst__chip"
                   onClick={() => setTable((tb) => addRow(tb, [Number.NaN, Number.NaN]))}
                 >
-                  <GgbIcon name="plus" size={14} /> سطر تازه
+                  <GgbIcon name="plus" size={13} /> سطر تازه
                 </button>
-                <button type="button" className="gst__btn" onClick={() => setTable((tb) => clearTable(tb))}>
-                  <GgbIcon name="trash" size={14} /> پاک کردن
+                <button type="button" className="gst__chip" onClick={() => setTable((tb) => clearTable(tb))}>
+                  <GgbIcon name="trash" size={13} /> پاک کردن
                 </button>
               </div>
               <div className="gst__pane-body">
@@ -436,6 +463,33 @@ export function GeoStudio({
             </div>
           )}
 
+          {rail === 'edit' && (
+            <div className="gst__pane">
+              <div className="gst__pane-head">
+                <GgbIcon name="edit" />
+                ویرایش و تحلیل
+              </div>
+              <div className="gst__pane-body">
+                <DiagnosticsPanel
+                  scene={scene}
+                  onSelect={(id) => {
+                    setSelected(id)
+                    setMsg(`«${scene.entities.find((e) => e.id === id)?.label ?? id}» انتخاب شد`)
+                  }}
+                />
+                <RelationsPanel
+                  points={multi.map((id) => ev.points[id]?.at).filter((p): p is Vec => Boolean(p))}
+                  labels={multi.map((id) => scene.entities.find((e) => e.id === id)?.label ?? '?')}
+                  onClear={() => {
+                    setMulti([])
+                    setSelected(null)
+                  }}
+                />
+                <ConicPanel scene={scene} onChange={(sc) => commit(sc, true)} onMessage={setMsg} />
+              </div>
+            </div>
+          )}
+
           {rail === 'sheet' && (
             <div className="gst__pane">
               <div className="gst__pane-head">
@@ -450,7 +504,7 @@ export function GeoStudio({
                       <button
                         key={p.title}
                         type="button"
-                        className="ggb-mini"
+                        className="gst__chip"
                         onClick={() => {
                           commit(runScript(p.script, emptyScene()).scene, true)
                           setSelected(null)
@@ -472,7 +526,7 @@ export function GeoStudio({
                       placeholder="نام شکل"
                       aria-label="نام شکل"
                     />
-                    <button type="button" className="ggb-mini" onClick={saveFile}>
+                    <button type="button" className="gst__chip" onClick={saveFile}>
                       ذخیره
                     </button>
                   </div>
@@ -505,34 +559,6 @@ export function GeoStudio({
               </div>
             </div>
           )}
-
-          {rail === 'edit' && (
-            <div className="gst__pane">
-              <div className="gst__pane-head">
-                <GgbIcon name="edit" />
-                ویرایش و تحلیل
-              </div>
-              <div className="gst__pane-body">
-                <DiagnosticsPanel
-                  scene={scene}
-                  onSelect={(id) => {
-                    setSelected(id)
-                    setMsg(`«${scene.entities.find((e) => e.id === id)?.label ?? id}» انتخاب شد`)
-                  }}
-                />
-                <RelationsPanel
-                  points={multi.map((id) => ev.points[id]?.at).filter((p): p is Vec => Boolean(p))}
-                  labels={multi.map((id) => scene.entities.find((e) => e.id === id)?.label ?? '?')}
-                  onClear={() => {
-                    setMulti([])
-                    setSelected(null)
-                  }}
-                />
-                <TransformPanel scene={scene} onChange={(sc) => commit(sc, true)} onMessage={setMsg} />
-                <ConicPanel scene={scene} onChange={(sc) => commit(sc, true)} onMessage={setMsg} />
-              </div>
-            </div>
-          )}
         </aside>
       )}
 
@@ -540,6 +566,7 @@ export function GeoStudio({
       <main className="gst__stage">
         <div className="gst__canvas">
           <GgbCanvas
+            className="ggb--gg"
             scene={scene}
             ev={ev}
             onChange={commit}
@@ -558,6 +585,19 @@ export function GeoStudio({
             zoomCmd={zoomCmd}
             fit="fill"
           />
+        </div>
+
+        {/* گوشهٔ بالا-راست بوم: دکمه‌های دایره‌ای شبیه قاب مرجع */}
+        <div className="gst__corner" role="group" aria-label="نما">
+          <button type="button" onClick={() => zoomBy('reset')} title="خانه">
+            <GgbIcon name="home" size={16} />
+          </button>
+          <button type="button" onClick={() => zoomBy('in')} title="بزرگ‌نمایی">
+            <GgbIcon name="zoomIn" size={16} />
+          </button>
+          <button type="button" onClick={() => zoomBy('out')} title="کوچک‌نمایی">
+            <GgbIcon name="zoomOut" size={16} />
+          </button>
         </div>
 
         <div className="gst__float" role="group" aria-label="نمایش بوم">
@@ -580,23 +620,45 @@ export function GeoStudio({
           <strong>{t.label}</strong>
           {msg ? <span className="gst__status--msg">{msg}</span> : <span>{t.hint}</span>}
           {errors.length > 0 && <span className="ggb-status__err">· {toFaDigits(errors.length)} جزء ساخته‌نشده</span>}
-        </div>
-
-        <div className="gst__zoombar" role="group" aria-label="زوم">
-          <button type="button" onClick={() => zoomBy('in')} title="بزرگ‌نمایی">
-            <GgbIcon name="zoomIn" />
-          </button>
-          <button type="button" onClick={() => zoomBy('out')} title="کوچک‌نمایی">
-            <GgbIcon name="zoomOut" />
-          </button>
-          <button type="button" onClick={() => zoomBy('reset')} title="بازنشانی نما">
-            <GgbIcon name="home" />
-          </button>
-          <span className="gst__zoombar-val" dir="ltr">
+          <span className="gst__zoomval" dir="ltr">
             ×{zoom.toFixed(2)}
           </span>
         </div>
       </main>
+
+      {/* ═══ نوار ابزار باریک راست ═══ */}
+      <aside className="gst__toolrail" role="toolbar" aria-label="ابزارها" aria-orientation="vertical">
+        {TOOL_RAIL.map((id) => {
+          const info = toolOf(id)
+          const on = tool === id
+          return (
+            <button
+              key={id}
+              type="button"
+              className={`gst__toolbtn${on ? ' gst__toolbtn--on' : ''}`}
+              aria-pressed={on}
+              aria-label={info.label}
+              title={`${info.label} — ${info.hint}`}
+              onClick={() => chooseTool(id)}
+            >
+              <ToolGlyph d={info.icon} />
+            </button>
+          )
+        })}
+        <span className="gst__spacer" />
+        <button
+          type="button"
+          className="gst__toolbtn"
+          title="ویرایش و تحلیل شکل"
+          aria-label="ویرایش و تحلیل شکل"
+          onClick={() => {
+            setRail('edit')
+            setSideOpen(true)
+          }}
+        >
+          <GgbIcon name="settings" />
+        </button>
+      </aside>
     </div>
   )
 }
@@ -654,17 +716,17 @@ function AlgebraPane({
         }}
       >
         <button type="button" title="نمونهٔ دستور" onClick={() => setCmd('c = Circle(A, 3)')} aria-label="نمونهٔ دستور">
-          <GgbIcon name="plus" />
+          <GgbIcon name="plus" size={16} />
         </button>
         <input
           dir="ltr"
           value={cmd}
           onChange={(e) => setCmd(e.target.value)}
-          placeholder="A = (1, 2)   یا   s = Segment(A, B)"
+          placeholder="ورودی…  A = (1, 2)"
           aria-label="ورودی دستور"
         />
         <button type="submit" title="اجرای دستور" aria-label="اجرا">
-          <GgbIcon name="check" />
+          <GgbIcon name="check" size={16} />
         </button>
       </form>
 
@@ -681,7 +743,7 @@ function AlgebraPane({
       <div className="gst__pane-body gst__pane-body--flush">
         {scene.entities.length === 0 ? (
           <p className="text-xs text-muted gst__empty">
-            هنوز چیزی نساخته‌ای. ابزاری از بخش «ابزار» بردار و روی بوم کلیک کن، یا بالای همین پنل دستور بنویس.
+            هنوز چیزی نساخته‌ای. ابزاری از نوار راست بردار و روی بوم کلیک کن، یا بالای همین پنل دستور بنویس.
           </p>
         ) : (
           <ul className="gst__algebra">
@@ -808,6 +870,3 @@ function valueFor(e: Entity, ev: ReturnType<typeof evaluateScene>): string {
 function fmt(n: number): string {
   return (Math.round(n * 100) / 100).toLocaleString('fa-IR', { maximumFractionDigits: 2 })
 }
-
-/** ابزارهایی که در جدول `tools.ts` هستند؛ برای بررسی کامل بودن گروه‌ها. */
-export const STUDIO_TOOL_COUNT = TOOLS.length

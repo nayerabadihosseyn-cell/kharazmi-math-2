@@ -56,6 +56,8 @@ type Tab = 'board' | 'sets' | 'radicals'
 export function Lab() {
   /* تب را از نشانی می‌خوانیم: /lab/sets و /lab/radicals قابل اشتراک‌اند */
   const { panel } = useParams<{ panel?: string }>()
+  /** `/lab/studio` مستقیم با نمای تمام‌صفحه باز می‌شود */
+  const studioDirect = panel === 'studio'
   const initial: Tab = panel === 'sets' ? 'sets' : panel === 'radicals' ? 'radicals' : 'board'
   const [tab, setTab] = useState<Tab>(initial)
   useEffect(() => {
@@ -88,7 +90,7 @@ export function Lab() {
       </div>
 
       <Tabs tabs={tabs} value={tab} onChange={setTab} label="کارگاه‌های آزمایشگاه" panelId="lab" />
-      {tab === 'board' && <Board />}
+      {tab === 'board' && <Board openStudio={studioDirect} />}
       {tab === 'sets' && <SetLab />}
       {tab === 'radicals' && <RadicalLab />}
     </div>
@@ -101,7 +103,7 @@ const STORAGE_FILES = `${STORAGE.lab}:files`
 const STORAGE_PATH = `${STORAGE.lab}:path`
 type SavedFile = { name: string; at: string; scene: Scene }
 
-function Board() {
+function Board({ openStudio = false }: { openStudio?: boolean }) {
   /* بوم با یک شکل نمونه باز می‌شود تا اول کار خالی نباشد */
   const [scene, setScene] = useState<Scene>(() => runScript(SCRIPT_PRESETS[0].script, emptyScene()).scene)
   const [tool, setTool] = useState<ToolId>('move')
@@ -120,7 +122,7 @@ function Board() {
   const [challenge, setChallenge] = useState<string | null>(null)
   const [printing, setPrinting] = useState(false)
   /** استودیوی تمام‌صفحه (پوستهٔ شبیه GeoGebra) */
-  const [studio, setStudio] = useState(false)
+  const [studio, setStudio] = useState(openStudio)
   const [anim, setAnim] = useState<AnimState>(() => idle())
   /** پیشرفت مسیر یادگیری — فقط روی همین دستگاه */
   const [pathRaw, setPathRaw] = useStored<PathProgress>(STORAGE_PATH, emptyProgress())
@@ -397,9 +399,11 @@ function Board() {
         <div className="ggb-main">
           <div className="ggb-boardbar">
             <Button variant="primary" size="sm" onClick={() => setStudio(true)}>
-              ◱ بازکردن در نمای تمام‌صفحه
+              بازکردن در نمای تمام‌صفحه
             </Button>
-            <span className="text-xs text-muted">بوم بزرگ با ریل جبر و ابزار، مثل برنامه‌های هندسهٔ رومیزی.</span>
+            <span className="text-xs text-muted">
+              پنل جبر، نوار ابزار و بوم روشن بزرگ — همان چیزی که در برنامه‌های هندسهٔ رومیزی می‌بینی.
+            </span>
           </div>
           <GgbCanvas
             scene={scene}
