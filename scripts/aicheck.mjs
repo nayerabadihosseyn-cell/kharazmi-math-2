@@ -8,14 +8,18 @@
  *   ۳) بازیابی BM25: پرسش‌های واقعی باید به درس‌نامه/سؤال درست برسند.
  *   ۴) مغز `ask()`: سلام، توضیح، تمرین، تشخیص خطا، مسیریابی، حساب،
  *      و حالت «پیدا نکردم» — بدون exception و بدون پاسخ ساختگی.
+ *   ۵) اتصال اختیاری مدل زبانی: پیکربندی، آدرس درخواست، هدر کلید،
+ *      نگاشت خطاها به پیام فارسی و پیام system با زمینهٔ سایت.
  *
  * اسکریپت ماژول‌ها را با vite (همان الگوی geocheck) بارگذاری می‌کند
  * تا به هیچ وابستگی تازه‌ای نیاز نداشته باشد.
  * ───────────────────────────────────────────────────────────────
  */
 
+import { readFileSync } from 'node:fs'
 import { createServer } from 'vite'
 
+const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
 const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' })
 const NLP = await server.ssrLoadModule('/src/lib/ai/nlp.ts')
 const CLF = await server.ssrLoadModule('/src/lib/ai/classifier.ts')
@@ -189,6 +193,147 @@ console.log('\n— مغز دستیار (ask)')
   const engines = [r1, r2, r3, r4, r5, r6, r7, r8].every((r) => r.engine && r.engine.length > 3)
   if (engines) ok('هر پاسخ نام الگوریتم سازنده‌اش را دارد (شفافیت)')
   else bad('برخی پاسخ‌ها engine ندارند')
+}
+
+/* ═══ ۶) اتصال اختیاری مدل زبانی (LLM) ═══ */
+console.log('\n— اتصال مدل زبانی (اختیاری)')
+{
+  const LLM = await server.ssrLoadModule('/src/lib/ai/llm.ts')
+  const need = [
+    'sanitizeLlmConfig',
+    'isLlmReady',
+    'llmChat',
+    'llmErrorMessage',
+    'buildLlmMessages',
+    'llmTest',
+    'LLM_PROVIDERS',
+    'EMPTY_LLM',
+    'providerById',
+    'llmEngineLabel',
+  ]
+  if (need.every((k) => k in LLM)) ok('llm.ts همهٔ صورت‌های لازم را صادر می‌کند')
+  else bad(`llm.ts صادرات ناقص: ${need.filter((k) => !(k in LLM)).join('، ')}`)
+
+  const providers = LLM.LLM_PROVIDERS
+  if (
+    Array.isArray(providers) &&
+    providers.length >= 4 &&
+    providers.every((p) => p.baseUrl.startsWith('http') && Array.isArray(p.models) && p.models.length > 0)
+  ) {
+    ok(`${providers.length} ارائه‌دهنده با آدرس پایه و مدل پیش‌فرض`)
+  } else bad('فهرست ارائه‌دهنده‌ها ناقص است')
+  if (providers.every((p) => !('apiKey' in p) && !JSON.stringify(p).includes('sk-'))) {
+    ok('هیچ ارائه‌دهنده‌ای کلید آماده در سورس ندارد')
+  } else bad('کلید یا apiKey در پیش‌فرض‌ها پیدا شد')
+
+  const base = { ...LLM.EMPTY_LLM }
+  if (!LLM.isLlmReady(base)) ok('پیش‌فرض: غیرفعال → مغز محلی')
+  else bad('EMPTY_LLM آمادهٔ اتصال است!')
+  const noKey = {
+    ...base,
+    enabled: true,
+    provider: 'openai',
+    baseUrl: 'https://api.openai.com/v1',
+    model: 'gpt-4o-mini',
+  }
+  if (!LLM.isLlmReady(noKey)) ok('فعال بدون کلید → آماده نیست')
+  else bad('فعال بدون کلید آماده شد!')
+  const local = {
+    ...base,
+    enabled: true,
+    provider: 'custom',
+    baseUrl: 'http://localhost:11434/v1',
+    model: 'llama3.2',
+    apiKey: '',
+  }
+  if (LLM.isLlmReady(local)) ok('آدرس سفارشی (Ollama) بدون کلید پذیرفته می‌شود')
+  else bad('سفارشی بدون کلید رد شد')
+
+  const sc = LLM.sanitizeLlmConfig({
+    enabled: true,
+    provider: 'groq',
+    baseUrl: ' https://api.groq.com/openai/v1 ',
+    model: ' llama-3.3-70b-versatile ',
+    apiKey: ' gsk_test ',
+  })
+  if (
+    sc.baseUrl === 'https://api.groq.com/openai/v1' &&
+    sc.model === 'llama-3.3-70b-versatile' &&
+    sc.apiKey === 'gsk_test' &&
+    sc.enabled
+  ) {
+    ok('sanitize: رشته‌ها مرتب و بریده می‌شوند')
+  } else bad(`sanitize خروجی عجیب: ${JSON.stringify(sc)}`)
+  const junk = LLM.sanitizeLlmConfig('junk')
+  if (junk.provider === LLM.EMPTY_LLM.provider && junk.enabled === false) ok('ورودی زباله → پیکربندی سالم پیش‌فرض')
+  else bad('sanitize با ورودی زباله خراب شد')
+
+  /* درخواست واقعی — با fetch ساختگی (در این محیط دسترسی شبکه به ارائه‌دهنده نیست) */
+  const realFetch = globalThis.fetch
+  const calls = []
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url: String(url), init })
+    return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: 'پاسخ آزمایشی' } }] }) }
+  }
+  const cfg = { ...noKey, apiKey: 'sk-unit-test' }
+  try {
+    const out = await LLM.llmChat(cfg, [{ role: 'user', content: '۱+۱ چند می‌شود؟' }])
+    if (out === 'پاسخ آزمایشی') ok('llmChat پاسخ را از choices[0].message.content درمی‌آورد')
+    else bad(`خروجی عجیب: ${out}`)
+    const c = calls[0]
+    if (c && c.url === 'https://api.openai.com/v1/chat/completions') ok('آدرس درخواست: baseUrl + chat/completions')
+    else bad(`آدرس درخواست: ${c ? c.url : 'هیچ'}`)
+    if (c && c.init.headers.Authorization === 'Bearer sk-unit-test') ok('کلید فقط در هدر Authorization می‌رود')
+    else bad('هدر Authorization ساخته نشد')
+    const body = JSON.parse(c.init.body)
+    if (body.model === 'gpt-4o-mini' && Array.isArray(body.messages) && body.messages.length === 1) {
+      ok('بدنهٔ درخواست: model و messages درست‌اند')
+    } else bad('بدنهٔ درخواست ناقص است')
+  } catch (e) {
+    bad(`llmChat با fetch ساختگی شکست خورد: ${e.message}`)
+  }
+
+  globalThis.fetch = async () => ({ ok: false, status: 401, json: async () => ({ error: { message: 'invalid key' } }) })
+  try {
+    await LLM.llmChat(cfg, [{ role: 'user', content: 'x' }])
+    bad('401 نباید موفق حساب شود')
+  } catch (e) {
+    if (LLM.llmErrorMessage(e).includes('کلید')) ok('خطای 401 → پیام فارسی «کلید پذیرفته نشد»')
+    else bad(`پیام 401: ${LLM.llmErrorMessage(e)}`)
+  }
+  globalThis.fetch = async () => {
+    throw new TypeError('fetch failed')
+  }
+  try {
+    await LLM.llmChat(cfg, [{ role: 'user', content: 'x' }])
+    bad('خطای شبکه نباید موفق حساب شود')
+  } catch (e) {
+    if (LLM.llmErrorMessage(e).includes('دسترسی')) ok('خطای شبکه → پیام فارسی «دسترسی نیست»')
+    else bad(`پیام شبکه: ${LLM.llmErrorMessage(e)}`)
+  }
+  globalThis.fetch = realFetch
+
+  const msgs = LLM.buildLlmMessages(
+    [{ role: 'user', content: 'سؤال قبلی' }],
+    [{ label: 'درس: مجموعه چیست', text: 'مجموعه مجموعه‌ای از اشیاست…' }],
+  )
+  if (msgs[0].role === 'system' && msgs[0].content.includes('مجموعه چیست') && msgs[0].content.includes('فارسی')) {
+    ok('پیام system: قواعد فارسی + قطعه‌های زمینه از سایت')
+  } else bad('پیام system ساخته نشد')
+  if (msgs.some((m) => m.role === 'user' && m.content === 'سؤال قبلی')) ok('تاریخچهٔ گفت‌وگو بعد از system می‌آید')
+  else bad('تاریخچه در پیام‌ها نیست')
+
+  const page = read('src/pages/Assistant.tsx')
+  if (page.includes('اتصال مدل زبانی') && page.includes('مغز محلی (جایگزین)')) {
+    ok('صفحهٔ دستیار: کارت اتصال + پیام fallback به مغز محلی')
+  } else bad('صفحهٔ دستیار اتصال LLM را نشان نمی‌دهد')
+  if (read('src/lib/storage.ts').includes("'ryn:llm:v1'")) ok('کلید ذخیره‌سازی ryn:llm:v1 ثبت است')
+  else bad('کلید storage.llm نیست')
+  const helpHome = read('src/pages/Help.tsx') + read('src/pages/Home.tsx')
+  if (helpHome.includes('مدل زبانی')) ok('راهنما و خانه به اتصال مدل زبانی اشاره می‌کنند')
+  else bad('متن راهنما/خانه به مدل زبانی اشاره ندارد')
+  if (!/sk-[A-Za-z0-9]{20,}/.test(page + read('src/lib/ai/llm.ts'))) ok('هیچ کلید واقعی‌شکلی در سورس نیست')
+  else bad('کلید واقعی‌شکل در سورس پیدا شد')
 }
 
 console.log(fail === 0 ? '\n✓ هستهٔ دستیار هوشمند سالم است.' : `\n✗ ${fail} مورد ناموفق.`)

@@ -25,6 +25,7 @@ export const STORAGE = {
   lab: 'ryn:lab:v1',
   tutor: 'ryn:tutor:v1',
   assistant: 'ryn:assistant:v1',
+  llm: 'ryn:llm:v1',
   submissions: 'ryn:submissions:v1',
   reader: 'ryn:reader:v1',
   games: 'ryn:games:v1',
