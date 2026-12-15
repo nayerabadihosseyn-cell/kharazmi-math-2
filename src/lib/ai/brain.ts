@@ -26,6 +26,11 @@ const STATS = statsOf(CORPUS)
 /** آمار پیکره، برای نمایش صادقانه در صفحه. */
 export const CORPUS_STATS = STATS
 
+/** جست‌وجوی مستقیم BM25 در همان INDEX داخلی — برای زمینهٔ مدل زبانی. */
+export function searchCorpus(query: string, k = 3): Hit[] {
+  return INDEX.search(query, k)
+}
+
 export type SourceChip = { label: string; to: string }
 export type ScoreBar = { label: string; value: number }
 

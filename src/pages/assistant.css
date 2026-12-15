@@ -231,3 +231,19 @@
     opacity: 0.7;
   }
 }
+
+/* ── کارت اتصال مدل زبانی (اختیاری) ────────────────────────────── */
+.ai-llm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.ai-llm .row {
+  gap: var(--sp-2);
+}
+.ai-llm__ok {
+  color: var(--ok-fg);
+}
+.ai-llm__err {
+  color: var(--danger-fg);
+}
